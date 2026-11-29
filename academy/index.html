@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#10162b"><title>Paint Studio — Академия</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--panel:#131d33;--panel2:#1a2945;--line:#2b3d60;--txt:#f1f5ff;--muted:#aab8d4;--a:#65e4ce;--b:#80aaff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(850px 430px at 90% -5%,#324b8280,transparent 65%),var(--bg);color:var(--txt);font:14px/1.5 system-ui,sans-serif}
+header{position:sticky;top:0;z-index:5;background:#0b1020ed;border-bottom:1px solid var(--line);backdrop-filter:blur(12px)}
+.top{max-width:1200px;margin:auto;padding:10px 14px;display:flex;gap:10px;align-items:center}.brand{font-weight:950;font-size:18px}.brand span{color:var(--a)}.top a{color:var(--a);text-decoration:none}
+main{max-width:1200px;margin:auto;padding:16px 14px 35px}.hero{padding:20px;border:1px solid #45638e;border-radius:18px;background:linear-gradient(135deg,#1a3152,#111c33)}
+h1{font-size:clamp(24px,5vw,36px);line-height:1.1;margin:4px 0 8px}.muted{color:var(--muted)}.layout{display:grid;grid-template-columns:260px minmax(0,1fr);gap:13px;margin-top:14px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:13px;min-width:0}
+.courses{display:grid;gap:8px}.course{display:block;width:100%;text-align:left;border:1px solid var(--line);background:#101a30;color:var(--txt);border-radius:11px;padding:11px;cursor:pointer}.course.active{border-color:var(--a);background:#173147}
+.course b{display:block}.course small{color:var(--muted)}
+#courseFrame{width:100%;height:72vh;min-height:520px;border:0;border-radius:12px;background:#fff}
+.voice{display:grid;gap:9px}.voice-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.voice select,.voice input{background:#0a1428;color:var(--txt);border:1px solid var(--line);border-radius:9px;padding:9px;min-height:40px}
+.voice select{flex:1;min-width:110px}.btn{border:0;border-radius:10px;padding:10px 13px;font-weight:800;background:linear-gradient(110deg,var(--a),var(--b));color:#071426;cursor:pointer}.btn.alt{background:#263858;color:var(--txt);border:1px solid var(--line)}
+#status{font-size:12px;color:var(--muted);min-height:18px}.resources{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:12px}.resource{display:block;text-decoration:none;color:var(--txt);background:#101a30;border:1px solid var(--line);border-radius:12px;padding:12px}.resource b{display:block;margin-bottom:4px}.resource small{color:var(--muted)}
+@media(max-width:800px){.layout{grid-template-columns:1fr}.courses{grid-template-columns:repeat(2,minmax(0,1fr))}#courseFrame{height:68vh;min-height:480px}.resources{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:440px){.courses{grid-template-columns:1fr}.resources{grid-template-columns:1fr}.top{padding:9px 11px}.brand{font-size:16px}}
+</style></head>
+<body>
+<header><div class="top"><div class="brand">🎨 Paint Studio <span>ACADEMY</span></div><div style="flex:1"></div><a href="/">← В Paint Studio</a></div></header>
+<main>
+<section class="hero"><div class="muted">ОБУЧЕНИЕ · ПРАКТИКА · АУДИО</div><h1>Учись в своём темпе</h1><div class="muted">Четыре загруженных курса собраны в одном месте. Можно открыть урок и прослушать его женским или мужским голосом на русском или украинском языке.</div></section>
+<div class="layout">
+<aside class="panel">
+<h2 style="font-size:18px;margin:2px 0 10px">📚 Мои курсы</h2>
+<div class="courses">
+<button class="course active" data-src="/academy/courses/audio_academy.html"><b>🎧 Аудиоакадемия</b><small>Уроки и аудиоформат</small></button>
+<button class="course" data-src="/academy/courses/kodlab.html"><b>💻 КодЛаб</b><small>Большая школа Python</small></button>
+<button class="course" data-src="/academy/courses/profi_quest.html"><b>🏅 ПРОФИ-КВЕСТ</b><small>1С, Office и Excel</small></button>
+<button class="course" data-src="/academy/courses/python_audio_course.html"><b>🐍 Python Аудиокурс</b><small>Обучение с озвучкой</small></button>
+</div>
+<div style="height:14px"></div>
+<h2 style="font-size:17px;margin:0 0 9px">🔊 Живое чтение</h2>
+<div class="voice">
+<div class="voice-row">
+<select id="lang" aria-label="Язык озвучки"><option value="ru">Русский</option><option value="uk">Українська</option></select>
+<select id="gender" aria-label="Голос"><option value="female">Женский голос</option><option value="male">Мужской голос</option></select>
+</div>
+<label class="muted" for="rate">Скорость речи: <b id="rateLabel">1.0×</b></label>
+<input id="rate" type="range" min=".75" max="1.25" step=".05" value="1">
+<div class="voice-row"><button class="btn" id="speak">▶ Озвучить урок</button><button class="btn alt" id="stop">■ Стоп</button></div>
+<button class="btn alt" id="sample">Послушать пример голоса</button>
+<div id="status">Для наиболее естественного звучания настрой Azure Speech в Render. Без ключа используется голос телефона.</div>
+</div>
+</aside>
+<section class="panel">
+<div style="display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:9px"><b id="courseTitle">Аудиоакадемия</b><span class="muted" style="font-size:11px">Материалы открываются внутри приложения</span></div>
+<iframe id="courseFrame" title="Учебный курс" src="/academy/courses/audio_academy.html"></iframe>
+</section>
+</div>
+<section class="panel" style="margin-top:14px">
+<h2 style="font-size:19px;margin:0 0 5px">🌍 Дополнительные бесплатные материалы</h2>
+<p class="muted" style="margin:0 0 10px">Подборка официальной документации, интерактивных курсов и практических уроков. Некоторые источники на английском языке.</p>
+<div class="resources">
+<a class="resource" href="https://www.python.org/about/gettingstarted/" target="_blank" rel="noopener"><b>Python для начинающих</b><small>Официальная стартовая страница Python.org</small></a>
+<a class="resource" href="https://docs.python.org/3/tutorial/" target="_blank" rel="noopener"><b>Python Tutorial</b><small>Официальный учебник и справочник</small></a>
+<a class="resource" href="https://www.youtube.com/watch?v=kLZgQWjnUz0" target="_blank" rel="noopener"><b>Python: курс 2026</b><small>Бесплатный практический видеокурс freeCodeCamp</small></a>
+<a class="resource" href="https://support.microsoft.com/ru-ru/training" target="_blank" rel="noopener"><b>Microsoft Training</b><small>Официальное обучение Microsoft 365</small></a>
+<a class="resource" href="https://edu.gcfglobal.org/en/" target="_blank" rel="noopener"><b>GCFGlobal</b><small>Бесплатные уроки Excel, Word, PowerPoint и цифровых навыков</small></a>
+<a class="resource" href="https://learn.microsoft.com/ru-ru/training/browse/?products=excel" target="_blank" rel="noopener"><b>Excel на Microsoft Learn</b><small>Модули и практические материалы</small></a>
+<a class="resource" href="https://v8.1c.ru/" target="_blank" rel="noopener"><b>1С:Предприятие</b><small>Официальный портал платформы</small></a>
+<a class="resource" href="https://its.1c.ru/" target="_blank" rel="noopener"><b>1С:ИТС</b><small>Инструкции и справочные материалы</small></a>
+<a class="resource" href="https://www.freecodecamp.org/news/learn-python-free-python-courses-for-beginners/" target="_blank" rel="noopener"><b>Ещё курсы Python</b><small>Подборка бесплатных курсов и проектов</small></a>
+</div>
+</section>
+</main>
+<script>
+(()=> {
+ const tg=window.Telegram&&Telegram.WebApp;try{if(tg){tg.ready();tg.expand();}}catch{}
+ const $=id=>document.getElementById(id), frame=$("courseFrame"), status=$("status");
+ const names={"audio_academy.html":"Аудиоакадемия","kodlab.html":"КодЛаб","profi_quest.html":"ПРОФИ-КВЕСТ","python_audio_course.html":"Python Аудиокурс"};
+ document.querySelectorAll(".course").forEach(btn=>btn.addEventListener("click",()=>{
+   document.querySelectorAll(".course").forEach(x=>x.classList.remove("active"));btn.classList.add("active");
+   const src=btn.dataset.src;frame.src=src;$("courseTitle").textContent=names[src.split("/").pop()]||"Учебный курс";
+ }));
+ $("rate").addEventListener("input",()=>{$("rateLabel").textContent=Number($("rate").value).toFixed(2)+"×";});
+ let activeAudio=null, stopped=false, browserUtterance=null;
+ function stop(){stopped=true;if(activeAudio){activeAudio.pause();activeAudio.src="";activeAudio=null;}if(window.speechSynthesis)window.speechSynthesis.cancel();status.textContent="Воспроизведение остановлено.";}
+ $("stop").addEventListener("click",stop);
+ function extractText(){
+   try{const d=frame.contentDocument;if(!d||!d.body)return "";const root=d.querySelector("main")||d.querySelector("#app")||d.body;
+     return (root.innerText||root.textContent||"").replace(/\\s+/g," ").trim().slice(0,22000);
+   }catch(e){return "";}
+ }
+ function chunksOf(text,max=2600){
+   const out=[];while(text.length){if(text.length<=max){out.push(text);break;}
+     let cut=text.lastIndexOf(". ",max);if(cut<max*.55)cut=text.lastIndexOf(" ",max);if(cut<1)cut=max;
+     out.push(text.slice(0,cut+1).trim());text=text.slice(cut+1).trim();}
+   return out;
+ }
+ function browserVoice(text){
+   return new Promise((resolve,reject)=>{
+     if(!window.speechSynthesis||!window.SpeechSynthesisUtterance)return reject(new Error("На устройстве нет встроенного синтеза речи."));
+     const u=new SpeechSynthesisUtterance(text), lang=$("lang").value, gender=$("gender").value, voices=speechSynthesis.getVoices();
+     const matches=voices.filter(v=>v.lang.toLowerCase().startsWith(lang));
+     const clues=gender==="female"?/female|woman|svetlana|polina|masha|dariya|zira|aria|jenny|samantha|google русский/i:/male|man|dmitry|ostap|lev|alex|david|mark|google русский/i;
+     u.voice=matches.find(v=>clues.test(v.name))||matches[0]||voices.find(v=>v.lang.toLowerCase().startsWith(lang==="uk"?"uk":"ru"))||null;
+     u.lang=lang==="uk"?"uk-UA":"ru-RU";u.rate=Number($("rate").value);
+     u.onend=resolve;u.onerror=()=>reject(new Error("Встроенный голос не смог прочитать текст."));
+     browserUtterance=u;speechSynthesis.speak(u);
+   });
+ }
+ async function azureVoice(text){
+   const res=await fetch("/api/tts",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text,language:$("lang").value,gender:$("gender").value,rate:Number($("rate").value)})});
+   if(!res.ok){let message="Серверная озвучка недоступна";try{const j=await res.json();message=j.detail||message;}catch{}throw new Error(message);}
+   const blob=await res.blob(),url=URL.createObjectURL(blob);
+   try{await new Promise((resolve,reject)=>{const a=new Audio(url);activeAudio=a;a.onended=resolve;a.onerror=()=>reject(new Error("Не удалось воспроизвести аудио."));a.play().catch(reject);});}
+   finally{URL.revokeObjectURL(url);activeAudio=null;}
+ }
+ async function speakText(text){
+   const chunks=chunksOf(text);stopped=false;
+   for(let i=0;i<chunks.length&&!stopped;i++){
+     status.textContent="Озвучивание: фрагмент "+(i+1)+" из "+chunks.length;
+     try{await azureVoice(chunks[i]);}
+     catch(err){if(stopped)break;status.textContent="Переключаюсь на голос телефона: "+err.message;try{await browserVoice(chunks[i]);}catch(localErr){status.textContent=localErr.message;return;}}
+   }
+   if(!stopped)status.textContent="Готово. Можно выбрать другой курс.";
+ }
+ $("speak").addEventListener("click",()=>{const t=extractText();if(!t){status.textContent="Не удалось получить текст урока. Подожди загрузки страницы.";return;}stop();speakText(t);});
+ $("sample").addEventListener("click",()=>{stop();const sample=$("lang").value==="uk"?"Вітаю! Я допоможу тобі вивчати нові теми крок за кроком.":"Привет! Я помогу тебе изучать новые темы шаг за шагом.";speakText(sample);});
+ frame.addEventListener("load",()=>{status.textContent="Курс загружен. Нажми «Озвучить урок».";});
+ if(window.speechSynthesis){speechSynthesis.onvoiceschanged=()=>{};}
+})();
+</script>
+</body></html>
