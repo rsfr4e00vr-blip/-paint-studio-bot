@@ -3,8 +3,8 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 import uvicorn
-from fastapi import FastAPI
-from fastapi.responses import FileResponse, PlainTextResponse
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse, PlainTextResponse, Response
 from fastapi import WebSocket, WebSocketDisconnect
 import asyncio, random, string, time
 from nations_server import nations_socket, NROOMS, new_code
@@ -13,6 +13,11 @@ from telegram.ext import Application, CommandHandler, ContextTypes, CallbackQuer
 from io import BytesIO
 import base64, struct, zlib, hmac, hashlib
 from urllib.parse import parse_qsl
+from urllib.request import Request as URLRequest, urlopen
+from urllib.error import HTTPError, URLError
+import html as html_lib
+import re
+from pydantic import BaseModel, Field
 
 BASE = Path(__file__).parent
 BOT_TOKEN = os.environ.get("BOT_TOKEN", "")
@@ -53,6 +58,7 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     keyboard = InlineKeyboardMarkup([
         [InlineKeyboardButton("🎨 Paint Studio", web_app=WebAppInfo(url=WEBAPP_URL + "/"))],
         [InlineKeyboardButton("🏛 Симулятор Страны", web_app=WebAppInfo(url=WEBAPP_URL + "/game"))],
+        [InlineKeyboardButton("📚 Академия обучения", web_app=WebAppInfo(url=WEBAPP_URL + "/academy"))],
     ])
     await update.message.reply_text("Выбери, что открыть:", reply_markup=keyboard)
 
@@ -639,6 +645,77 @@ def paint():
 @app.get("/game")
 def game():
     return FileResponse(BASE / "game.html")
+
+
+# --- Учебная академия и естественная озвучка ---
+ACADEMY_COURSES = {
+    "audio_academy.html",
+    "kodlab.html",
+    "profi_quest.html",
+    "python_audio_course.html",
+}
+
+class SpeechRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=4000)
+    language: str = "ru"
+    gender: str = "female"
+    rate: float = 1.0
+
+@app.get("/academy")
+def academy():
+    return FileResponse(BASE / "academy" / "index.html")
+
+@app.get("/academy/courses/{course_name}")
+def academy_course(course_name: str):
+    if course_name not in ACADEMY_COURSES:
+        raise HTTPException(status_code=404, detail="Курс не найден")
+    course_path = BASE / "academy" / "courses" / course_name
+    if not course_path.is_file():
+        raise HTTPException(status_code=404, detail="Файл курса ещё не загружен в academy/courses")
+    return FileResponse(course_path, media_type="text/html")
+
+@app.post("/api/tts")
+async def academy_tts(payload: SpeechRequest):
+    key = os.environ.get("AZURE_SPEECH_KEY", "").strip()
+    region = os.environ.get("AZURE_SPEECH_REGION", "").strip().lower()
+    if not key or not re.fullmatch(r"[a-z0-9-]{2,40}", region):
+        raise HTTPException(status_code=503, detail="Azure Speech не настроен. Добавь AZURE_SPEECH_KEY и AZURE_SPEECH_REGION в Render.")
+    language = "uk" if payload.language.lower().startswith("uk") else "ru"
+    gender = "male" if payload.gender.lower() == "male" else "female"
+    voices = {
+        ("ru", "female"): ("ru-RU", "ru-RU-SvetlanaNeural"),
+        ("ru", "male"): ("ru-RU", "ru-RU-DmitryNeural"),
+        ("uk", "female"): ("uk-UA", "uk-UA-PolinaNeural"),
+        ("uk", "male"): ("uk-UA", "uk-UA-OstapNeural"),
+    }
+    locale, voice = voices[(language, gender)]
+    rate = max(0.75, min(1.25, float(payload.rate)))
+    rate_percent = round((rate - 1.0) * 100)
+    ssml = (
+        f'<speak version="1.0" xml:lang="{locale}">'
+        f'<voice name="{voice}"><prosody rate="{rate_percent:+d}%">'
+        f'{html_lib.escape(payload.text.strip())}</prosody></voice></speak>'
+    )
+    request = URLRequest(
+        f"https://{region}.tts.speech.microsoft.com/cognitiveservices/v1",
+        data=ssml.encode("utf-8"),
+        headers={
+            "Ocp-Apim-Subscription-Key": key,
+            "Content-Type": "application/ssml+xml",
+            "X-Microsoft-OutputFormat": "audio-24khz-48kbitrate-mono-mp3",
+            "User-Agent": "PaintStudioBot-Academy",
+        },
+        method="POST",
+    )
+    try:
+        audio = await asyncio.to_thread(lambda: urlopen(request, timeout=35).read())
+    except HTTPError as exc:
+        raise HTTPException(status_code=502, detail=f"Сервис озвучки вернул ошибку {exc.code}")
+    except (URLError, TimeoutError, OSError):
+        raise HTTPException(status_code=502, detail="Не удалось связаться с сервисом озвучки")
+    if not audio:
+        raise HTTPException(status_code=502, detail="Сервис озвучки вернул пустой аудиофайл")
+    return Response(content=audio, media_type="audio/mpeg", headers={"Cache-Control": "no-store"})
 
 
 @app.get("/style.css")
