@@ -13,3 +13,7 @@ services:
         sync: false
       - key: MINI_APP_SHORT_NAME
         sync: false
+      - key: AZURE_SPEECH_KEY
+        sync: false
+      - key: AZURE_SPEECH_REGION
+        sync: false
