@@ -473,7 +473,7 @@ H.wmTap=(iso,rid)=>{
   <small class="wm-sub">Население рассчитано по доле провинции в стране и является оценкой, а не отдельной переписью.</small>
   <small class="wm-sub">${tm.desc}</small>${orig}${st}
   <div class="wm-province-actions">${C.name?`<button class="primary wm-open" onclick="H.ccr('${iso}','${rid}')">Подробности страны</button>`:''}
-  ${warActive?`<button class="wm-open" onclick="H.planMap('${esc2(C.name)}')">🎯 Выбрать цели войны</button>`:''}</div>`;
+  ${warActive?`<button class="wm-open" onclick="H.planMap(decodeURIComponent('${encodeURIComponent(C.name)}'))">🎯 Выбрать цели войны</button>`:''}</div>`;
  WMAP.box.appendChild(tp);
 };
 let WZ={x:0,y:0,w:MAP_WIDTH,h:MAP_HEIGHT};
