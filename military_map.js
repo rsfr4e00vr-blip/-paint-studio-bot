@@ -488,16 +488,22 @@ function commander(w,mine){
  const st=MM.war[w.n]=MM.war[w.n]||{tact:'defend',t:-99,c:'',hp:null};
  if(st.t>MM.t)st.t=-99;
  const inTerr=p=>{const ra=regionAtSim(p.x,p.y);return !!ra&&ra.country===w.n};
+ /* Evaluate only the opposing forces on this country's front. Global enemy totals can
+    make an AI nation defend forever because distant player armies distort its ratio. */
+ const localMine=mine.filter(m=>{
+  const ra=regionAtSim(m.x,m.y);
+  return !!(ra&&ra.country===w.n)||bases.some(b=>dist([m.x,m.y],[b.x,b.y])<170)||my.some(u=>dist([m.x,m.y],[u.x,u.y])<110);
+ });
  my.forEach(u=>{u.fort=kindOf(u)==='land'&&inTerr(u)});
- const mL=mine.filter(m=>kindOf(m)==='land'),mS=mine.filter(m=>kindOf(m)==='sea'),mA=mine.filter(m=>kindOf(m)==='air');
+ const mL=localMine.filter(m=>kindOf(m)==='land'),mS=localMine.filter(m=>kindOf(m)==='sea'),mA=localMine.filter(m=>kindOf(m)==='air');
  const invaders=mL.filter(inTerr).concat(mS.filter(m=>bases.some(b=>dist([m.x,m.y],[b.px,b.py])<40)));
  let lostTargets=[];try{lostTargets=warTargetsSim(w).filter(t=>t.occ)}catch(e){}
- const near=invaders.length>0||lostTargets.length>0||mine.some(m=>kindOf(m)!=='air'&&dist([m.x,m.y],[home.x,home.y])<55);
- const ePow=sumP(my),mPow=sumP(mine)+.1,myFi=mA.filter(m=>m.sub==='fighter').length,eFi=my.filter(u=>u.sub==='fighter').length;
+ const near=invaders.length>0||lostTargets.length>0||localMine.some(m=>kindOf(m)!=='air'&&dist([m.x,m.y],[home.x,home.y])<55);
+ const ePow=sumP(my),mPow=sumP(localMine)+.1,myFi=mA.filter(m=>m.sub==='fighter').length,eFi=my.filter(u=>u.sub==='fighter').length;
  const ctx=(ePow/mPow>1.4?'strong':ePow/mPow<.7?'weak':'even')+'|'+(near?'near':'far')+'|'+(myFi>eFi?'airDown':'airUp');
  /* раз в 12 с: оценка прошлой тактики по результату боёв и выбор новой */
  if(MM.t-st.t>(env.difficulty&&env.difficulty()==='hard'?8:env.difficulty&&env.difficulty()==='easy'?18:12)){
-  const eHP=my.reduce((a,u)=>a+u.hp,0),mHP=mine.reduce((a,u)=>a+u.hp,0);
+  const eHP=my.reduce((a,u)=>a+u.hp,0),mHP=localMine.reduce((a,u)=>a+u.hp,0);
   if(st.hp){const dE=st.hp[0]-eHP,dM=st.hp[1]-mHP;tLearn(st.c,st.tact,clampN(.5+.5*(dM-dE)/(100*Math.max(2,my.length)),0,1))}
   st.c=ctx;st.tact=tPick(ctx);st.hp=[eHP,mHP];st.t=MM.t}
  /* Решение о наступлении/обороне зависит от реального соотношения сухопутных сил.
@@ -550,7 +556,7 @@ function commander(w,mine){
   const send=defending?Math.max(2,Math.ceil(order.length*.75)):(order.length>=3?Math.ceil(order.length*.75):order.length);   /* при наступлении четверть армии остаётся в резерве */
   /* глубокая оборона: если вторжение сильнее — отходим под защиту укрепрайона и бьём оттуда */
   let fallback=null;
-  if(defending&&tgt){const loc=sumP(mine.filter(m=>dist([m.x,m.y],[tgt.x,tgt.y])<40)),ours=sumP(L.filter(q=>dist([q.x,q.y],[tgt.x,tgt.y])<70)),
+  if(defending&&tgt){const loc=sumP(localMine.filter(m=>dist([m.x,m.y],[tgt.x,tgt.y])<40)),ours=sumP(L.filter(q=>dist([q.x,q.y],[tgt.x,tgt.y])<70)),
     fo=forts.filter(f=>f.hp>35).sort((p,q)=>dist([p.x,p.y],[tgt.x,tgt.y])-dist([q.x,q.y],[tgt.x,tgt.y]))[0],ral=fo||home;
    if(loc>ours*1.35&&dist([tgt.x,tgt.y],[ral.x,ral.y])>(fo?SPEC.fort.rg-3:18)){fallback=ral;
     if(MM.t-(st.fbT||-99)>45){st.fbT=MM.t;say('🛡 '+w.n+' отводит армию к '+(fo?'укрепрайону':'базе')+' и ждёт вторжение под огнём')}}}
@@ -560,7 +566,7 @@ function commander(w,mine){
    if(tgt&&i<send){
     const dT=dist([u.x,u.y],[tgt.x,tgt.y]);
     if(!defending){
-     const loc=sumP(mine.filter(m=>dist([m.x,m.y],[tgt.x,tgt.y])<30)),ours=sumP(L.filter(q=>dist([q.x,q.y],[tgt.x,tgt.y])<60));
+     const loc=sumP(localMine.filter(m=>dist([m.x,m.y],[tgt.x,tgt.y])<30)),ours=sumP(L.filter(q=>dist([q.x,q.y],[tgt.x,tgt.y])<60));
      if(loc>ours*2.2&&dT<55)return;                         /* не лезем на превосходящие силы — окапываемся */
      if(L.length>1&&dT>40&&dist([u.x,u.y],c)>40){go(u,c[0],c[1]);return}   /* сначала собираем армию */
     }
