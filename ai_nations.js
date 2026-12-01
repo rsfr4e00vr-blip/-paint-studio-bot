@@ -49,8 +49,8 @@ let worldDrag=0,byNameCur={},curW=null;
 /* Военный долг: 150% ВВП — обычный предел. При критическом истощении армии страна может открыть чрезвычайное финансирование до 1000% ВВП. */
 const debtLimit=n=>n.gdp*(n.war?1.5:C(.25+n.stability/220,.35,.68));
 const warDebtCeiling=n=>{
- // Единый предел военного заимствования: 150% ВВП, даже при критическом положении.
- return n.gdp*(n.war?1.5:debtLimit(n)/Math.max(1,n.gdp));
+ // При войне действует чрезвычайный лимит до 1000% ВВП; в мирное время сохраняется обычный предел.
+ return Math.max(1,Number(n.gdp)||1)*(n.war?10:debtLimit(n)/Math.max(1,Number(n.gdp)||1));
 };
 /* Доктрина «воюют армией, а не арсеналом»: ракеты и бомбы только помогают армии и не заменяют её.
    Чем слабее армия (потери, перевес врага, проигрыш на фронте), тем сильнее сеть тянет деньги в армию и мобилизацию
@@ -62,7 +62,7 @@ function armyDoctrine(n,w,byName){
   const foeName=w.a===n.name?w.b:w.a,foe=byName&&byName[foeName],fp=foe?Math.max(5,Number(foe.power)||5):0;
   const ratio=fp?pw/fp:2,weak=ratio<1?C(1-ratio,0,1):0;
   const sc=w.a===n.name?(Number(w.score)||0):-(Number(w.score)||0),lost=C(-sc/100,0,1);
-  const need=C(.5*gap+.3*weak+.4*lost,0,1),survival=lost>.45||gap>.7||ratio<.4;
+  const need=C(.5*gap+.3*weak+.4*lost,0,1),survival=lost>.3||gap>.55||ratio<.65;
   return{need,army:.16+.34*need,mobilize:.08+.22*need,arsenal:(ratio<1.25||gap>.15)?.12+.3*need:0,borrow:survival?.3+.3*need:need>.35?.12:0,survival};
 }
 /* Режим спасения «липкий»: заём сразу поднимает мощь армии, но страна остаётся в режиме ещё 3 месяца войны —
