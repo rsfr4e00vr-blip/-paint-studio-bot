@@ -41,6 +41,8 @@ jobs:
         run: node test_ai_cache_versions.js
       - name: Arsenal range regression
         run: node test_arsenal_ranges.js
+      - name: AI emergency credit procurement regression
+        run: node test_ai_credit_procurement.js
       - name: Telegram mobile shell regression
         run: node test_game_html_mobile.js
       - name: Mobile map performance regression
