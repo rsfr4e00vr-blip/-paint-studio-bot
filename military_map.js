@@ -326,6 +326,7 @@ function combat(dt){
     try{const tr=regionAtSim(best.x,best.y),tt=tr&&tr.terrain,cover=tt==='mountain'?1.42:tt==='forest'?1.24:tt==='winter'?1.18:tt==='hill'?1.13:tt==='plantation'?1.05:1;dmg/=cover}catch(e){}
    }
    best.hp-=dmg;a.fight=MM.t;best.hurt=MM.t;shoot(a,best);
+   if(SPEC[best.sub].kind==='land'&&env&&env.battleDamage){try{const ra=regionAtSim(best.x,best.y);if(ra)env.battleDamage(ra,dmg,a)}catch(e){}}
    if(Math.random()<dt*3)addFx(best.x+rnd(-2,2),best.y+rnd(-2,2),'hit',1);
    /* истребители преследуют цель в воздухе */
    if(a.sub==='fighter'&&SPEC[best.sub].kind==='air'&&a.mission!=='rtb'&&a.fuel>dist([a.x,a.y],[best.x,best.y])+60)a.path=[[best.x,best.y]]}
