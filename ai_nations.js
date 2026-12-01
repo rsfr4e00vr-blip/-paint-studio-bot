@@ -290,10 +290,11 @@ function allianceCandidates(n,A,W){
    const shared=rivals.filter(name=>name!==b.name&&Number(b.rivals&&b.rivals[name]||0)>=20).length;
    const relation=(Number(n.relations)||0)+(Number(b.relations)||0);
    const balance=20-Math.min(30,Math.abs(Math.log((Math.max(1,Number(n.power)||1))/(Math.max(1,Number(b.power)||1))))*12);
+   const hasReason=shared>0||relation>=35||(balance>16&&(Number(n.stability)<45||Number(b.stability)<45));
    const score=balance+C(relation*.16,-12,12)+Math.min(2,shared)*18+
     (b.allies.length<2?4:0)+(Math.abs((Number(n.gdp)||1)-(Number(b.gdp)||1))/Math.max(1,Number(n.gdp)||1)<.5?3:0);
-   return{nation:b,score,sharedRivals:shared};
-  }).filter(x=>x.score>=15).sort((a,b)=>b.score-a.score);
+   return{nation:b,score,sharedRivals:shared,hasReason};
+  }).filter(x=>x.hasReason&&x.score>=15).sort((a,b)=>b.score-a.score);
 }
 function tradeCandidates(n,A,W){
  if(!n||n.war||(n.tradeCooldown||0)>(W.month||0)||!Array.isArray(n.tradePartners)||n.tradePartners.length>=8)return[];
@@ -308,7 +309,7 @@ function tradeCandidates(n,A,W){
    const relation=C(((Number(n.relations)||0)+(Number(b.relations)||0))*.12,-10,10);
    const score=12+complement+industryFit+relation+(b.tradePartners.length<4?3:0);
    return{nation:b,score};
-  }).filter(x=>x.score>=18).sort((a,b)=>b.score-a.score);
+  }).filter(x=>x.score>=28).sort((a,b)=>b.score-a.score);
 }
 function sfeat(W,n,A,m,wv){
  const danger=A.reduce((b,x)=>x!==n&&!x.annexed&&x.power>b?x.power:b,0);
