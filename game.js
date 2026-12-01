@@ -1281,8 +1281,8 @@ function myEcoStrike(w,t,f,reg){
  fxEnsure();
  const ind=avgReg('industry')||1;
  const rf=reg&&okn(reg.industry)?Math.min(1.6,Math.max(.6,.7+reg.industry/ind*.3)):1;
- const rhp=(reg&&reg.name&&w.myRegHit)?(w.myRegHit[reg.name]||0):0,loss=window.PVO?PVO.ecoLoss(w,t,f,rf,rhp,S):Math.min(.03,(({mil:.0004,infra:.0013,civ:.0003})[t]||.002)*f*rf),cut=S.gdp*loss,money=t==='infra'?Math.round(30*f):0;
- S.gdp=warEconAbsorbCut(cut*.55);
+ const rhp=(reg&&reg.name&&w.myRegHit)?(w.myRegHit[reg.name]||0):0,loss=(window.PVO?PVO.ecoLoss(w,t,f,rf,rhp,S):Math.min(.03,(({mil:.0004,infra:.0013,civ:.0003})[t]||.002)*f*rf))*.55,cut=S.gdp*loss,money=t==='infra'?Math.round(18*f):0;
+ S.gdp=warEconAbsorbCut(cut);
  fxShock(Math.min(.03,loss*.9));
  const H0=w.myHit=w.myHit||{n:0,pct:0,cut:0,money:0,last:0};
  H0.n++;H0.pct+=loss*100;H0.cut+=cut;H0.money+=money;H0.last=loss*100;
@@ -1333,8 +1333,8 @@ function enemyStrikes(w,c){
    r=shift/3+kills/2500;log(`💥 ${w.n}: ${AIARS.WN[act.w]} по военным целям (${reg.name}). Погибло ${fmt(kills)} солдат, ${fmt(cd)} мирных. ВВП −${ES.pct.toFixed(2)}%.${extra}`);
    warNews(w,'🎯',`${cityOf(reg.name)}: ${AIARS.WN[act.w]} врага попала по военным объектам — погибло ${fmt(kills)} солдат${extra?', '+extra.trim().toLowerCase().replace('!',''):''}`)}
   else if(t==='infra'){
-   shift=1.5*f*.5;const di=Math.min(reg.infra,2.2*f),dn=Math.min(reg.industry,1.5*f);reg.infra=clamp(reg.infra-di);reg.industry=clamp(reg.industry-dn);
-   S.energy=clamp(S.energy-1.2*f);S.fuel=clamp(S.fuel-.8*f);S.money=Math.max(0,S.money-Math.round(30*f));S.inflation=clamp(S.inflation+.12*f,0,100);
+   shift=1.5*f*.5;const di=Math.min(reg.infra,1.3*f),dn=Math.min(reg.industry,.9*f);reg.infra=clamp(reg.infra-di);reg.industry=clamp(reg.industry-dn);
+   S.energy=clamp(S.energy-.7*f);S.fuel=clamp(S.fuel-.45*f);S.money=Math.max(0,S.money-Math.round(18*f));S.inflation=clamp(S.inflation+.07*f,0,100);
    const cd=popLoss(rnd(120,520)*f*myLS()*shf);S.warCiv=(S.warCiv||0)+cd;w.civDead=(w.civDead||0)+cd;
    let extra='';if(Math.random()<.04*f&&S.civ>2){S.civ--;extra=' Разрушен гражданский завод!'}
    if(window.InterDep&&AIARS.pickSector){const sa=AIARS.pickSector(S,c,S,{aggr,war:true});if(sa){const R2=InterDep.strike(S,sa.t,f*.45,1,Math.min(.4,(S.aa||0)*.02+bcount('aabat')*.04));if(R2){act.sec=sa;act.secDrop=R2.gdpDrop;extra+=` Враг бьёт по отрасли «${InterDep.NAMES[R2.main]}» (−${Math.round(R2.pts)} п.), цепочка поставок просела.`}}}
@@ -4729,7 +4729,7 @@ window.NG.__mm={get WMAP(){return WMAP},get GEO(){return GEO},
    else{S.aiWorld=S.aiWorld||{};S.aiWorld.regionDamage=S.aiWorld.regionDamage||{};S.aiWorld.regionDamage[id]=Math.min(85,(Number(S.aiWorld.regionDamage[id])||0)+wear*1.8);const w=(S.wars||[]).find(x=>x.n===ra.country&&!x.won);if(w){w.dmg=w.dmg||{};const d=w.dmg[ra.name]=w.dmg[ra.name]||{infra:0,civ:0,mil:0};d.infra=Math.min(18,(d.infra||0)+wear*.12);d.civ=Math.min(12,(d.civ||0)+wear*.08);d.mil=Math.min(12,(d.mil||0)+wear*.1)}}
    WMAP.usig='';
   },
-  takeRegion(ra){const w=(S.wars||[]).find(x=>x.n===ra.country&&!x.won);if(!w)return;S.taken=S.taken||{};S.taken[ra.id]=1;w.occ=w.occ||[];if(!w.occ.includes(ra.id))w.occ.push(ra.id);w.cityDestroyed=w.cityDestroyed||[];if(!w.cityDestroyed.some(id=>String(id)===String(ra.id)))w.cityDestroyed.push(ra.id);S.aiWorld=S.aiWorld||{};S.aiWorld.regionDamage=S.aiWorld.regionDamage||{};S.aiWorld.regionDamage[ra.id]=Math.max(Number(S.aiWorld.regionDamage[ra.id])||0,25);w.dmg=w.dmg||{};const d=w.dmg[ra.name]=w.dmg[ra.name]||{infra:0,civ:0,mil:0};d.infra=Math.max(d.infra||0,2.5);d.civ=Math.max(d.civ||0,1.5);d.mil=Math.max(d.mil||0,2);w.p=Math.min(100,(Number(w.p)||50)+3);w.frontLine=ra.name;log('🚩 Область «'+ra.name+'» ('+ra.country+') захвачена: городская инфраструктура повреждена в ходе боёв; восстановление возможно.');WMAP.usig='';try{updateWorld()}catch(e){}save()},
+  takeRegion(ra){const w=(S.wars||[]).find(x=>x.n===ra.country&&!x.won);if(!w)return;S.taken=S.taken||{};S.taken[ra.id]=1;w.occ=w.occ||[];if(!w.occ.includes(ra.id))w.occ.push(ra.id);w.cityDestroyed=w.cityDestroyed||[];S.aiWorld=S.aiWorld||{};S.aiWorld.regionDamage=S.aiWorld.regionDamage||{};S.aiWorld.regionDamage[ra.id]=Math.max(Number(S.aiWorld.regionDamage[ra.id])||0,25);w.dmg=w.dmg||{};const d=w.dmg[ra.name]=w.dmg[ra.name]||{infra:0,civ:0,mil:0};d.infra=Math.max(d.infra||0,2.5);d.civ=Math.max(d.civ||0,1.5);d.mil=Math.max(d.mil||0,2);w.p=Math.min(100,(Number(w.p)||50)+3);w.frontLine=ra.name;log('🚩 Область «'+ra.name+'» ('+ra.country+') захвачена: городская инфраструктура повреждена в ходе боёв; восстановление возможно.');WMAP.usig='';try{updateWorld()}catch(e){}save()},
   bombRegion(ra){const w=(S.wars||[]).find(x=>x.n===ra.country&&!x.won);if(!w)return;w.dmg=w.dmg||{};const d=w.dmg[ra.name]=w.dmg[ra.name]||{infra:0,civ:0,mil:0};d.infra+=1;d.mil+=1;WMAP.usig=''},
   blockadeTarget(x,y){let best=null,bd=28*28;for(const C of Object.values(GEO.c)){const w=(S.wars||[]).find(z=>z.n===C.name&&!z.won);if(!w)continue;for(const r of C.regs||[]){if(!Number.isFinite(r.cx)||!Number.isFinite(r.cy))continue;const d=(r.cx-x)**2+(r.cy-y)**2;if(d<bd){bd=d;best={id:r.id,name:String(r.n||C.name).replace(/ \(.*\)$/,''),country:C.name,x:r.cx,y:r.cy,enemyWar:true}}}}return best},
   blockadeRegion(ra,u){const w=(S.wars||[]).find(x=>x.n===ra.country&&!x.won);if(!w)return;w.blockade=w.blockade||{};w.blockade[ra.id]=Math.min(100,(Number(w.blockade[ra.id])||0)+1);w.blockadePower=Math.min(100,(Number(w.blockadePower)||0)+.35);w.blockadeLast=ra.name;WMAP.usig=''},
