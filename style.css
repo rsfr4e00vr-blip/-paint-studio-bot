@@ -188,3 +188,28 @@ input[type=range]{min-height:34px;accent-color:var(--gold)}
 
 /* Novaria Z2: окна итогов войны и подтверждения — поверх полноэкранной карты */
 .ccm,.gameover{z-index:2147483001!important}
+
+/* Province inspection card: readable on desktop and thumb-friendly on mobile. */
+.wm-tip.wm-tip.wm-province-card{
+  position:absolute;left:10px;bottom:62px;z-index:20;width:min(360px,calc(100% - 82px));
+  max-width:calc(100% - 82px);max-height:min(54vh,520px);overflow:auto;overscroll-behavior:contain;
+  padding:12px 34px 12px 12px;border:1px solid #d0aa5c;border-radius:13px;
+  background:rgba(8,19,31,.97);color:#edf4fb;box-shadow:0 12px 34px #0009;
+  font:12px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;backdrop-filter:blur(12px)
+}
+.wm-tip.wm-tip.wm-province-card .wm-tipx{position:absolute;right:7px;top:7px;width:28px;min-height:28px;padding:0}
+.wm-tip.wm-tip.wm-province-card .wm-province-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-right:2px;margin-bottom:5px}
+.wm-tip.wm-tip.wm-province-card .wm-province-head>b{font-size:15px;color:#f4d38c}
+.wm-tip.wm-tip.wm-province-card .wm-province-tag{font-size:10px;color:#c8d7e6;border:1px solid #50657a;border-radius:20px;padding:2px 7px;white-space:nowrap}
+.wm-tip.wm-tip.wm-province-card .wm-province-owner{margin:7px 0;padding:7px 8px;border-radius:8px;background:#172b3e}
+.wm-tip.wm-tip.wm-province-card .wm-province-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:8px 0}
+.wm-tip.wm-tip.wm-province-card .wm-province-grid>div{min-width:0;padding:7px 8px;border:1px solid #344b63;border-radius:8px;background:#101f30}
+.wm-tip.wm-tip.wm-province-card .wm-province-grid small{display:block;color:#9fb4c9;font-size:10px}
+.wm-tip.wm-tip.wm-province-card .wm-province-grid b{display:block;overflow-wrap:anywhere;margin-top:2px;font-size:12px}
+.wm-tip.wm-tip.wm-province-card .wm-sub{display:block;margin:5px 0;color:#9fb4c9;font-size:10px}
+.wm-tip.wm-tip.wm-province-card .wm-province-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.wm-tip.wm-tip.wm-province-card .wm-province-actions .wm-open{flex:1 1 120px;min-height:36px;margin:0;padding:7px 9px}
+@media(max-width:600px){
+ .wm-tip.wm-tip.wm-province-card{left:7px;bottom:58px;width:min(330px,calc(100% - 66px));max-width:calc(100% - 66px);max-height:46vh;padding:10px 32px 10px 10px}
+ .wm-tip.wm-tip.wm-province-card .wm-province-grid{gap:5px}.wm-tip.wm-tip.wm-province-card .wm-province-grid>div{padding:6px}
+}

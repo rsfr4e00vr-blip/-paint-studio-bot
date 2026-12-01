@@ -446,9 +446,34 @@ H.wmTap=(iso,rid)=>{
  if((S.wars||[]).some(w=>(w.occ||[]).includes(rid)))st='<div class="wm-st ok">🚩 Занята нашими войсками</div>';
  if((S.regions||[]).some(r=>(r.geo===rid)&&r.enemyOccupied))st='<div class="wm-st bad">🏴 Занята противником</div>';
  if(C.name&&(S.wars||[]).some(w=>w.n===C.name))st+='<div class="wm-st bad">⚔️ Идёт война с этой страной</div>';
+ const share=Math.max(0,Math.min(100,Number(x.s)||0));
+ const meta=x.meta&&typeof x.meta==='object'?x.meta:{};
+ const aiNation=C.name&&S.aiWorld&&Array.isArray(S.aiWorld.nations)?S.aiWorld.nations.find(n=>n.name===C.name):null;
+ const countryPop=C.name===myName()?Math.max(0,Number(S.pop)||0)/1e6:Math.max(0,Number(aiNation&&aiNation.pop)||Number(wi(C.name).pop)||0);
+ const provincePop=countryPop>0&&share>0?countryPop*share/100:0;
+ const popText=provincePop>0?provincePop.toLocaleString('ru-RU',{maximumFractionDigits:2})+' млн':'нет данных';
+ const resourceText=Array.isArray(meta.resources)&&meta.resources.length?meta.resources.join(', '):String(x.res||'').split('').map(k=>RLAB[k]||k).filter(Boolean).join(', ')||'не определены';
+ const urbanText=Number.isFinite(Number(meta.urban_dev))?Math.round(Number(meta.urban_dev)*100)+'%':'нет данных';
+ const industryText=Number.isFinite(Number(meta.industry_index))?Math.round(Number(meta.industry_index)*100)+'%':'нет данных';
+ const warActive=!!(C.name&&(S.wars||[]).some(w=>w.n===C.name&&!w.won));
  let tp=document.getElementById('wm-tip');if(tp)tp.remove();
- tp=document.createElement('div');tp.id='wm-tip';tp.className='wm-tip';
- tp.innerHTML=`<button class="wm-tipx" onclick="H.wmTipClose()">✕</button><b>${esc2(nm)}</b>${C.name&&nm!==C.name?`<div class="wm-sub">${esc2(C.name)}</div>`:''}<div>🏴 Владелец: <b style="color:${col}">${esc2(ownTxt)}</b></div><div>${tm.icon} Местность: <b>${tm.name}</b></div><small class="wm-sub">${tm.desc}</small>${orig}${st}${C.name?`<button class="primary wm-open" onclick="H.ccr('${iso}','${rid}')">Открыть страну и провинции</button>`:''}`;
+ tp=document.createElement('div');tp.id='wm-tip';tp.className='wm-tip wm-province-card';
+ tp.innerHTML=`<button class="wm-tipx" onclick="H.wmTipClose()" aria-label="Закрыть">✕</button>
+  <div class="wm-province-head"><b>${esc2(nm)}</b><span class="wm-province-tag">${esc2(tm.name)}</span></div>
+  ${C.name&&nm!==C.name?`<div class="wm-sub">${esc2(C.name)}</div>`:''}
+  <div class="wm-province-owner">🏴 Владелец: <b style="color:${col}">${esc2(ownTxt)}</b></div>
+  <div class="wm-province-grid">
+   <div><small>Доля страны</small><b>${share.toLocaleString('ru-RU',{maximumFractionDigits:2})}%</b></div>
+   <div><small>Население · оценка</small><b>${popText}</b></div>
+   <div><small>Ресурсы</small><b>${esc2(resourceText)}</b></div>
+   <div><small>Урбанизация</small><b>${urbanText}</b></div>
+   <div><small>Промышленность</small><b>${industryText}</b></div>
+   <div><small>Местность</small><b>${tm.icon} ${esc2(tm.name)}</b></div>
+  </div>
+  <small class="wm-sub">Население рассчитано по доле провинции в стране и является оценкой, а не отдельной переписью.</small>
+  <small class="wm-sub">${tm.desc}</small>${orig}${st}
+  <div class="wm-province-actions">${C.name?`<button class="primary wm-open" onclick="H.ccr('${iso}','${rid}')">Подробности страны</button>`:''}
+  ${warActive?`<button class="wm-open" onclick="H.planMap(decodeURIComponent('${encodeURIComponent(C.name)}'))">🎯 Выбрать цели войны</button>`:''}</div>`;
  WMAP.box.appendChild(tp);
 };
 let WZ={x:0,y:0,w:MAP_WIDTH,h:MAP_HEIGHT};
