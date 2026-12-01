@@ -307,9 +307,10 @@ function tradeCandidates(n,A,W){
    const complement=Math.min(20,5*(partnerExports/Math.max(1,imports)+exports/Math.max(1,partnerImports)));
    const industryFit=Math.min(12,Math.abs((Number(n.industry)||1)-(Number(b.industry)||1))*7);
    const relation=C(((Number(n.relations)||0)+(Number(b.relations)||0))*.12,-10,10);
+   const hasValue=complement>=16||industryFit>=5||relation>=8;
    const score=12+complement+industryFit+relation+(b.tradePartners.length<4?3:0);
-   return{nation:b,score};
-  }).filter(x=>x.score>=28).sort((a,b)=>b.score-a.score);
+   return{nation:b,score,hasValue};
+  }).filter(x=>x.hasValue&&x.score>=28).sort((a,b)=>b.score-a.score);
 }
 function sfeat(W,n,A,m,wv){
  const danger=A.reduce((b,x)=>x!==n&&!x.annexed&&x.power>b?x.power:b,0);
