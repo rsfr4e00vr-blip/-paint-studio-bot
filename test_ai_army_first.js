@@ -1,6 +1,6 @@
 // Run: node test_ai_army_first.js
 // Проверяет: ИИ воюет армией (арсенал вторичен), под угрозой закупает сухопутные части,
-// а при нехватке казны берёт долг на оборону, но не выше военного потолка 150% ВВП.
+// при нехватке казны использует обычный лимит 150% ВВП и экстренный оборонный лимит 300% ВВП.
 const assert = require('node:assert/strict');
 global.window = global;
 global.addEventListener = () => {};
@@ -24,8 +24,9 @@ events = []; n = make();
 assert.equal(ePay(n, 'inf'), '');
 assert.ok(events[0].startsWith('💳'));
 n = make({ debt: 1450 });
-assert.equal(ePay(n, 'tank', { defend: true }), 'казна пуста, кредитный лимит исчерпан');
-assert.equal(n.debt, 1450);
+assert.equal(ePay(n, 'tank', { defend: true }), '');
+assert.equal(n.debt, 1750);
+assert.equal(n.treasury, 0);
 setMask(new Uint8Array(500 * 288).fill(1).map((v, i) => ((i % 500) < 250 ? 1 : 0)));
 const nat = { name: 'Враг', power: 80, treasury: 1e6, manpower: 1e4, industry: 1, rs: { st: { steel: 1e6, fuel: 1e6, energy: 1e6, food: 100 } } };
 const testGeo = { W: 1000, H: 575, c: { 'Враг': { name: 'Враг', regs: [{ cx: 100, cy: 100, s: 10 }, { cx: 130, cy: 110, s: 8 }] } } };
@@ -105,5 +106,5 @@ assert.ok(X.debt > 0);
 assert.ok(X.debt <= X.gdp * 1.5);
 assert.ok(X.power > 45);
 assert.ok(WW.events.some(e => e.includes('🆘') && e.includes(X.name)));
-console.log('OK: армия важнее арсенала; под угрозой закупается сухопутная армия; экстренный кредит на оборону в пределах 150% ВВП');
+console.log('OK: армия важнее арсенала; под угрозой закупается сухопутная армия; обычный кредит ограничен 150%, экстренный оборонный — 300% ВВП');
 process.exit(0);
