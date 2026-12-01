@@ -172,9 +172,9 @@ function diplomacy(W,A){
   if(danger&&danger.power>a.power*1.35){a.intent='Укрепление обороны';a.warPlan=0;if(Math.random()<.035){a.power=C(a.power+Math.max(.5,a.power*.012),2,150);a.treasury=Math.max(0,a.treasury-a.gdp*.0008);ev(W,`🛡 ${a.name} усиливает оборону из-за угрозы со стороны ${danger.name}`)}}
   else if(a.stability<32){a.intent='Внутренняя стабилизация';a.growth=Math.max(.001,a.growth*.85)}
   else if(a.treasury>a.gdp*.03){a.intent='Экономическое развитие'}
-  // Дипломатические связи теперь формируются по выгоде, а не случайным выбором цели.
-  if(a.allies.length<4&&Math.random()<.008){const opts=A.filter(b=>b!==a&&!b.annexed&&!b.war&&!a.war&&!a.allies.includes(b.name)&&!b.allies.includes(a.name)&&Math.abs(a.power-b.power)<65&&((a.relations||0)+(b.relations||0))>5).sort((x,y)=>((x.power/(a.power||1))+(x.gdp/(a.gdp||1)))-((y.power/(a.power||1))+(y.gdp/(a.gdp||1))));if(opts.length){const b=opts[0];a.allies.push(b.name);b.allies.push(a.name);W.alliances.push({a:a.name,b:b.name,formed:W.month});ev(W,`🤝 ${a.name} и ${b.name} заключили оборонительный союз: общая угроза и взаимная выгода`);}}
-  if(Math.random()<.006){const opts=A.filter(b=>b!==a&&!b.annexed&&!b.war&&!a.war&&!a.tradePartners.includes(b.name)&&b.tradePartners.length<8&&((a.imports||0)+(b.exports||0))>0&&Math.abs((a.relations||0)-(b.relations||0))<65);if(opts.length){const b=opts.sort((x,y)=>(y.exports||0)-(x.exports||0))[0];a.tradePartners.push(b.name);b.tradePartners.push(a.name);ev(W,`🚢 ${a.name} и ${b.name} открыли торговый коридор: взаимная экономическая выгода`);}}
+  // Случайность определяет момент переговоров, но не выбирает партнёра вместо стратегии.
+  if(Math.random()<.008){const candidate=allianceCandidates(a,A,W)[0];if(candidate){const b=candidate.nation;a.allies.push(b.name);b.allies.push(a.name);a.allyCooldown=W.month+6;b.allyCooldown=Math.max(Number(b.allyCooldown)||0,W.month+3);W.alliances.push({a:a.name,b:b.name,formed:W.month,reason:candidate.sharedRivals?'common-threat':'strategic-balance'});ev(W,`🤝 ${a.name} и ${b.name} заключили стратегический оборонительный союз`);}}
+  if(Math.random()<.006){const candidate=tradeCandidates(a,A,W)[0];if(candidate){const b=candidate.nation;a.tradePartners.push(b.name);b.tradePartners.push(a.name);a.tradeCooldown=W.month+3;b.tradeCooldown=Math.max(Number(b.tradeCooldown)||0,W.month+2);ev(W,`🚢 ${a.name} и ${b.name} открыли торговый коридор по взаимной выгоде`);}}
  }
  if(window.GrandDiplomacy)GrandDiplomacy.monthly(W,A,W.month,ev);
 }
@@ -281,6 +281,37 @@ function worldView(A){
  const gs=live.map(g3).sort((a,b)=>a-b),gdps=live.map(n=>n.gdp).sort((a,b)=>a-b);
  return{atWar:live.filter(n=>n.war).length/N,growth:gs[gs.length>>1]||0,gdps,N,byName:Object.fromEntries(live.map(n=>[n.name,n])),g3};
 }
+function allianceCandidates(n,A,W){
+ if(!n||n.war||(n.allyCooldown||0)>(W.month||0)||!Array.isArray(n.allies)||n.allies.length>=4)return[];
+ const rivals=Object.entries(n.rivals||{}).filter(([,v])=>Number(v)>=20).map(([name])=>name);
+ return A.filter(b=>b!==n&&!b.annexed&&!b.war&&Array.isArray(b.allies)&&b.allies.length<4&&
+  !n.allies.includes(b.name)&&!b.allies.includes(n.name)&&Number(b.rivals&&b.rivals[n.name]||0)<45)
+  .map(b=>{
+   const shared=rivals.filter(name=>name!==b.name&&Number(b.rivals&&b.rivals[name]||0)>=20).length;
+   const relation=(Number(n.relations)||0)+(Number(b.relations)||0);
+   const balance=20-Math.min(30,Math.abs(Math.log((Math.max(1,Number(n.power)||1))/(Math.max(1,Number(b.power)||1))))*12);
+   const hasReason=shared>0||relation>=35||(balance>16&&(Number(n.stability)<45||Number(b.stability)<45));
+   const score=balance+C(relation*.16,-12,12)+Math.min(2,shared)*18+
+    (b.allies.length<2?4:0)+(Math.abs((Number(n.gdp)||1)-(Number(b.gdp)||1))/Math.max(1,Number(n.gdp)||1)<.5?3:0);
+   return{nation:b,score,sharedRivals:shared,hasReason};
+  }).filter(x=>x.hasReason&&x.score>=15).sort((a,b)=>b.score-a.score);
+}
+function tradeCandidates(n,A,W){
+ if(!n||n.war||(n.tradeCooldown||0)>(W.month||0)||!Array.isArray(n.tradePartners)||n.tradePartners.length>=8)return[];
+ return A.filter(b=>b!==n&&!b.annexed&&!b.war&&Array.isArray(b.tradePartners)&&b.tradePartners.length<8&&
+  !n.tradePartners.includes(b.name)&&!b.tradePartners.includes(n.name)&&
+  Number(n.rivals&&n.rivals[b.name]||0)<65&&Number(b.rivals&&b.rivals[n.name]||0)<65)
+  .map(b=>{
+   const exports=Number(n.exports)||0,imports=Number(n.imports)||0;
+   const partnerExports=Number(b.exports)||0,partnerImports=Number(b.imports)||0;
+   const complement=Math.min(20,5*(partnerExports/Math.max(1,imports)+exports/Math.max(1,partnerImports)));
+   const industryFit=Math.min(12,Math.abs((Number(n.industry)||1)-(Number(b.industry)||1))*7);
+   const relation=C(((Number(n.relations)||0)+(Number(b.relations)||0))*.12,-10,10);
+   const hasValue=complement>=16||industryFit>=5||relation>=8;
+   const score=12+complement+industryFit+relation+(b.tradePartners.length<4?3:0);
+   return{nation:b,score,hasValue};
+  }).filter(x=>x.hasValue&&x.score>=28).sort((a,b)=>b.score-a.score);
+}
 function sfeat(W,n,A,m,wv){
  const danger=A.reduce((b,x)=>x!==n&&!x.annexed&&x.power>b?x.power:b,0);
  wv||=worldView(A);
@@ -310,6 +341,7 @@ function think(W,n,A,m,wv){
   const st=B.stat[ACTS[n.last.k]]||(B.stat[ACTS[n.last.k]]={n:0,r:0});st.n++;st.r+=r;B.avg=B.avg*.998+r*.002;B.steps++}
  /* 2) допустимые действия и бюджет */
  const s=Math.min(n.treasury*.025,n.gdp*.0012),rich=s>=.5,peaceW=n.war?W.wars.find(w=>w.id===n.war):null;
+ const allyOptions=allianceCandidates(n,A,W),tradeOptions=tradeCandidates(n,A,W);
  const surv0=survivalNow(n,peaceW,wv.byName,W.month);   // страна спасает себя: долг не гасит
  const ok=i=>{const a=ACTS[i];
   if(a==='borrow')return(!n.noCredit||W.month>=n.noCredit)&&n.debt<warDebtCeiling(n)*.995&&n.treasury<n.gdp*.22;
@@ -318,8 +350,8 @@ function think(W,n,A,m,wv){
   if(a==='rate')return (n.inflation||0)>8&&n.cbRate<15;
   if(a==='reserves')return (n.inflation||0)>12&&n.cbRate>=8;
   if(a==='stabilizePrices')return (n.inflation||0)>9&&n.treasury>n.gdp*.012;
-  if(a==='ally')return !n.war&&n.allies.length<4;
-  if(a==='trade')return !n.war&&n.tradePartners.length<8;
+  if(a==='ally')return allyOptions.length>0;
+  if(a==='trade')return tradeOptions.length>0;
   return rich};
  const q=NN.predict(net,x).slice();
  // Стратегический слой поверх обучения: ИИ проверяет финансовые риски и угрозы,
@@ -361,10 +393,10 @@ function think(W,n,A,m,wv){
   case'aa':n.treasury-=s;n.aa=Math.min(14,(n.aa||0)+.35);break;
   case'arsenal':n.treasury-=s;if(window.AIARS&&curS)AIARS.produce(curS,n,C(s/(g*.0006),.5,4));else n.power=C(n.power+s*.08,2,150);break;
   case'stabilize':n.treasury-=s;n.stability=C(n.stability+1.2,10,96);n.exhaustion=C(n.exhaustion-1,0,100);break;
-  case'ally':{const o=A.filter(b=>b!==n&&!b.war&&!n.allies.includes(b.name)&&b.allies.length<4&&Math.abs(n.power-b.power)<55);
-   if(o.length&&Math.random()<.35){const b=P(o);n.allies.push(b.name);b.allies.push(n.name);W.alliances.push({a:n.name,b:b.name,formed:W.month});ev(W,`🤝 ${n.name} и ${b.name} заключили союз (решение ИИ-стратега)`)}break}
-  case'trade':{const o=A.filter(b=>b!==n&&!b.war&&!n.tradePartners.includes(b.name)&&b.tradePartners.length<8);
-   if(o.length&&Math.random()<.5){const b=P(o);n.tradePartners.push(b.name);b.tradePartners.push(n.name);ev(W,`🚢 ${n.name} и ${b.name} договорились о торговле`)}break}
+  case'ally':{const candidate=allyOptions[0];
+   if(candidate){const b=candidate.nation;n.allies.push(b.name);b.allies.push(n.name);n.allyCooldown=W.month+6;b.allyCooldown=Math.max(Number(b.allyCooldown)||0,W.month+3);W.alliances.push({a:n.name,b:b.name,formed:W.month,reason:candidate.sharedRivals?'common-threat':'strategic-balance'});ev(W,`🤝 ${n.name} и ${b.name} заключили стратегический союз`)}break}
+  case'trade':{const candidate=tradeOptions[0];
+   if(candidate){const b=candidate.nation;n.tradePartners.push(b.name);b.tradePartners.push(n.name);n.tradeCooldown=W.month+3;b.tradeCooldown=Math.max(Number(b.tradeCooldown)||0,W.month+2);ev(W,`🚢 ${n.name} и ${b.name} открыли торговый коридор`)}break}
   case'mobilize':{const r=Math.min(n.manpower*.05,2);n.power=C(n.power+r,2,150);n.manpower=Math.max(0,n.manpower-r*.5);n.morale=C(n.morale-1.5,15,100);n.exhaustion=C(n.exhaustion+1,0,100);break}
   case'borrow':{const amt=Math.min(warDebtCeiling(n)-n.debt,n.gdp*(n.war?.05:.02),n.gdp*.2-n.treasury);
    if(amt>n.gdp*.002){n.debt+=amt;n.treasury+=amt;
@@ -457,5 +489,5 @@ function econSetSort(k){
  const tb=document.getElementById('econTb');if(tb)tb.innerHTML=econBody(econRows(S));
  const p=document.getElementById('econPanel');if(p)p.querySelectorAll('.seg button').forEach(b=>b.classList.toggle('on',b.getAttribute('onclick')==="NationsAI.econSort('"+k+"')"));
 }
-window.NationsAI={fxIndex,init,tick,panel,export:exportData,brainStats,ACTS,econRows,econPanel,econSort:econSetSort,debtLimit,armyDoctrine};
+window.NationsAI={fxIndex,init,tick,panel,export:exportData,brainStats,ACTS,econRows,econPanel,econSort:econSetSort,debtLimit,armyDoctrine,allianceCandidates,tradeCandidates};
 })();
