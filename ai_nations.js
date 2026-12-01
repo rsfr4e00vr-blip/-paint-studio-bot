@@ -172,9 +172,9 @@ function diplomacy(W,A){
   if(danger&&danger.power>a.power*1.35){a.intent='Укрепление обороны';a.warPlan=0;if(Math.random()<.035){a.power=C(a.power+Math.max(.5,a.power*.012),2,150);a.treasury=Math.max(0,a.treasury-a.gdp*.0008);ev(W,`🛡 ${a.name} усиливает оборону из-за угрозы со стороны ${danger.name}`)}}
   else if(a.stability<32){a.intent='Внутренняя стабилизация';a.growth=Math.max(.001,a.growth*.85)}
   else if(a.treasury>a.gdp*.03){a.intent='Экономическое развитие'}
-  // Дипломатические связи теперь формируются по выгоде, а не случайным выбором цели.
-  if(a.allies.length<4&&Math.random()<.008){const opts=A.filter(b=>b!==a&&!b.annexed&&!b.war&&!a.war&&!a.allies.includes(b.name)&&!b.allies.includes(a.name)&&Math.abs(a.power-b.power)<65&&((a.relations||0)+(b.relations||0))>5).sort((x,y)=>((x.power/(a.power||1))+(x.gdp/(a.gdp||1)))-((y.power/(a.power||1))+(y.gdp/(a.gdp||1))));if(opts.length){const b=opts[0];a.allies.push(b.name);b.allies.push(a.name);W.alliances.push({a:a.name,b:b.name,formed:W.month});ev(W,`🤝 ${a.name} и ${b.name} заключили оборонительный союз: общая угроза и взаимная выгода`);}}
-  if(Math.random()<.006){const opts=A.filter(b=>b!==a&&!b.annexed&&!b.war&&!a.war&&!a.tradePartners.includes(b.name)&&b.tradePartners.length<8&&((a.imports||0)+(b.exports||0))>0&&Math.abs((a.relations||0)-(b.relations||0))<65);if(opts.length){const b=opts.sort((x,y)=>(y.exports||0)-(x.exports||0))[0];a.tradePartners.push(b.name);b.tradePartners.push(a.name);ev(W,`🚢 ${a.name} и ${b.name} открыли торговый коридор: взаимная экономическая выгода`);}}
+  // Случайность определяет момент переговоров, но не выбирает партнёра вместо стратегии.
+  if(Math.random()<.008){const candidate=allianceCandidates(a,A,W)[0];if(candidate){const b=candidate.nation;a.allies.push(b.name);b.allies.push(a.name);a.allyCooldown=W.month+6;b.allyCooldown=Math.max(Number(b.allyCooldown)||0,W.month+3);W.alliances.push({a:a.name,b:b.name,formed:W.month,reason:candidate.sharedRivals?'common-threat':'strategic-balance'});ev(W,`🤝 ${a.name} и ${b.name} заключили стратегический оборонительный союз`);}}
+  if(Math.random()<.006){const candidate=tradeCandidates(a,A,W)[0];if(candidate){const b=candidate.nation;a.tradePartners.push(b.name);b.tradePartners.push(a.name);a.tradeCooldown=W.month+3;b.tradeCooldown=Math.max(Number(b.tradeCooldown)||0,W.month+2);ev(W,`🚢 ${a.name} и ${b.name} открыли торговый коридор по взаимной выгоде`);}}
  }
  if(window.GrandDiplomacy)GrandDiplomacy.monthly(W,A,W.month,ev);
 }
