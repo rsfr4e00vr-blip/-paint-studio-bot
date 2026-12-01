@@ -43,7 +43,7 @@ function ePay(nat,sub,opt){
  if(!why&&c.man&&(Number(nat.manpower)||0)<c.man+1)why='нет людей';
  const need=Math.max(0,c.m-cash);
  if(!why&&need>0){
-  const ceiling=gdp*10; // Чрезвычайный военный кредит ИИ — до 1000% ВВП; лимит совпадает с NationsAI.
+  const emergency=!!(opt&&opt.defend);const ceiling=gdp*(emergency?3:1.5); // Обычный предел — 150% ВВП; при непосредственной угрозе стране — 300% ВВП.
   if(!nat.war||debt+need>ceiling)why='казна пуста, кредитный лимит исчерпан';
   else{
    /* Казна тратится полностью; кредит покрывает только недостающую часть покупки. */
