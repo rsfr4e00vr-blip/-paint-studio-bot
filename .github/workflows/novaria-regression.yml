@@ -57,3 +57,5 @@ jobs:
         run: node test_maritime_passages.js
       - name: Province construction and foreign investment
         run: node test_province_construction.js
+      - name: Map province construction UI integration
+        run: node test_map_province_economy.js
