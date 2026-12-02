@@ -82,6 +82,7 @@ function debtService(n){
  if(n.treasury<0){
   const gap=-n.treasury;
   n.debt=(n.debt||0)+gap;
+  if(n.war&&curW){const activeWar=(curW.wars||[]).find(w=>w.id===n.war);if(survivalNow(n,activeWar,byNameCur,curW.month)&&(n.lastEmergencyLoanEvent||-99)<curW.month-1){ev(curW,`🆘 ${n.name} автоматически привлекает экстренный кредит ${Math.round(gap)} для покрытия оборонного дефицита (долг ${Math.round(100*n.debt/Math.max(1,n.gdp))}% ВВП)`);n.lastEmergencyLoanEvent=curW.month}}
   n.arrears=(n.arrears||0)+1;
   n.stability=C(n.stability-.25,5,96);
  }else{
