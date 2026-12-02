@@ -554,7 +554,7 @@ H.wmTap=(iso,rid)=>{
  const groupName=String(x.parentName||x.baseName||x.n||'').replace(/ \(.*\)$/,'');
  const localIndex=domestic?S.regions.findIndex(r=>String(r.geo||'')===String(rid)||(C.name===playerName&&String(r.name||'')===nm)||String(r.name||'')===groupName&&(!r.from||String(r.from)===playerName)):-1;
  const localRegion=localIndex>=0?S.regions[localIndex]:null;
- const estimatedProvincePop=Math.max(25000,provincePop*1e6),coastal=provinceIsCoastal(C,x);
+ const estimatedProvincePop=Math.max(25000,provincePop*1e6);
  if(localRegion&&coastal)localRegion.coastal=true;
  const foreignProjects=window.NovaSystems&&NovaSystems.foreignProjects?NovaSystems.foreignProjects(S,rid):[];
  const buildingTypes=[['housing','🏘','Жильё'],['power','⚡','Энергетика'],['water','💧','Водоснабжение'],['industry','🏭','Заводы'],['hospital','🏥','Больницы'],['transport','🛣','Дороги'],['bridge','🌉','Мосты'],['communications','📡','Связь'],['education','🎓','Образование'],['port','⚓','Порт'],['airport','✈️','Аэропорт'],['warehouse','📦','Склад']];
