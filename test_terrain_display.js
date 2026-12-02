@@ -3,6 +3,8 @@ const fs=require('node:fs');
 const s=fs.readFileSync('./game.js','utf8');
 const m=fs.readFileSync('./military_map.js','utf8');
 assert.match(s,/function terrainTypeFor\(C,r\)/);
+assert.match(s,/карпат\|закарпат\|ивано-фран/,'Carpathian provinces should receive mountain terrain');
+assert.match(s,/function updateSeasonalSnow\(svg\)/,'winter overlay should follow the in-game season');
 assert.match(s,/data-terrain="\$\{type\}"/);
 assert.match(s,/Местность: <b>\$\{tm\.name\}<\/b>/);
 assert.match(s,/const terrain=terrainTypeFor\(C,r\)/);
