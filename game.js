@@ -299,7 +299,7 @@ function drawCityStructures(svg){
  layer.innerHTML='';
  const zoom=GEO.W/Math.max(1,WZ.w);if(zoom<3.5)return;
  if(window.NovaSystems)try{NovaSystems.ensure(S)}catch(e){}
- const icons={port:'⚓',industry:'🏭',power:'⚡',airport:'✈',warehouse:'📦',hospital:'🏥',bridge:'🌉',transport:'🛣'};
+ const icons={port:'⚓',industry:'🏭',power:'⚡',airport:'✈',warehouse:'📦',hospital:'🏥',bridge:'🌉',transport:'🛣',housing:'🏘',water:'💧',communications:'📡',education:'🎓'};
  const offsets=[[-5,-4],[5,-4],[0,5]];
  (S.regions||[]).forEach(r=>{
   /* Resolve the province before reading its metadata. The old order referenced C/gr
@@ -323,6 +323,21 @@ function drawCityStructures(svg){
    const title=document.createElementNS(NS,'title');title.textContent=String(asset.name||asset.type)+' · сохранность '+Math.round(Number(asset.condition)||0)+'%';group.appendChild(title);
    layer.appendChild(group);
   });
+ });
+ /* Зарубежные проекты игрока показываются теми же маркерами, но с отдельным статусом. */
+ (S.foreignInvestments||[]).forEach(project=>{
+  if(!project||!icons[project.type])return;
+  const id=String(project.geo||''),k=id.lastIndexOf(':'),C=k>0?GEO.c[id.slice(0,k)]:null,gr=C&&(C.regs||[]).find(x=>String(x.id)===id);
+  if(!gr||!Number.isFinite(gr.cx)||!Number.isFinite(gr.cy))return;
+  const bounds=gr.cell&&gr.cell.length>2?rbox(gr.cell):[gr.cx-8,gr.cy-8,gr.cx+8,gr.cy+8];
+  if(bounds[2]<WZ.x-4||bounds[0]>WZ.x+WZ.w+4||bounds[3]<WZ.y-4||bounds[1]>WZ.y+WZ.h+4)return;
+  const progress=Math.max(0,Math.min(100,Number(project.constructionProgress)||0)),group=document.createElementNS(NS,'g');
+  group.setAttribute('class','city-structure-marker foreign-project-marker');group.setAttribute('data-structure',project.type);
+  group.setAttribute('transform','translate('+gr.cx+' '+gr.cy+')');group.setAttribute('opacity',String(Math.max(.35,progress/100)));
+  const bg=document.createElementNS(NS,'circle');bg.setAttribute('r','2.8');bg.setAttribute('fill','#102c40');bg.setAttribute('stroke','#6bd5c5');bg.setAttribute('stroke-width','.8');bg.setAttribute('stroke-dasharray','1.2 .7');bg.setAttribute('vector-effect','non-scaling-stroke');group.appendChild(bg);
+  const label=document.createElementNS(NS,'text');label.setAttribute('x','0');label.setAttribute('y','1.15');label.setAttribute('text-anchor','middle');label.setAttribute('font-size','3.1');label.textContent=icons[project.type];group.appendChild(label);
+  const title=document.createElementNS(NS,'title');title.textContent='Ваш проект: '+String(project.region||C.name)+' · '+String(project.status||'Строительство')+' · '+progress+'% · '+(project.financing==='credit'?'кредит':'инвестиция');group.appendChild(title);
+  layer.appendChild(group);
  });
 }
 function drawCityMarkers(svg){
