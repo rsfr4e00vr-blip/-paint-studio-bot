@@ -1,0 +1,14 @@
+/* Map-first command dock: compact, touch-friendly links to the existing game panels. */
+.map-command-dock{margin:0 0 12px;padding:12px;border:1px solid #40566c;border-radius:14px;background:linear-gradient(150deg,#14283a,#0b1724);box-shadow:0 8px 22px #0005}
+.map-dock-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.map-dock-heading b{display:block;color:#f3d99b;font-size:16px}
+.map-dock-heading small{display:block;color:#9fb4c9;font-size:12px;margin-top:3px}
+.map-dock-heading span{font-size:9px;letter-spacing:.08em;color:#d6b25e;border:1px solid #8e713d;border-radius:20px;padding:5px 8px;white-space:nowrap}
+.map-dock-group{padding-top:8px;margin-top:8px;border-top:1px solid #2b4054}
+.map-dock-group-title{display:block;margin-bottom:6px;color:#aebfd0;font-size:11px;text-transform:uppercase;letter-spacing:.07em}
+.map-dock-buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.map-dock-buttons button{min-width:0;min-height:42px;padding:8px 6px;border:1px solid #405970;border-radius:9px;background:#1a3044;color:#e5edf5;font-size:13px;font-weight:700;line-height:1.2;white-space:normal}
+.map-dock-buttons button:active{transform:scale(.98);background:#284763}
+.map-command-dock+.panel{margin-top:0}
+@media(min-width:700px){.map-dock-buttons{grid-template-columns:repeat(3,minmax(0,1fr))}.map-dock-heading b{font-size:18px}}
+@media(max-width:360px){.map-dock-heading{align-items:flex-start;flex-direction:column}.map-dock-heading span{display:none}.map-dock-buttons button{font-size:12px}}
