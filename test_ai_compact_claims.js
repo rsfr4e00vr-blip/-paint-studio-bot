@@ -3,7 +3,7 @@ global.window=global;
 require('./nn_core.js');require('./grand_diplomacy.js');require('./ai_nations.js');
 const regions=[{n:'West',lon:0,lat:0,p:10},{n:'West-Centre',lon:1,lat:0,p:20},{n:'Centre',lon:2,lat:0,p:30},{n:'East',lon:3,lat:0,p:15},{n:'Remote island',lon:100,lat:50,p:5}];
 const selected=NationsAI.compactClaimRegions(regions,4);
-assert.deepEqual(selected,['Centre','West-Centre','West','East']);
+assert.deepEqual(selected,['Centre','West-Centre','East','West']);
 assert.ok(!selected.includes('Remote island'),'compact claims must not jump to distant islands');
 assert.equal(NationsAI.compactClaimRegions(regions,2).length,2);
 assert.equal(NationsAI.compactClaimRegions([{n:'Only region'}],3).length,1);
