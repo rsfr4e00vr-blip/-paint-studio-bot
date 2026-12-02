@@ -442,11 +442,11 @@ function provinceIsCoastal(C,r){
  const name=String(r.n||'').toLowerCase(),meta=r.meta&&typeof r.meta==='object'?r.meta:{},resources=Array.isArray(meta.resources)?meta.resources:[];
  if(/одесс|николаев|херсон|севастопол|крым|бердян|мариуп|владивосток|калининград|танжер|касабланк|лиссабон|порту|роттердам|антверпен|марсель|генуя|венеци|барселон|валенси|майами|бостон|сиэтл|ванкувер|шанхай|шантоу|гуандун|мумбаи|чennai|коломбо|сингапур|осло|берген|сконе|кальмар/.test(name)||resources.some(v=>['shipping','port','trade','морской порт','судоходство'].includes(String(v).toLowerCase()))){r._coastal=true;return true}
  const landElsewhere=(x,y)=>Object.values(GEO.c).some(K=>K!==C&&K.rings&&inside(x,y,K.rings));
- const cell=Array.isArray(r.cell)&&r.cell.length>2?r.cell:null;
- if(cell){
-  for(let i=0;i<cell.length;i++){
-   const a=cell[i],b=cell[(i+1)%cell.length],dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy)||1,mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,nx=-dy/len,ny=dx/len;
-   for(const d of [2,4,7,11])for(const sign of [-1,1]){
+ const clipped=regClip(C,r),rings=clipped&&Array.isArray(clipped.polys)?clipped.polys:[];
+ for(const ring of rings){
+  for(let i=0;i<ring.length;i++){
+   const a=ring[i],b=ring[(i+1)%ring.length],dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy)||1,mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,nx=-dy/len,ny=dx/len;
+   for(const d of [1.5,3,5,8])for(const sign of [-1,1]){
     const px=mx+nx*d*sign,py=my+ny*d*sign;
     if(!inside(px,py,C.rings)&&!landElsewhere(px,py)){r._coastal=true;return true}
    }
