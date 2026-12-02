@@ -493,7 +493,8 @@ H.wmBuild=(iso,rid,type,financing)=>{
  const host=String(owner||C.name||'').replace(/^Вассал: /,'');
  const ri=domestic?S.regions.findIndex(r=>String(r.geo||'')===String(rid)||String(r.name||'')===nm||String(r.name||'')===groupName&&(!r.from||String(r.from)===player)):-1;
  const nation=C.name&&S.aiWorld&&Array.isArray(S.aiWorld.nations)?S.aiWorld.nations.find(n=>n.name===C.name):null;
- const countryPop=C.name===player?Math.max(0,Number(S.pop)||0)/1e6:Math.max(0,Number(nation&&nation.pop)||Number(wi(C.name).pop)||0);
+ const worldRecord=C.name?wi(C.name):null;
+ const countryPop=C.name===player?Math.max(0,Number(S.pop)||0)/1e6:Math.max(0,Number(nation&&nation.pop)||Number(worldRecord&&worldRecord.pop)||0);
  const pop=Math.max(25000,countryPop*1e6*(Number(x.s)||5)/100);
  const result=domestic?(ri>=0?NovaSystems.buildAsset(S,ri,type):NovaSystems.buildNewRegionAsset(S,{geo:rid,from:player,name:nm,pop,city:nm,coastal:terrainTypeFor(C,x)==='coast'},type)):NovaSystems.buildForeignAsset(S,host,nm,rid,type,financing,Number(x.s)||5);
  toast(result&&result.msg||'Не удалось начать строительство');
