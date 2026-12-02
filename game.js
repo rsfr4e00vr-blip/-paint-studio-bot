@@ -284,6 +284,15 @@ function townStrike(reg,t,f){
   pool.forEach(ty=>{const ai=reg.assets.findIndex(a=>a.type===ty);if(ai>=0)NovaSystems.damageAsset(S,ri,ai,3+5*(f||1),'Удар врага')})}
 }
 function townDecay(){(S.regions||[]).forEach(r=>{const h=r.townHit;if(!h)return;Object.keys(h).forEach(k=>{h[k]*=.9;if(h[k]<1)delete h[k]});if(!Object.keys(h).length)delete r.townHit});if(window.BattleDamage)BattleDamage.decay(S)}
+function updateSeasonalSnow(svg){
+ const month=Math.max(1,Math.min(12,Number(S.month)||1)),key=(month===12||month<=2?'north-winter':month>=6&&month<=8?'south-winter':'clear');
+ if(WMAP.season===key)return;WMAP.season=key;
+ let layer=svg.querySelector('#seasonal-snow');if(!layer){layer=document.createElementNS('http://www.w3.org/2000/svg','g');layer.id='seasonal-snow';layer.setAttribute('pointer-events','none');svg.appendChild(layer)}
+ if(key==='clear'){layer.innerHTML='';return}
+ const north=key==='north-winter',parts=[];
+ Object.values(GEO.c).forEach(C=>(C.regs||[]).forEach(r=>{if(!r.d)return;const lat=90-(Number(r.cy)||0)/Math.max(1,GEO.H)*180;if(north?lat>=35:lat<=-35)parts.push('<path d="'+r.d+'" fill="url(#terrainWinter)" opacity=".22" pointer-events="none"/>')}));
+ layer.innerHTML=parts.join('');
+}
 function drawCityStructures(svg){
  const NS='http://www.w3.org/2000/svg';let layer=svg.querySelector('#city-structures');
  if(!layer){layer=document.createElementNS(NS,'g');layer.id='city-structures';layer.setAttribute('pointer-events','none');svg.appendChild(layer)}
@@ -353,7 +362,7 @@ function drawCityMarkers(svg){
  /* ранг в стране по числу жителей: чем дальше камера, тем меньше городов показываем */
  const by={};items.forEach(c=>(by[c.cty]=by[c.cty]||[]).push(c));
  Object.values(by).forEach(a=>{a.sort((p,q)=>(q.pop||0)-(p.pop||0));a.forEach((c,i)=>c.rk=i)});
- CitySat.setItems(items);CitySat.refresh(svg,WZ,GEO.W);drawCityStructures(svg);
+ CitySat.setItems(items);CitySat.refresh(svg,WZ,GEO.W);updateSeasonalSnow(svg);drawCityStructures(svg);
 }
 function updateEthnicOverlay(svg){
  /* Штриховка относится ТОЛЬКО к действующим восстаниям. Этнический состав сам по себе
@@ -411,7 +420,10 @@ function drawOcc(svg){
  ids.forEach(id=>{const e=WMAP.el&&WMAP.el.r[id];if(!e)return;const p=document.createElementNS(NS,'path');const gg=geoOf(e);p.setAttribute('d',gg?gg.d:(e.getAttribute('d')||''));p.setAttribute('fill-rule','evenodd');p.setAttribute('fill','url(#occhatch)');p.setAttribute('stroke',MYC);p.setAttribute('stroke-width','.5');g.appendChild(p)})}
 const TERRAIN_META={mountain:{name:'Горы',icon:'🏔',speed:.58,def:1.42,desc:'скорость 0,58× · оборона +42%'},forest:{name:'Лес',icon:'🌲',speed:.78,def:1.24,desc:'скорость 0,78× · оборона +24%'},hill:{name:'Холмы',icon:'⛰',speed:.86,def:1.13,desc:'скорость 0,86× · оборона +13%'},winter:{name:'Снег / зима',icon:'❄️',speed:.76,def:1.18,desc:'скорость 0,76× · оборона +18%'},plantation:{name:'Равнина / посадки',icon:'🌾',speed:.94,def:1.05,desc:'скорость 0,94× · оборона +5%'}};
 function terrainTypeFor(C,r){
- const x=Number(r&&r.cx),y=Number(r&&r.cy),lat=Number.isFinite(y)?90-y/Math.max(1,GEO.H)*180:0,lon=Number.isFinite(x)?x/Math.max(1,GEO.W)*360-180:0,iso=String(C&&C.iso||'');
+ const x=Number(r&&r.cx),y=Number(r&&r.cy),lat=Number.isFinite(y)?90-y/Math.max(1,GEO.H)*180:0,lon=Number.isFinite(x)?x/Math.max(1,GEO.W)*360-180:0,iso=String(C&&C.iso||''),name=String(r&&r.n||'').toLowerCase();
+ if(/карпат|закарпат|ивано-фран|черновиц|альп|анд|гимала|кавказ|памир|тянь-шан/.test(name))return'mountain';
+ if(/волын|ровен|житомир|чернигов|сумск|киевск|карел|тайг|амазон|конго|борнео|суматр|джунгл/.test(name))return'forest';
+ if(/одесс|николаев|херсон|запорож|крым|донецк|луганск|степ|равнин|пустын|сахар/.test(name))return'plantation';
  const box=(a,b,c,d)=>lat>=a&&lat<=b&&lon>=c&&lon<=d;
  if(Math.abs(lat)>=60)return'winter';
  if(box(26,36,70,100)||box(27,38,-120,-105)||box(30,50,-115,-100)||box(-56,12,-82,-66)||box(42,48,5,16)||box(40,45,40,51)||box(30,37,8,12))return'mountain';
