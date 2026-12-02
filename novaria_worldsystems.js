@@ -70,6 +70,7 @@ function quoteDomestic(S,ri,type){
 function quoteForeign(S,country,geo,type,share){
  ensure(S);const d=typeDef(type);if(!d||!country||!geo)return{ok:false,cost:0,count:0,max:6};
  const count=S.foreignInvestments.filter(p=>p.geo===geo&&p.type===type&&p.status!=='Завершён').length,n=S.aiWorld&&S.aiWorld.nations&&S.aiWorld.nations.find(x=>x.name===country);
+ if(!n)return{ok:false,cost:0,count,max:6};
  const pop=Math.max(.25,num(n&&n.pop,.8)*Math.max(.25,num(share,5))/100);
  return{ok:count<6,cost:buildCost(pop,type,count),count,max:6};
 }
@@ -86,10 +87,13 @@ function buildForeign(S,country,region,geo,type,financing,share){
  const projects=S.foreignInvestments,active=projects.filter(p=>p.geo===geo&&p.type===type&&p.status!=='Завершён').length;
  if(active>=6)return{ok:false,msg:'В этой провинции уже достигнут лимит объектов данного типа'};
  const nation=S.aiWorld&&Array.isArray(S.aiWorld.nations)?S.aiWorld.nations.find(n=>n.name===country):null;
+ if(!nation)return{ok:false,msg:'Экономика этой страны ещё не загружена'};
  const pop=Math.max(.25,num(nation&&nation.pop,.8)*Math.max(.25,num(share,5))/100),cost=buildCost(pop,type,active);
  if(num(S.money)<cost)return{ok:false,msg:'Нужно '+cost+' млн в казне'};
  S.money-=cost;
- const mode=financing==='credit'?'credit':'equity',p={id:'foreign-'+(S.foreignInvestmentSeq++),country:String(country),region:String(region),geo:String(geo),type,financing:mode,cost,balance:mode==='credit'?cost:0,arrears:0,received:0,condition:0,constructionProgress:0,termMonths:60,interestAnnual:.06,monthAge:0,status:'Строительство',createdYear:num(S.year,1),createdMonth:num(S.month,0)};
+ const mode=financing==='credit'?'credit':'equity';
+ if(mode==='credit'&&num(nation.debt)+cost>Math.max(1,num(nation.gdp))*0.8)return{ok:false,msg:'Кредитный лимит страны исчерпан (80% ВВП)'};
+ const p={id:'foreign-'+(S.foreignInvestmentSeq++),country:String(country),region:String(region),geo:String(geo),type,financing:mode,cost,balance:mode==='credit'?cost:0,arrears:0,received:0,condition:0,constructionProgress:0,termMonths:60,interestAnnual:.06,monthAge:0,status:'Строительство',createdYear:num(S.year,1),createdMonth:num(S.month,0)};
  projects.push(p);
  if(mode==='credit'&&nation)nation.debt=Math.max(0,num(nation.debt))+cost;
  addLog(S,(mode==='credit'?'Выдан инвестиционный кредит':'Вложены собственные средства')+': '+country+' · '+region+' · '+d[1]+' · '+cost+' млн');
