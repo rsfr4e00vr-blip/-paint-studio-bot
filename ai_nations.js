@@ -128,7 +128,7 @@ function economy(n){
    n.power=C(n.power+emer*(surv?.16:.14),2,150);
    n.morale=C(n.morale+1.2,15,100);
    n.fx=C((n.fx||100)*1.035,45,950);
-   if(curW&&surv&&(!n.survLogM||curW.month-n.survLogM>=6)){n.survLogM=curW.month;ev(curW,`🆘 ${n.name} берёт экстренный заём на оборону (+${Math.round(emer)}): стране грозит поражение, деньги идут в армию (долг ${Math.round(100*n.debt/n.gdp)}% ВВП)`)}
+   if(curW&&surv){n.survLogM=curW.month;n.survLogAmount=emer}
    else if(curW&&Math.random()<.22)ev(curW,`💳 ${n.name} выпустила военные облигации (+${Math.round(emer)}) из-за тяжёлой войны (долг ${Math.round(100*n.debt/n.gdp)}% ВВП)`);
   }
  }
@@ -422,6 +422,7 @@ function tick(S){
  fight(W,w,a,b,A);const tired=w.months>=8&&((a.exhaustion>78&&b.exhaustion>68)||(b.exhaustion>78&&a.exhaustion>68)||((a.treasury<a.gdp*.001&&a.morale<25)&&(b.treasury<b.gdp*.001&&b.morale<25)));if(!tired&&!(w.peaceReq&&w.months>=7)&&(w.months<6||(w.months<12&&Math.abs(w.score)<22)||(w.months<24&&Math.abs(w.score)<42&&a.treasury>a.gdp*.001&&b.treasury>b.gdp*.001)&&w.encirclementA<5&&w.encirclementB<5))return true;
  peace(W,w,a,b,A);return false});
  if(W.month%12===0)ev(W,'📊 Годовой обзор: экономики, промышленность, резервы и торговля продолжают развиваться.');
+ A.forEach(n=>{const war=n.war&&(W.wars||[]).find(w=>w.id===n.war);if(war&&survivalNow(n,war,byNameCur,W.month)&&(n.lastEmergencyEventMonth==null||W.month-n.lastEmergencyEventMonth>=2)){n.lastEmergencyEventMonth=W.month;ev(W,`🆘 ${n.name} берёт экстренный заём на оборону (+${Math.round(n.survLogAmount||0)}): фронт под угрозой, армия получает финансирование (долг ${Math.round(100*(n.debt||0)/Math.max(1,n.gdp))}% ВВП)`)}});
  W.events.length=Math.min(W.events.length,80);
 }
 function exportData(format){
