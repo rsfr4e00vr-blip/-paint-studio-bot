@@ -312,7 +312,7 @@ function drawCityMarkers(svg){
    const rb=r.cell&&r.cell.length>2?rbox(r.cell):[r.cx-1,r.cy-1,r.cx+1,r.cy+1],pad=Math.max(2,WZ.w*.035),zoomScale=GEO.W/Math.max(1,WZ.w);
    if(rb[2]<WZ.x-pad||rb[0]>WZ.x+WZ.w+pad||rb[3]<WZ.y-pad||rb[1]>WZ.y+WZ.h+pad||Math.max(rb[2]-rb[0],rb[3]-rb[1])*zoomScale<2.4)return;
    let cond=100;
-   if(war){const n=String(r.n||''),n0=n.replace(/ \(.*\)/,''),d=(war.dmg||{})[n]||(war.dmg||{})[n0],e=(war.regEco||{})[n]||(war.regEco||{})[n0]||0;cond=100-Math.min(98,e*1.1+(d?d.infra*4+d.civ*6+d.mil*2:0)+(Number(S.aiWorld&&S.aiWorld.regionDamage&&S.aiWorld.regionDamage[r.id])||0));if((war.cityDestroyed||[]).some(id=>String(id)===String(r.id))||Number(S.aiWorld&&S.aiWorld.regionDamage&&S.aiWorld.regionDamage[r.id])>=100)cond=0}
+   if(war){const n=String(r.n||''),n0=n.replace(/ \(.*\)/,''),d=(war.dmg||{})[n]||(war.dmg||{})[n0],e=(war.regEco||{})[n]||(war.regEco||{})[n0]||0;cond=100-Math.min(98,e*1.1+(d?d.infra*4+d.civ*6+d.mil*2:0));if((war.cityDestroyed||[]).some(id=>String(id)===String(r.id)))cond=0}const provinceDamage=Number(S.aiWorld&&S.aiWorld.regionDamage&&S.aiWorld.regionDamage[r.id])||0;cond=Math.max(0,cond-provinceDamage);
    const rp=Math.max(2e4,cpop*(r.s||100/Math.max(1,C.regs.length))/100),key='f'+r.id+'#'+Math.round(Math.log10(rp)*4);
    if(!TWC[key]){TWC[key]=CitySat.towns(r.id,r.n,rp,C.name,W0.cont,null);
     let rad=Math.min(r.cell&&r.cell.length>2?Math.min(rbox(r.cell)[2]-rbox(r.cell)[0],rbox(r.cell)[3]-rbox(r.cell)[1]):12,(C.bb[2]-C.bb[0]),(C.bb[3]-C.bb[1]))*.28;
