@@ -615,7 +615,7 @@ function mapControlDock(){
   ['Государство',[['overview','🏛 Обзор'],['politics','⚖️ Власть'],['documents','📜 Документы']]],
   ['Экономика и регионы',[['economy','💰 Экономика'],['regions','🗺 Регионы'],['charts','📈 Графики'],['market','🛒 Рынок'],['autobuy','🤖 Автозакупки']]],
   ['Армия и мир',[['military','⚔️ Армия'],['diplomacy','🌐 Дипломатия'],['intelligence','🕵️ Разведка'],['worldtension','🌍 События мира']]],
-  ['Развитие и управление',[['research','🔬 Наука'],['focus','🎯 Цели'],['recovery','🏗️ Восстановление'],['settings','⚙️ Настройки']]
+  ['Развитие и управление',[['research','🔬 Наука'],['focus','🎯 Цели'],['recovery','🏗️ Восстановление'],['settings','⚙️ Настройки']]]
  ];
  return '<section class="map-command-dock" aria-label="Управление с карты"><div class="map-dock-heading"><div><b>Управление государством</b><small>Все основные системы доступны, не теряя карту как главный экран</small></div><span>КАРТА · ЦЕНТР УПРАВЛЕНИЯ</span></div>'+groups.map(g=>'<div class="map-dock-group"><b class="map-dock-group-title">'+g[0]+'</b><div class="map-dock-buttons">'+g[1].map(x=>'<button type="button" onclick="H.openTab(\''+x[0]+'\')">'+x[1]+'</button>').join('')+'</div></div>').join('')+'</section>';
 }
