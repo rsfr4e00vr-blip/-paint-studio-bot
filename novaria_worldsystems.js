@@ -63,20 +63,21 @@ N.crises=N.crises.filter(c=>c.left>0);N.crises.forEach(c=>{c.left--;if(c.type===
 N.techRace=clamp(num(N.techRace)+Math.max(.05,num(S.tech,30)/5000));N.techLevel=Math.max(num(N.techLevel),Math.floor(N.techRace/20));if(N.spies.recon>0)N.spies.intel=clamp(num(N.spies.intel)+.2);const key=String(S.name||'player-state'),mem=N.aiMemory[key]||(N.aiMemory[key]={months:0,lastHealth:100,lessons:[],decisions:[]});mem.months++;if(t.health>num(mem.lastHealth,100)+.2)mem.repairWins=(mem.repairWins||0)+1;mem.lastHealth=t.health;if(mem.months%3===0){mem.lessons.unshift({month,health:+t.health.toFixed(1),gdp:Math.round(num(S.gdp)),debtRatio:+(num(S.debt)/Math.max(1,num(S.gdp))).toFixed(3),war,energy:Math.round(num(S.energy)),food:Math.round(num(S.food))});mem.lessons=mem.lessons.slice(0,24)}if(N.program&&N.recoveryBudget<5)N.program=false}
 function typeDef(type){return TYPES.find(t=>t[0]===type)||null}
 function buildCost(popMillions,type,count){const d=typeDef(type);return d?Math.max(35,Math.round(Math.max(.25,num(popMillions,.5)*100)*d[2]*(1+Math.max(0,count)*.55))):0}
-function quoteNewRegion(S,pop,type){ensure(S);const d=typeDef(type);return d?{ok:true,cost:buildCost(Math.max(.25,num(pop,500000)/1e6),type,1),count:1,max:6}:{ok:false,cost:0,count:0,max:6}}
-function quoteDomestic(S,ri,type){
+function quoteNewRegion(S,pop,type,coastal){ensure(S);const d=typeDef(type),allowed=type!=='port'||!!coastal;return d?{ok:allowed,cost:buildCost(Math.max(.25,num(pop,500000)/1e6),type,1),count:1,max:6,reason:allowed?'':'Морской порт можно строить только на побережье'}:{ok:false,cost:0,count:0,max:6}}
+function quoteDomestic(S,ri,type,coastal){
  const N=ensure(S),r=S.regions[ri],d=typeDef(type);if(!N||!r||!d)return{ok:false,cost:0,count:0,max:6};
- const count=r.assets.filter(a=>a.type===type).length;return{ok:count<6,cost:buildCost(num(r.city&&r.city.population,num(r.pop,1e6))/1e6,type,count),count,max:6};
+ const count=r.assets.filter(a=>a.type===type).length,allowed=count<6&&(type!=='port'||!!(r.coastal||coastal));return{ok:allowed,cost:buildCost(num(r.city&&r.city.population,num(r.pop,1e6))/1e6,type,count),count,max:6,reason:allowed?'':type==='port'?'Морской порт можно строить только на побережье':'Достигнут лимит объектов этого типа'};
 }
-function quoteForeign(S,country,geo,type,share){
+function quoteForeign(S,country,geo,type,share,coastal){
  ensure(S);const d=typeDef(type);if(!d||!country||!geo)return{ok:false,cost:0,count:0,max:6};
  const count=S.foreignInvestments.filter(p=>p.geo===geo&&p.type===type&&p.status!=='Завершён').length,n=S.aiWorld&&S.aiWorld.nations&&S.aiWorld.nations.find(x=>x.name===country);
  if(!n)return{ok:false,cost:0,count,max:6};
  const pop=Math.max(.25,num(n&&n.pop,.8)*Math.max(.25,num(share,5))/100);
- return{ok:count<6,cost:buildCost(pop,type,count),count,max:6};
+ const allowed=count<6&&(type!=='port'||!!coastal);return{ok:allowed,cost:buildCost(pop,type,count),count,max:6,reason:allowed?'':type==='port'?'Морской порт можно строить только на побережье':'Достигнут лимит объектов этого типа'};
 }
 function buildNewRegion(S,region,type){
  const N=ensure(S),d=typeDef(type);if(!N||!region||!region.geo||!region.name||!d)return{ok:false,msg:'Провинция не определена'};
+ if(type==='port'&&!region.coastal)return{ok:false,msg:'Морской порт можно строить только на побережье'};
  if(S.regions.some(r=>String(r.geo||'')===String(region.geo)))return{ok:false,msg:'Эта провинция уже учтена в вашей экономике'};
  const pop=Math.max(25000,num(region.pop,500000)),cost=buildCost(pop/1e6,type,1);
  if(num(S.money)<cost)return{ok:false,msg:'Нужно '+cost+' млн'};
@@ -87,16 +88,19 @@ function buildNewRegion(S,region,type){
  addLog(S,'Начато строительство в новой провинции: '+r.name+' · '+d[1]+' ('+cost+' млн)');
  return{ok:true,msg:'Новая область добавлена в экономику. Строительство начато: '+d[1]+' · '+cost+' млн',asset:a,cost,region:r}
 }
-function buildDomestic(S,ri,type){
+function buildDomestic(S,ri,type,coastal){
  const N=ensure(S),r=S.regions[ri],d=typeDef(type);if(!N||!r||!d)return{ok:false,msg:'Неизвестный регион или тип объекта'};
+ if(type==='port'&&!r.coastal&&!coastal)return{ok:false,msg:'Морской порт можно строить только на побережье'};
+ if(coastal)r.coastal=true;
  const same=r.assets.filter(a=>a.type===type),cost=buildCost(num(r.city&&r.city.population,num(r.pop,1e6))/1e6,type,same.length);
  if(same.length>=6)return{ok:false,msg:'В этой области уже достигнут лимит объектов данного типа'};
  if(num(S.money)<cost)return{ok:false,msg:'Нужно '+cost+' млн'};
  S.money-=cost;const a={id:'build-'+ri+'-'+type+'-'+Date.now(),type,name:d[1]+' · '+r.name+' №'+(same.length+1),condition:0,constructionProgress:0,level:same.length+1,repair:100,priority:d[3],baseCost:cost,history:[],status:'Строительство'};
  r.assets.push(a);addLog(S,'Начато строительство: '+a.name+' ('+cost+' млн)');return{ok:true,msg:'Строительство начато: '+d[1]+' · '+cost+' млн',asset:a,cost}
 }
-function buildForeign(S,country,region,geo,type,financing,share){
+function buildForeign(S,country,region,geo,type,financing,share,coastal){
  ensure(S);const d=typeDef(type);if(!d||!country||!region||!geo)return{ok:false,msg:'Неизвестная провинция или объект'};
+ if(type==='port'&&!coastal)return{ok:false,msg:'Морской порт можно строить только на побережье'};
  const projects=S.foreignInvestments,active=projects.filter(p=>p.geo===geo&&p.type===type&&p.status!=='Завершён').length;
  if(active>=6)return{ok:false,msg:'В этой провинции уже достигнут лимит объектов данного типа'};
  const nation=S.aiWorld&&Array.isArray(S.aiWorld.nations)?S.aiWorld.nations.find(n=>n.name===country):null;
