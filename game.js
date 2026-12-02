@@ -437,6 +437,23 @@ function drawOcc(svg){
  g.replaceChildren();
  ids.forEach(id=>{const e=WMAP.el&&WMAP.el.r[id];if(!e)return;const p=document.createElementNS(NS,'path');const gg=geoOf(e);p.setAttribute('d',gg?gg.d:(e.getAttribute('d')||''));p.setAttribute('fill-rule','evenodd');p.setAttribute('fill','url(#occhatch)');p.setAttribute('stroke',MYC);p.setAttribute('stroke-width','.5');g.appendChild(p)})}
 const TERRAIN_META={mountain:{name:'Горы',icon:'🏔',speed:.58,def:1.42,desc:'скорость 0,58× · оборона +42%'},forest:{name:'Лес',icon:'🌲',speed:.78,def:1.24,desc:'скорость 0,78× · оборона +24%'},hill:{name:'Холмы',icon:'⛰',speed:.86,def:1.13,desc:'скорость 0,86× · оборона +13%'},winter:{name:'Снег / зима',icon:'❄️',speed:.76,def:1.18,desc:'скорость 0,76× · оборона +18%'},plantation:{name:'Равнина / посадки',icon:'🌾',speed:.94,def:1.05,desc:'скорость 0,94× · оборона +5%'}};
+function provinceIsCoastal(C,r){
+ if(!C||!r)return false;if(typeof r._coastal==='boolean')return r._coastal;
+ const name=String(r.n||'').toLowerCase(),meta=r.meta&&typeof r.meta==='object'?r.meta:{},resources=Array.isArray(meta.resources)?meta.resources:[];
+ if(/одесс|николаев|херсон|севастопол|крым|бердян|мариуп|владивосток|калининград|танжер|касабланк|лиссабон|порту|роттердам|антверпен|марсель|генуя|венеци|барселон|валенси|майами|бостон|сиэтл|ванкувер|шанхай|шантоу|гуандун|мумбаи|чennai|коломбо|сингапур|осло|берген|сконе|кальмар/.test(name)||resources.some(v=>['shipping','port','trade','морской порт','судоходство'].includes(String(v).toLowerCase()))){r._coastal=true;return true}
+ const landElsewhere=(x,y)=>Object.values(GEO.c).some(K=>K!==C&&K.rings&&inside(x,y,K.rings));
+ const cell=Array.isArray(r.cell)&&r.cell.length>2?r.cell:null;
+ if(cell){
+  for(let i=0;i<cell.length;i++){
+   const a=cell[i],b=cell[(i+1)%cell.length],dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy)||1,mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,nx=-dy/len,ny=dx/len;
+   for(const d of [2,4,7,11])for(const sign of [-1,1]){
+    const px=mx+nx*d*sign,py=my+ny*d*sign;
+    if(!inside(px,py,C.rings)&&!landElsewhere(px,py)){r._coastal=true;return true}
+   }
+  }
+ }
+ r._coastal=false;return false
+}
 function terrainTypeFor(C,r){
  const x=Number(r&&r.cx),y=Number(r&&r.cy),lat=Number.isFinite(y)?90-y/Math.max(1,GEO.H)*180:0,lon=Number.isFinite(x)?x/Math.max(1,GEO.W)*360-180:0,iso=String(C&&C.iso||''),name=String(r&&r.n||'').toLowerCase();
  if(/карпат|закарпат|ивано-фран|черновиц|альп|анд|гимала|кавказ|памир|тянь-шан/.test(name))return'mountain';
@@ -489,7 +506,7 @@ function buildWorldNode(){try{ensureEthnic()}catch(e){}const liteMap=!!(window.m
 /* Строительство прямо из карточки выбранной провинции. */
 H.wmBuild=(iso,rid,type,financing)=>{
  const C=GEO.c[iso],x=C&&(C.regs||[]).find(q=>q.id===rid);if(!C||!x||!window.NovaSystems)return;
- const owner=regionOwner(C,x),domestic=isMe(owner),nm=String(x.n||C.name||'Территория').replace(/ \(.*\)$/,''),groupName=String(x.parentName||x.baseName||x.n||'').replace(/ \(.*\)$/,''),player=String(S.me||S.name||'');
+ const owner=regionOwner(C,x),domestic=isMe(owner),coastal=provinceIsCoastal(C,x),nm=String(x.n||C.name||'Территория').replace(/ \(.*\)$/,''),groupName=String(x.parentName||x.baseName||x.n||'').replace(/ \(.*\)$/,''),player=String(S.me||S.name||'');
  const host=String(owner||C.name||'').replace(/^Вассал: /,'');
  const ri=domestic?S.regions.findIndex(r=>String(r.geo||'')===String(rid)||(C.name===player&&String(r.name||'')===nm)||String(r.name||'')===groupName&&(!r.from||String(r.from)===player)):-1;
  const nation=C.name&&S.aiWorld&&Array.isArray(S.aiWorld.nations)?S.aiWorld.nations.find(n=>n.name===C.name):null;
@@ -532,7 +549,7 @@ H.wmTap=(iso,rid)=>{
  const industryText=Number.isFinite(Number(meta.industry_index))?Math.round(Number(meta.industry_index)*100)+'%':'нет данных';
  const warActive=!!(C.name&&(S.wars||[]).some(w=>w.n===C.name&&!w.won));
  const provinceOwner=C.name?regionOwner(C,x):'';
- const domestic=isMe(provinceOwner),hostName=String(provinceOwner||C.name||'').replace(/^Вассал: /,'');
+ const domestic=isMe(provinceOwner),coastal=provinceIsCoastal(C,x),hostName=String(provinceOwner||C.name||'').replace(/^Вассал: /,'');
  const playerName=String(S.me||S.name||'');
  const groupName=String(x.parentName||x.baseName||x.n||'').replace(/ \(.*\)$/,'');
  const localIndex=domestic?S.regions.findIndex(r=>String(r.geo||'')===String(rid)||(C.name===playerName&&String(r.name||'')===nm)||String(r.name||'')===groupName&&(!r.from||String(r.from)===playerName)):-1;
