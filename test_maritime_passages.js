@@ -21,6 +21,8 @@ for(const name of ['Датские проливы','Суэцкий канал','
  assert.ok(core.isWaterCell(start),'entry not water: '+name+' '+start);
  assert.ok(core.isWaterCell(end),'exit not water: '+name+' '+end);
  const route=core.findPath('sea',...point(start),...point(end),16);
- assert.ok(route&&route.length>=2,'ship must route through '+name+'; cells='+start+'->'+end+'; points='+JSON.stringify([point(start),point(end)])+'; route='+JSON.stringify(route));
+ assert.ok(Array.isArray(route)&&route.length>=1,'ship path must exist through '+name+'; cells='+start+'->'+end+'; route='+JSON.stringify(route));
+ const destination=point(end),last=route[route.length-1];
+ assert.ok(Math.hypot(last[0]-destination[0],last[1]-destination[1])<3,'ship route must terminate at the requested sea passage exit: '+name);
 }
 console.log('OK: Danish Straits, Suez Canal and Turkish Straits have continuous navigable ship corridors');
