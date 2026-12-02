@@ -473,7 +473,7 @@ function aiThink(){
     const cands=buyOrder(defi,threat);
     for(const k of cands){
      if(k==='land'||k==='support'||k==='air'){spot=countryLandSpot(w.n,{x:sp.x+rnd(-6,6),y:sp.y+rnd(-6,6)},24)}
-     else if(k==='sea'){const q=snap('sea',sp.x,sp.y,45);if(q>=0)spot=cellPt(q)}
+     else if(k==='sea'){const q=snap('sea',sp.x,sp.y,45,true);if(q>=0)spot=cellPt(q)}
      if(spot){pick=k;break}}
     if(pick==='land'){const poor=nat&&(Number(nat.treasury)||0)<ECOST.tank.m*1.5;sub=Math.random()<landInfChance(poor,crisis)?'inf':'tank';nm='Армия противника'}
     else if(pick==='sea'){const roll=Math.random();sub=roll<.25?'submarine':roll<.5?'frigate':roll<.82?'destroyer':'carrier';nm='Флот противника'}
