@@ -4727,7 +4727,7 @@ window.NG.__mm={get WMAP(){return WMAP},get GEO(){return GEO},
    if(!applied)return;
    const w=(S.wars||[]).find(x=>x.n===ra.country&&!x.won);
    if(w){w.dmg=w.dmg||{};const d=w.dmg[ra.name]=w.dmg[ra.name]||{infra:0,civ:0,mil:0};d.infra=Math.min(18,(d.infra||0)+applied.delta*.06);d.civ=Math.min(12,(d.civ||0)+applied.delta*.025);d.mil=Math.min(12,(d.mil||0)+applied.delta*.035)}
-   if(applied.changed)WMAP.usig='';
+   if(applied.changed){WMAP.usig='';if(tab==='map'&&WMAP.node){try{updateWorld()}catch(e){}}}
   },
   takeRegion(ra){const w=(S.wars||[]).find(x=>x.n===ra.country&&!x.won);if(!w)return;S.taken=S.taken||{};S.taken[ra.id]=1;w.occ=w.occ||[];if(!w.occ.includes(ra.id))w.occ.push(ra.id);w.cityDestroyed=w.cityDestroyed||[];S.aiWorld=S.aiWorld||{};S.aiWorld.regionDamage=S.aiWorld.regionDamage||{};S.aiWorld.regionDamage[ra.id]=Math.max(Number(S.aiWorld.regionDamage[ra.id])||0,25);w.dmg=w.dmg||{};const d=w.dmg[ra.name]=w.dmg[ra.name]||{infra:0,civ:0,mil:0};d.infra=Math.max(d.infra||0,2.5);d.civ=Math.max(d.civ||0,1.5);d.mil=Math.max(d.mil||0,2);w.p=Math.min(100,(Number(w.p)||50)+3);w.frontLine=ra.name;log('🚩 Область «'+ra.name+'» ('+ra.country+') захвачена: городская инфраструктура повреждена в ходе боёв; восстановление возможно.');WMAP.usig='';try{updateWorld()}catch(e){}save()},
   bombRegion(ra){const w=(S.wars||[]).find(x=>x.n===ra.country&&!x.won);if(!w)return;w.dmg=w.dmg||{};const d=w.dmg[ra.name]=w.dmg[ra.name]||{infra:0,civ:0,mil:0};d.infra+=1;d.mil+=1;WMAP.usig=''},
