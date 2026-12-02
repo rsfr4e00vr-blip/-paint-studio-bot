@@ -286,8 +286,8 @@ function townStrike(reg,t,f){
 function townDecay(){(S.regions||[]).forEach(r=>{const h=r.townHit;if(!h)return;Object.keys(h).forEach(k=>{h[k]*=.9;if(h[k]<1)delete h[k]});if(!Object.keys(h).length)delete r.townHit});if(window.BattleDamage)BattleDamage.decay(S)}
 function updateSeasonalSnow(svg){
  const month=Math.max(1,Math.min(12,Number(S.month)||1)),key=(month===12||month<=2?'north-winter':month>=6&&month<=8?'south-winter':'clear');
- if(WMAP.season===key)return;WMAP.season=key;
- let layer=svg.querySelector('#seasonal-snow');if(!layer){layer=document.createElementNS('http://www.w3.org/2000/svg','g');layer.id='seasonal-snow';layer.setAttribute('pointer-events','none');svg.appendChild(layer)}
+ let layer=svg.querySelector('#seasonal-snow');if(WMAP.season===key&&layer)return;WMAP.season=key;
+ if(!layer){layer=document.createElementNS('http://www.w3.org/2000/svg','g');layer.id='seasonal-snow';layer.setAttribute('pointer-events','none');svg.appendChild(layer)}
  if(key==='clear'){layer.innerHTML='';return}
  const north=key==='north-winter',parts=[];
  Object.values(GEO.c).forEach(C=>(C.regs||[]).forEach(r=>{if(!r.d)return;const lat=90-(Number(r.cy)||0)/Math.max(1,GEO.H)*180;if(north?lat>=35:lat<=-35)parts.push('<path d="'+r.d+'" fill="url(#terrainWinter)" opacity=".22" pointer-events="none"/>')}));
