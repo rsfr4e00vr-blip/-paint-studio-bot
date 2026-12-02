@@ -3,7 +3,7 @@ const fs=require('node:fs');
 const game=fs.readFileSync('game.js','utf8');
 const systems=fs.readFileSync('novaria_worldsystems.js','utf8');
 assert.match(game,/function drawCityStructures\(svg\)/);
-const structures=game.match(/function drawCityStructures\\(svg\\)\\{([\\s\\S]*?)\\n\\}/)?.[1]||'';
+const structures=game.match(/function drawCityStructures\(svg\)\{([\s\S]*?)\n\}/)?.[1]||'';
 assert.ok(structures.indexOf('let C=')>=0 && structures.indexOf('let C=')<structures.indexOf('const regionName='),'province and country metadata must be resolved before metadata lookup to avoid a temporal-dead-zone crash');
 assert.match(game,/drawCityStructures\(svg\)/,'map refresh must render infrastructure markers');
 assert.match(game,/data-structure/);
