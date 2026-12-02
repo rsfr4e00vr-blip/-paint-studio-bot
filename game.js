@@ -495,8 +495,9 @@ H.wmBuild=(iso,rid,type,financing)=>{
  const nation=C.name&&S.aiWorld&&Array.isArray(S.aiWorld.nations)?S.aiWorld.nations.find(n=>n.name===C.name):null;
  const worldRecord=C.name?wi(C.name):null;
  const countryPop=C.name===player?Math.max(0,Number(S.pop)||0)/1e6:Math.max(0,Number(nation&&nation.pop)||Number(worldRecord&&worldRecord.pop)||0);
- const pop=Math.max(25000,countryPop*1e6*(Number(x.s)||5)/100);
- const result=domestic?(ri>=0?NovaSystems.buildAsset(S,ri,type):NovaSystems.buildNewRegionAsset(S,{geo:rid,from:player,name:nm,pop,city:nm,coastal:terrainTypeFor(C,x)==='coast'},type)):NovaSystems.buildForeignAsset(S,host,nm,rid,type,financing,Number(x.s)||5);
+ const pop=Math.max(25000,countryPop*1e6*(Number(x.s)||5)/100),coastal=terrainTypeFor(C,x)==='coast';
+ if(domestic&&ri>=0&&coastal)S.regions[ri].coastal=true;
+ const result=domestic?(ri>=0?NovaSystems.buildAsset(S,ri,type,coastal):NovaSystems.buildNewRegionAsset(S,{geo:rid,from:player,name:nm,pop,city:nm,coastal},type)):NovaSystems.buildForeignAsset(S,host,nm,rid,type,financing,Number(x.s)||5,coastal);
  toast(result&&result.msg||'Не удалось начать строительство');
  if(result&&result.ok){save();WMAP.usig='';try{updateWorld()}catch(e){}H.wmTap(iso,rid)}
 };
@@ -536,12 +537,13 @@ H.wmTap=(iso,rid)=>{
  const groupName=String(x.parentName||x.baseName||x.n||'').replace(/ \(.*\)$/,'');
  const localIndex=domestic?S.regions.findIndex(r=>String(r.geo||'')===String(rid)||(C.name===playerName&&String(r.name||'')===nm)||String(r.name||'')===groupName&&(!r.from||String(r.from)===playerName)):-1;
  const localRegion=localIndex>=0?S.regions[localIndex]:null;
- const estimatedProvincePop=Math.max(25000,provincePop*1e6);
+ const estimatedProvincePop=Math.max(25000,provincePop*1e6),coastal=terrainTypeFor(C,x)==='coast';
+ if(localRegion&&coastal)localRegion.coastal=true;
  const foreignProjects=window.NovaSystems&&NovaSystems.foreignProjects?NovaSystems.foreignProjects(S,rid):[];
  const buildingTypes=[['housing','🏘','Жильё'],['power','⚡','Энергетика'],['water','💧','Водоснабжение'],['industry','🏭','Заводы'],['hospital','🏥','Больницы'],['transport','🛣','Дороги'],['bridge','🌉','Мосты'],['communications','📡','Связь'],['education','🎓','Образование'],['port','⚓','Порт'],['airport','✈️','Аэропорт'],['warehouse','📦','Склад']];
  const existingAssets=[...(localRegion?(localRegion.assets||[]):[]),...foreignProjects];
  const assetRows=existingAssets.length?existingAssets.map(a=>{const label=(buildingTypes.find(t=>t[0]===a.type)||[])[2]||a.type||'Объект',progress=Math.round(Number(a.constructionProgress??a.condition)||0),state=a.status|| (progress<100?'Строительство':'Работает'),extra=a.financing==='credit'?' · остаток кредита '+Math.round(Number(a.balance)||0)+' млн':'';return '<div class="wm-build-existing"><span>'+(buildingTypes.find(t=>t[0]===a.type)||[])[1]+' '+esc2(label)+'</span><b>'+esc2(state)+' · '+progress+'%'+extra+'</b></div>'}).join(''):'<small class="wm-sub">Построек, созданных игроком, пока нет. Существующие объекты региона появятся здесь после выбора провинции.</small>';
- const buildButtons=buildingTypes.map(([type,icon,label])=>{const q=localRegion?NovaSystems.quoteAsset(S,localIndex,type):(domestic?NovaSystems.quoteNewRegionAsset(S,estimatedProvincePop,type):NovaSystems.quoteForeignAsset(S,hostName,rid,type,share));const disabled=!q||!q.ok;return '<button class="wm-build-btn" '+(disabled?'disabled':'')+' onclick="H.wmBuild(\''+iso+'\',\''+rid+'\',\''+type+'\',document.getElementById(\'wm-build-finance\')?.value||\'equity\')"><span>'+icon+' '+label+'</span><small>'+(q?Math.round(q.cost):0)+' млн</small></button>'}).join('');
+ const buildButtons=buildingTypes.map(([type,icon,label])=>{const q=localRegion?NovaSystems.quoteAsset(S,localIndex,type,coastal):(domestic?NovaSystems.quoteNewRegionAsset(S,estimatedProvincePop,type,coastal):NovaSystems.quoteForeignAsset(S,hostName,rid,type,share,coastal));const disabled=!q||!q.ok;return '<button class="wm-build-btn" '+(disabled?'disabled':'')+' onclick="H.wmBuild(\''+iso+'\',\''+rid+'\',\''+type+'\',document.getElementById(\'wm-build-finance\')?.value||\'equity\')"><span>'+icon+' '+label+'</span><small>'+(q?Math.round(q.cost):0)+' млн</small></button>'}).join('');
  let tp=document.getElementById('wm-tip');if(tp)tp.remove();
  tp=document.createElement('div');tp.id='wm-tip';tp.className='wm-tip wm-province-card';
  tp.innerHTML=`<button class="wm-tipx" onclick="H.wmTipClose()" aria-label="Закрыть">✕</button>
