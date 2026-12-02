@@ -2,7 +2,7 @@ name: Novaria regression checks
 
 on:
   push:
-    branches: [main, feature/ai-emergency-credit-defense, fix/gameplay-systems-regressions]
+    branches: [main, feature/ai-emergency-credit-defense, fix/gameplay-systems-regressions, feature/map-province-economy-maritime-2026-12-02]
   pull_request:
     branches: [main]
 
@@ -53,3 +53,7 @@ jobs:
         run: node test_mobile_map_performance.js
       - name: Map and war regression
         run: node test_map_war_regressions.js
+      - name: Strategic maritime passages and ship routing
+        run: node test_maritime_passages.js
+      - name: Province construction and foreign investment
+        run: node test_province_construction.js
