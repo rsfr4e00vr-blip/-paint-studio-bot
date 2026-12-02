@@ -17,7 +17,10 @@ for(const name of ['Датские проливы','Суэцкий канал','
  };
  waterDisk(passage.cells[0]);waterDisk(passage.cells[passage.cells.length-1]);
  core.setMask(mask);core.fixSea(mask);
- const route=core.findPath('sea',...point(passage.cells[0]),...point(passage.cells[passage.cells.length-1]),4);
- assert.ok(route&&route.length>=2,'ship must route through '+name);
+ const start=passage.cells[0],end=passage.cells[passage.cells.length-1];
+ assert.ok(core.isWaterCell(start),'entry not water: '+name+' '+start);
+ assert.ok(core.isWaterCell(end),'exit not water: '+name+' '+end);
+ const route=core.findPath('sea',...point(start),...point(end),16);
+ assert.ok(route&&route.length>=2,'ship must route through '+name+'; cells='+start+'->'+end+'; points='+JSON.stringify([point(start),point(end)])+'; route='+JSON.stringify(route));
 }
 console.log('OK: Danish Straits, Suez Canal and Turkish Straits have continuous navigable ship corridors');
