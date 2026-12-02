@@ -102,10 +102,10 @@ function buildForeign(S,country,region,geo,type,financing,share){
  const nation=S.aiWorld&&Array.isArray(S.aiWorld.nations)?S.aiWorld.nations.find(n=>n.name===country):null;
  if(!nation)return{ok:false,msg:'Экономика этой страны ещё не загружена'};
  const pop=Math.max(.25,num(nation&&nation.pop,.8)*Math.max(.25,num(share,5))/100),cost=buildCost(pop,type,active);
- if(num(S.money)<cost)return{ok:false,msg:'Нужно '+cost+' млн в казне'};
- S.money-=cost;
  const mode=financing==='credit'?'credit':'equity';
  if(mode==='credit'&&num(nation.debt)+cost>Math.max(1,num(nation.gdp))*0.8)return{ok:false,msg:'Кредитный лимит страны исчерпан (80% ВВП)'};
+ if(num(S.money)<cost)return{ok:false,msg:'Нужно '+cost+' млн в казне'};
+ S.money-=cost;
  const p={id:'foreign-'+(S.foreignInvestmentSeq++),country:String(country),region:String(region),geo:String(geo),type,financing:mode,cost,balance:mode==='credit'?cost:0,arrears:0,received:0,condition:0,constructionProgress:0,termMonths:60,interestAnnual:.06,monthAge:0,status:'Строительство',createdYear:num(S.year,1),createdMonth:num(S.month,0)};
  projects.push(p);
  if(mode==='credit'&&nation)nation.debt=Math.max(0,num(nation.debt))+cost;
