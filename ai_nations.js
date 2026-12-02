@@ -49,8 +49,8 @@ let worldDrag=0,byNameCur={},curW=null;
 /* Военный долг: 150% ВВП — обычный предел. При критическом истощении армии страна может открыть чрезвычайное финансирование до 1000% ВВП. */
 const debtLimit=n=>n.gdp*(n.war?1.5:C(.25+n.stability/220,.35,.68));
 const warDebtCeiling=n=>{
- // При войне действует чрезвычайный лимит до 1000% ВВП; в мирное время сохраняется обычный предел.
- return Math.max(1,Number(n.gdp)||1)*(n.war?10:debtLimit(n)/Math.max(1,Number(n.gdp)||1));
+ // Военный ИИ использует тот же чрезвычайный предел, что и закупка частей: 300% ВВП.
+ return Math.max(1,Number(n.gdp)||1)*(n.war?3:debtLimit(n)/Math.max(1,Number(n.gdp)||1));
 };
 /* Доктрина «воюют армией, а не арсеналом»: ракеты и бомбы только помогают армии и не заменяют её.
    Чем слабее армия (потери, перевес врага, проигрыш на фронте), тем сильнее сеть тянет деньги в армию и мобилизацию
@@ -82,6 +82,7 @@ function debtService(n){
  if(n.treasury<0){
   const gap=-n.treasury;
   n.debt=(n.debt||0)+gap;
+  if(n.war&&curW){const activeWar=(curW.wars||[]).find(w=>w.id===n.war);if(survivalNow(n,activeWar,byNameCur,curW.month)&&(n.lastEmergencyLoanEvent||-99)<curW.month-1){ev(curW,`🆘 ${n.name} автоматически привлекает экстренный кредит ${Math.round(gap)} для покрытия оборонного дефицита (долг ${Math.round(100*n.debt/Math.max(1,n.gdp))}% ВВП)`);n.lastEmergencyLoanEvent=curW.month}}
   n.arrears=(n.arrears||0)+1;
   n.stability=C(n.stability-.25,5,96);
  }else{
@@ -127,7 +128,7 @@ function economy(n){
    n.power=C(n.power+emer*(surv?.16:.14),2,150);
    n.morale=C(n.morale+1.2,15,100);
    n.fx=C((n.fx||100)*1.035,45,950);
-   if(curW&&surv&&(!n.survLogM||curW.month-n.survLogM>=6)){n.survLogM=curW.month;ev(curW,`🆘 ${n.name} берёт экстренный заём на оборону (+${Math.round(emer)}): стране грозит поражение, деньги идут в армию (долг ${Math.round(100*n.debt/n.gdp)}% ВВП)`)}
+   if(curW&&surv){n.survLogM=curW.month;n.survLogAmount=emer}
    else if(curW&&Math.random()<.22)ev(curW,`💳 ${n.name} выпустила военные облигации (+${Math.round(emer)}) из-за тяжёлой войны (долг ${Math.round(100*n.debt/n.gdp)}% ВВП)`);
   }
  }
@@ -178,6 +179,24 @@ function diplomacy(W,A){
  }
  if(window.GrandDiplomacy)GrandDiplomacy.monthly(W,A,W.month,ev);
 }
+function compactClaimRegions(regions,count){
+ const valid=(Array.isArray(regions)?regions:[]).filter(r=>r&&r.n);
+ const points=valid.filter(r=>Number.isFinite(Number(r.lon))&&Number.isFinite(Number(r.lat)));
+ const limit=Math.max(1,Math.min(valid.length,Math.floor(Number(count)||1)));
+ if(!points.length)return valid.slice(0,limit).map(r=>r.n);
+ const median=values=>{const v=values.slice().sort((x,y)=>x-y),i=Math.floor(v.length/2);return v.length%2?v[i]:(v[i-1]+v[i])/2};
+ const distance=(x,y)=>{const lat=(Number(x.lat)+Number(y.lat))*.5*Math.PI/180;return Math.hypot((Number(x.lon)-Number(y.lon))*Math.cos(lat),Number(x.lat)-Number(y.lat))};
+ const nearest=points.map(r=>Math.min(...points.filter(x=>x!==r).map(x=>distance(r,x)),Infinity)).filter(Number.isFinite);
+ const spacing=nearest.length?median(nearest):0,midLon=median(points.map(r=>Number(r.lon))),midLat=median(points.map(r=>Number(r.lat)));
+ const selected=[points.reduce((best,r)=>!best||distance(r,{lon:midLon,lat:midLat})<distance(best,{lon:midLon,lat:midLat})?r:best,null)];
+ while(selected.length<limit){
+  const candidates=points.filter(r=>!selected.includes(r)).map(r=>({r,d:Math.min(...selected.map(x=>distance(r,x)))})).sort((x,y)=>x.d-y.d||(Number(y.r.p)||0)-(Number(x.r.p)||0));
+  if(!candidates.length)break;
+  if(spacing>0&&candidates[0].d>spacing*2.6)break;
+  selected.push(candidates[0].r);
+ }
+ return selected.map(r=>r.n);
+}
 function declare(W,A){
  const live=A.filter(n=>!n.annexed),D=window.GrandDiplomacy&&GrandDiplomacy.ensureWorld(W);
  if(!D)return;
@@ -220,9 +239,9 @@ function declare(W,A){
   const goal=GrandDiplomacy.chooseGoal(W,a,b,cause,{relations:a.relations,warScore});
   const claim=a.claims&&a.claims[b.name],seedRegions=(window.WORLD_SEEDS&&WORLD_SEEDS[b.name])||[];
   /* Территориальная цель может включать от одной до всех областей страны-цели. */
-  const shuffled=seedRegions.slice().filter(x=>x&&x.n).sort(()=>Math.random()-.5);
-  const claimCount=goal==='territory'&&shuffled.length?1+Math.floor(Math.random()*shuffled.length):0;
-  const claimRegions=goal==='territory'?(claim&&Array.isArray(claim.regions)&&claim.regions.length?claim.regions.slice():shuffled.slice(0,claimCount).map(x=>x.n)):[];
+  const availableRegions=seedRegions.filter(x=>x&&x.n);
+  const claimCount=goal==='territory'&&availableRegions.length?Math.min(4,1+Math.floor(C(warScore,0,99)/25)):0;
+  const claimRegions=goal==='territory'?(claim&&Array.isArray(claim.regions)&&claim.regions.length?claim.regions.slice():compactClaimRegions(availableRegions,claimCount)):[];
   const claimRegion=claimRegions[0]||'';
   W.wars.push({id,a:a.name,b:b.name,started:W.month,months:0,score:0,front:50,lossA:0,lossB:0,goal,goalLabel:GrandDiplomacy.GOALS[goal].label,claimRegion,claimRegions,cause:cause.id,causeLabel:GrandDiplomacy.CAUSES[cause.id].label,reason:cause.detail,joinedA:[],joinedB:[]});
   cr.expires=W.month; a.rivals[b.name]=Math.max(a.rivals[b.name]||0,45);b.rivals[a.name]=Math.max(b.rivals[a.name]||0,45);
@@ -400,7 +419,7 @@ function think(W,n,A,m,wv){
   case'mobilize':{const r=Math.min(n.manpower*.05,2);n.power=C(n.power+r,2,150);n.manpower=Math.max(0,n.manpower-r*.5);n.morale=C(n.morale-1.5,15,100);n.exhaustion=C(n.exhaustion+1,0,100);break}
   case'borrow':{const amt=Math.min(warDebtCeiling(n)-n.debt,n.gdp*(n.war?.05:.02),n.gdp*.2-n.treasury);
    if(amt>n.gdp*.002){n.debt+=amt;n.treasury+=amt;
-    if(n.war){n.power=C(n.power+amt*.15,2,150);n.morale=C(n.morale+1,15,100);if(Math.random()<.2)ev(W,`💳 ${n.name} берёт заём ${Math.round(amt)} на войну (долг ${Math.round(100*n.debt/n.gdp)}% ВВП)`)}
+    if(n.war){n.power=C(n.power+amt*.15,2,150);n.morale=C(n.morale+1,15,100);if(surv0){if((n.lastEmergencyLoanEvent||-99)<W.month-1){ev(W,`🆘 ${n.name} берёт экстренный заём ${Math.round(amt)} для спасения фронта (долг ${Math.round(100*n.debt/n.gdp)}% ВВП)`);n.lastEmergencyLoanEvent=W.month}}else if(Math.random()<.2)ev(W,`💳 ${n.name} берёт заём ${Math.round(amt)} на войну (долг ${Math.round(100*n.debt/n.gdp)}% ВВП)`)}
     else if(Math.random()<.05)ev(W,`💳 ${n.name} берёт заём ${Math.round(amt)} на развитие`)}
    break}
   case'repay':{const p=Math.min(n.debt,n.treasury*.5);n.debt-=p;n.treasury-=p;break}
@@ -421,6 +440,7 @@ function tick(S){
  fight(W,w,a,b,A);const tired=w.months>=8&&((a.exhaustion>78&&b.exhaustion>68)||(b.exhaustion>78&&a.exhaustion>68)||((a.treasury<a.gdp*.001&&a.morale<25)&&(b.treasury<b.gdp*.001&&b.morale<25)));if(!tired&&!(w.peaceReq&&w.months>=7)&&(w.months<6||(w.months<12&&Math.abs(w.score)<22)||(w.months<24&&Math.abs(w.score)<42&&a.treasury>a.gdp*.001&&b.treasury>b.gdp*.001)&&w.encirclementA<5&&w.encirclementB<5))return true;
  peace(W,w,a,b,A);return false});
  if(W.month%12===0)ev(W,'📊 Годовой обзор: экономики, промышленность, резервы и торговля продолжают развиваться.');
+ A.forEach(n=>{const war=n.war&&(W.wars||[]).find(w=>w.id===n.war);if(war&&survivalNow(n,war,byNameCur,W.month)&&(n.lastEmergencyEventMonth==null||W.month-n.lastEmergencyEventMonth>=2)){n.lastEmergencyEventMonth=W.month;ev(W,`🆘 ${n.name} берёт экстренный заём на оборону (+${Math.round(n.survLogAmount||0)}): фронт под угрозой, армия получает финансирование (долг ${Math.round(100*(n.debt||0)/Math.max(1,n.gdp))}% ВВП)`)}});
  W.events.length=Math.min(W.events.length,80);
 }
 function exportData(format){
@@ -489,5 +509,5 @@ function econSetSort(k){
  const tb=document.getElementById('econTb');if(tb)tb.innerHTML=econBody(econRows(S));
  const p=document.getElementById('econPanel');if(p)p.querySelectorAll('.seg button').forEach(b=>b.classList.toggle('on',b.getAttribute('onclick')==="NationsAI.econSort('"+k+"')"));
 }
-window.NationsAI={fxIndex,init,tick,panel,export:exportData,brainStats,ACTS,econRows,econPanel,econSort:econSetSort,debtLimit,armyDoctrine,allianceCandidates,tradeCandidates};
+window.NationsAI={fxIndex,init,tick,panel,export:exportData,brainStats,ACTS,econRows,econPanel,econSort:econSetSort,debtLimit,armyDoctrine,allianceCandidates,tradeCandidates,compactClaimRegions};
 })();

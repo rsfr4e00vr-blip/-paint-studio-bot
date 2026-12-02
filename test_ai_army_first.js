@@ -103,7 +103,7 @@ Object.assign(X, { treasury: X.gdp * .15, exhaustion: 5, morale: 90, power0: 200
 Object.assign(Y, { power: 100, power0: 100 });
 for (let i = 0; i < 3; i++) NationsAI.tick(st);
 assert.ok(X.debt > 0);
-assert.ok(X.debt <= X.gdp * 1.5);
+assert.ok(X.debt <= X.gdp * 3);
 assert.ok(X.power > 45);
 assert.ok(WW.events.some(e => e.includes('🆘') && e.includes(X.name)));
 console.log('OK: армия важнее арсенала; под угрозой закупается сухопутная армия; обычный кредит ограничен 150%, экстренный оборонный — 300% ВВП');

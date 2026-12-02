@@ -1,0 +1,13 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const game=fs.readFileSync('game.js','utf8');
+const militaryTab=game.match(/if\(tab==='military'\)c=([\s\S]*?)if\(tab==='economy'\)/)?.[1]||'';
+const expenses=game.match(/function expenses\(\)\{([\s\S]*?)\n\}/)?.[1]||'';
+assert.match(militaryTab,/onclick="toggleMartialLaw\(\)"/,'military tab must call the same martial-law action');
+assert.match(game,/onclick="toggleMartialLaw\(\)"/,'politics tab must expose martial-law action');
+assert.match(expenses,/S\.martialLaw\?80:0/,'monthly upkeep must be included in displayed expenses');
+assert.match(game,/if\(S\.martialLaw\)\{S\.stability=clamp\(S\.stability\+\.12\)/,'monthly martial-law effects must remain active');
+assert.match(game,/if\(S\.martialLaw\)\{toast\('Выборы приостановлены/,'elections must be suspended');
+assert.match(game,/S\.out\|\|S\.campaignOver\|\|S\.martialLaw/,'government removal must be blocked');
+assert.match(game,/S\.money-=300;S\.martialLaw=true/,'activation cost must be charged exactly once');
+console.log('OK: unified martial-law control, upkeep reporting, election and government protection');

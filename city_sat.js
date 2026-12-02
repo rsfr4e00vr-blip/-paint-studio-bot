@@ -138,7 +138,7 @@ function townCond(regionCond,fate,hit){return Math.max(0,Math.min(100,100-(100-r
 /* ---------- рисование ---------- */
 let ITEMS=[],VER=0,LASTKEY='',LAYER=null;
 /* радиус города в единицах карты: 10 тыс. → 0.5, 100 тыс. → 1.25, 1 млн → 2, 10 млн → 2.75 (но не больше доли области) */
-function radius(pop,cap){const r=.58+.82*Math.log10(Math.max(1e4,pop||1e4)/1e4);return Math.max(.4,Math.min(r,cap?Math.max(.45,cap*.62):9))}
+function radius(pop,cap){const r=(.58+.82*Math.log10(Math.max(1e4,pop||1e4)/1e4)) * 1.08;return Math.max(.45,Math.min(r,cap?Math.max(.5,cap*.66):9))}
 const MAXVIS=typeof window!=='undefined'&&window.matchMedia&&window.matchMedia('(max-width: 700px)').matches?90:160;
 /* Выбираем неперекрывающиеся значки: крупные города имеют приоритет,
    а мелкие появляются по мере приближения карты. Координаты проверяются в экранных пикселях. */
