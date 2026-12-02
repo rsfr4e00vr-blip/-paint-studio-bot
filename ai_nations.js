@@ -179,6 +179,24 @@ function diplomacy(W,A){
  }
  if(window.GrandDiplomacy)GrandDiplomacy.monthly(W,A,W.month,ev);
 }
+function compactClaimRegions(regions,count){
+ const valid=(Array.isArray(regions)?regions:[]).filter(r=>r&&r.n);
+ const points=valid.filter(r=>Number.isFinite(Number(r.lon))&&Number.isFinite(Number(r.lat)));
+ const limit=Math.max(1,Math.min(valid.length,Math.floor(Number(count)||1)));
+ if(!points.length)return valid.slice(0,limit).map(r=>r.n);
+ const median=values=>{const v=values.slice().sort((x,y)=>x-y),i=Math.floor(v.length/2);return v.length%2?v[i]:(v[i-1]+v[i])/2};
+ const distance=(x,y)=>{const lat=(Number(x.lat)+Number(y.lat))*.5*Math.PI/180;return Math.hypot((Number(x.lon)-Number(y.lon))*Math.cos(lat),Number(x.lat)-Number(y.lat))};
+ const nearest=points.map(r=>Math.min(...points.filter(x=>x!==r).map(x=>distance(r,x)),Infinity)).filter(Number.isFinite);
+ const spacing=nearest.length?median(nearest):0,midLon=median(points.map(r=>Number(r.lon))),midLat=median(points.map(r=>Number(r.lat)));
+ const selected=[points.reduce((best,r)=>!best||distance(r,{lon:midLon,lat:midLat})<distance(best,{lon:midLon,lat:midLat})?r:best,null)];
+ while(selected.length<limit){
+  const candidates=points.filter(r=>!selected.includes(r)).map(r=>({r,d:Math.min(...selected.map(x=>distance(r,x)))})).sort((x,y)=>x.d-y.d||(Number(y.r.p)||0)-(Number(x.r.p)||0));
+  if(!candidates.length)break;
+  if(spacing>0&&candidates[0].d>spacing*2.6)break;
+  selected.push(candidates[0].r);
+ }
+ return selected.map(r=>r.n);
+}
 function declare(W,A){
  const live=A.filter(n=>!n.annexed),D=window.GrandDiplomacy&&GrandDiplomacy.ensureWorld(W);
  if(!D)return;
@@ -221,9 +239,9 @@ function declare(W,A){
   const goal=GrandDiplomacy.chooseGoal(W,a,b,cause,{relations:a.relations,warScore});
   const claim=a.claims&&a.claims[b.name],seedRegions=(window.WORLD_SEEDS&&WORLD_SEEDS[b.name])||[];
   /* Территориальная цель может включать от одной до всех областей страны-цели. */
-  const shuffled=seedRegions.slice().filter(x=>x&&x.n).sort(()=>Math.random()-.5);
-  const claimCount=goal==='territory'&&shuffled.length?1+Math.floor(Math.random()*shuffled.length):0;
-  const claimRegions=goal==='territory'?(claim&&Array.isArray(claim.regions)&&claim.regions.length?claim.regions.slice():shuffled.slice(0,claimCount).map(x=>x.n)):[];
+  const availableRegions=seedRegions.filter(x=>x&&x.n);
+  const claimCount=goal==='territory'&&availableRegions.length?Math.min(4,1+Math.floor(C(warScore,0,99)/25)):0;
+  const claimRegions=goal==='territory'?(claim&&Array.isArray(claim.regions)&&claim.regions.length?claim.regions.slice():compactClaimRegions(availableRegions,claimCount)):[];
   const claimRegion=claimRegions[0]||'';
   W.wars.push({id,a:a.name,b:b.name,started:W.month,months:0,score:0,front:50,lossA:0,lossB:0,goal,goalLabel:GrandDiplomacy.GOALS[goal].label,claimRegion,claimRegions,cause:cause.id,causeLabel:GrandDiplomacy.CAUSES[cause.id].label,reason:cause.detail,joinedA:[],joinedB:[]});
   cr.expires=W.month; a.rivals[b.name]=Math.max(a.rivals[b.name]||0,45);b.rivals[a.name]=Math.max(b.rivals[a.name]||0,45);
@@ -491,5 +509,5 @@ function econSetSort(k){
  const tb=document.getElementById('econTb');if(tb)tb.innerHTML=econBody(econRows(S));
  const p=document.getElementById('econPanel');if(p)p.querySelectorAll('.seg button').forEach(b=>b.classList.toggle('on',b.getAttribute('onclick')==="NationsAI.econSort('"+k+"')"));
 }
-window.NationsAI={fxIndex,init,tick,panel,export:exportData,brainStats,ACTS,econRows,econPanel,econSort:econSetSort,debtLimit,armyDoctrine,allianceCandidates,tradeCandidates};
+window.NationsAI={fxIndex,init,tick,panel,export:exportData,brainStats,ACTS,econRows,econPanel,econSort:econSetSort,debtLimit,armyDoctrine,allianceCandidates,tradeCandidates,compactClaimRegions};
 })();
