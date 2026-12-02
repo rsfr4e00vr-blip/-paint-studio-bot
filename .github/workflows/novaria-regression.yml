@@ -29,6 +29,12 @@ jobs:
         run: node test_frontpct.js
       - name: AI emergency credit procurement regression
         run: node test_ai_credit_procurement.js
+      - name: Martial law protection and accounting regression
+        run: node test_martial_law.js
+      - name: Gradual province battle damage regression
+        run: node test_battle_damage.js
+      - name: Enemy route ownership regression
+        run: node test_ai_path_ownership.js
       - name: Army-first AI doctrine regression
         run: node test_ai_army_first.js
       - name: AI cache version regression
