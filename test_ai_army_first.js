@@ -13,6 +13,9 @@ assert.equal(buyOrder({ land: .2, sea: .6, air: .5, support: .3 }, true)[0], 'la
 assert.ok(!buyOrder({ land: 0, sea: .4, air: 0, support: 0 }, true).includes('land'));
 assert.ok(landInfChance(false, false) < landInfChance(true, false));
 assert.ok(landInfChance(true, false) < landInfChance(false, true));
+// В спокойной ситуации ИИ должен чаще выбирать наступление, а при угрозе — оборону.
+assert.ok(core.tPrior('even|far|airUp', 'attack') > core.tPrior('even|far|airUp', 'defend'));
+assert.ok(core.tPrior('even|near|airUp', 'defend') > core.tPrior('even|near|airUp', 'attack'));
 let events = [];
 setEnv({ S: () => ({ money: 0 }), save() {}, toast() {}, wars: () => [], aiEvent: s => events.push(s), say() {} });
 const make = (p = {}) => ({ name: 'Страна', war: true, gdp: 1000, power: 40, power0: 100, treasury: 0, debt: 0, fx: 100, manpower: 100, rs: { st: { steel: 100, fuel: 100, energy: 100 } }, ...p });
