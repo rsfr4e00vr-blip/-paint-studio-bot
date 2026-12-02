@@ -22,10 +22,12 @@ const newRegion=api.buildNewRegionAsset(S,{geo:'UA:NEW',from:'Новария',na
 assert.ok(newRegion.ok&&S.regions.some(r=>r.geo==='UA:NEW'));
 assert.equal(newRegion.asset.constructionProgress,0);
 const moneyBeforeRejectedLoan=S.money,nationDebtBeforeRejectedLoan=S.aiWorld.nations[0].debt;
+S.aiWorld.nations[0].debt=S.aiWorld.nations[0].gdp;
 const rejected=api.buildForeignAsset(S,'Дания','Зеландия','DK:OVER','port','credit',10);
 assert.equal(rejected.ok,false);
 assert.equal(S.money,moneyBeforeRejectedLoan,'rejected loan must not consume investor funds');
-assert.equal(S.aiWorld.nations[0].debt,nationDebtBeforeRejectedLoan);
+assert.equal(S.aiWorld.nations[0].debt,S.aiWorld.nations[0].gdp,'rejected loan must not change borrower debt');
+S.aiWorld.nations[0].debt=nationDebtBeforeRejectedLoan;
 const foreignQuote=api.quoteForeignAsset(S,'Дания','DK:1','port',10);
 assert.ok(foreignQuote.ok&&foreignQuote.cost>0);
 const nation=S.aiWorld.nations[0],debtBefore=nation.debt,moneyBefore=S.money;
