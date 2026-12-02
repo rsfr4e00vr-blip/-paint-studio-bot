@@ -6,7 +6,7 @@ assert.match(s,/function terrainTypeFor\(C,r\)/);
 assert.match(s,/карпат|закарпат|ивано-фран/,'Carpathian provinces should receive mountain terrain');
 assert.match(s,/function updateSeasonalSnow\(svg\)/,'winter overlay should follow the in-game season');
 assert.match(s,/data-terrain="\$\{type\}"/);
-assert.match(s,/Местность: <b>\$\{tm\.name\}<\/b>/);
+assert.match(s,/Местность<\/small><b>\$\{tm\.icon\}/);
 assert.match(s,/const terrain=terrainTypeFor\(C,r\)/);
 assert.match(m,/tt==='mountain'\?1\.42:tt==='forest'\?1\.24/,'terrain reduces incoming damage');
 console.log('OK: visible terrain layer, region terrain info and defensive modifiers');
