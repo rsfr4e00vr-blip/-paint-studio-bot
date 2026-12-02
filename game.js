@@ -471,6 +471,15 @@ function buildWorldNode(){try{ensureEthnic()}catch(e){}const liteMap=!!(window.m
  svg.addEventListener('pointerup',up);svg.addEventListener('pointercancel',up);
  svg.addEventListener('wheel',e=>{e.preventDefault();H.wz(e.deltaY<0?'in':'out')},{passive:false});return n}
 
+/* Строительство прямо из карточки выбранной провинции. */
+H.wmBuild=(iso,rid,type,financing)=>{
+ const C=GEO.c[iso],x=C&&(C.regs||[]).find(q=>q.id===rid);if(!C||!x||!window.NovaSystems)return;
+ const owner=regionOwner(C,x),domestic=isMe(owner),nm=String(x.n||C.name||'Территория').replace(/ \(.*\)$/,'');
+ const ri=domestic?S.regions.findIndex(r=>String(r.geo||'')===String(rid)||String(r.name||'')===nm):-1;
+ const result=ri>=0?NovaSystems.buildAsset(S,ri,type):NovaSystems.buildForeignAsset(S,C.name,nm,rid,type,financing,Number(x.s)||5);
+ toast(result&&result.msg||'Не удалось начать строительство');
+ if(result&&result.ok){save();WMAP.usig='';try{updateWorld()}catch(e){}H.wmTap(iso,rid)}
+};
 /* Тап по области мира: подсветка + кто сейчас владелец */
 H.wmTipClose=()=>{const tp=document.getElementById('wm-tip');if(tp)tp.remove();const g=WMAP.node&&WMAP.node.querySelector('#wm-hl');if(g)g.replaceChildren()};
 H.wmTap=(iso,rid)=>{
@@ -501,6 +510,14 @@ H.wmTap=(iso,rid)=>{
  const urbanText=Number.isFinite(Number(meta.urban_dev))?Math.round(Number(meta.urban_dev)*100)+'%':'нет данных';
  const industryText=Number.isFinite(Number(meta.industry_index))?Math.round(Number(meta.industry_index)*100)+'%':'нет данных';
  const warActive=!!(C.name&&(S.wars||[]).some(w=>w.n===C.name&&!w.won));
+ const domestic=isMe(C.name?regionOwner(C,x):'');
+ const localIndex=domestic?S.regions.findIndex(r=>String(r.geo||'')===String(rid)||String(r.name||'')===nm):-1;
+ const localRegion=localIndex>=0?S.regions[localIndex]:null;
+ const foreignProjects=window.NovaSystems&&NovaSystems.foreignProjects?NovaSystems.foreignProjects(S,rid):[];
+ const buildingTypes=[['housing','🏘','Жильё'],['power','⚡','Энергетика'],['water','💧','Водоснабжение'],['industry','🏭','Заводы'],['hospital','🏥','Больницы'],['transport','🛣','Дороги'],['bridge','🌉','Мосты'],['communications','📡','Связь'],['education','🎓','Образование'],['port','⚓','Порт'],['airport','✈️','Аэропорт'],['warehouse','📦','Склад']];
+ const existingAssets=localRegion?(localRegion.assets||[]):foreignProjects;
+ const assetRows=existingAssets.length?existingAssets.map(a=>{const label=(buildingTypes.find(t=>t[0]===a.type)||[])[2]||a.type||'Объект',progress=Math.round(Number(a.constructionProgress??a.condition)||0),state=a.status|| (progress<100?'Строительство':'Работает'),extra=a.financing==='credit'?' · остаток кредита '+Math.round(Number(a.balance)||0)+' млн':'';return '<div class="wm-build-existing"><span>'+(buildingTypes.find(t=>t[0]===a.type)||[])[1]+' '+esc2(label)+'</span><b>'+esc2(state)+' · '+progress+'%'+extra+'</b></div>'}).join(''):'<small class="wm-sub">Построек, созданных игроком, пока нет. Существующие объекты региона появятся здесь после выбора провинции.</small>';
+ const buildButtons=buildingTypes.map(([type,icon,label])=>{const q=localRegion?NovaSystems.quoteAsset(S,localIndex,type):NovaSystems.quoteForeignAsset(S,C.name,rid,type,share);const disabled=!q||!q.ok;return '<button class="wm-build-btn" '+(disabled?'disabled':'')+' onclick="H.wmBuild(\''+iso+'\',\''+rid+'\',\''+type+'\',document.getElementById(\'wm-build-finance\')?.value||\'equity\')"><span>'+icon+' '+label+'</span><small>'+(q?Math.round(q.cost):0)+' млн</small></button>'}).join('');
  let tp=document.getElementById('wm-tip');if(tp)tp.remove();
  tp=document.createElement('div');tp.id='wm-tip';tp.className='wm-tip wm-province-card';
  tp.innerHTML=`<button class="wm-tipx" onclick="H.wmTipClose()" aria-label="Закрыть">✕</button>
@@ -518,7 +535,14 @@ H.wmTap=(iso,rid)=>{
   <small class="wm-sub">Население рассчитано по доле провинции в стране и является оценкой, а не отдельной переписью.</small>
   <small class="wm-sub">${tm.desc}</small>${orig}${st}
   <div class="wm-province-actions">${C.name?`<button class="primary wm-open" onclick="H.ccr('${iso}','${rid}')">Подробности страны</button>`:''}
-  ${warActive?`<button class="wm-open" onclick="H.planMap(decodeURIComponent('${encodeURIComponent(C.name)}'))">🎯 Выбрать цели войны</button>`:''}</div>`;
+  ${warActive?`<button class="wm-open" onclick="H.planMap(decodeURIComponent('${encodeURIComponent(C.name)}'))">🎯 Выбрать цели войны</button>`:''}</div>
+  <section class="wm-province-build">
+   <div class="wm-build-title"><b>🏗 Постройки в этой области</b><small>${domestic?'Строительство за счёт казны':'Иностранные инвестиции'}</small></div>
+   <div class="wm-build-existing-list">${assetRows}</div>
+   ${!localRegion?'<label class="wm-finance-label">Финансирование <select id="wm-build-finance"><option value="equity">Инвестиция · собственные средства</option><option value="credit">Кредит стране · возврат с процентами</option></select></label>':''}
+   <div class="wm-build-grid">${buildButtons}</div>
+   <small class="wm-sub">${localRegion?'Новая постройка появится на карте после завершения строительства за 5 игровых месяцев.':'Вы финансируете объект в другой стране. Кредит возвращается из казны страны с процентами; инвестиция приносит дивиденды.'}</small>
+  </section>`;
  WMAP.box.appendChild(tp);
 };
 let WZ={x:0,y:0,w:MAP_WIDTH,h:MAP_HEIGHT};
