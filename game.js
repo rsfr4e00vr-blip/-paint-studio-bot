@@ -302,7 +302,8 @@ function drawCityStructures(svg){
  const icons={port:'⚓',industry:'🏭',power:'⚡',airport:'✈',warehouse:'📦',hospital:'🏥',bridge:'🌉',transport:'🛣'};
  const offsets=[[-5,-4],[5,-4],[0,5]];
  (S.regions||[]).forEach(r=>{
-  const assets=(r.assets||[]).filter(a=>icons[a.type]&&(Number(a.condition)||0)>10).sort((a,b)=>(Number(b.priority)||0)-(Number(a.priority)||0));
+  const regionName=String(r.name||'').toLowerCase(),cityName=String(r.city&&r.city.name||'').toLowerCase(),meta=window.WORLD_REGION_META&&C&&WORLD_REGION_META[C.name]&&WORLD_REGION_META[C.name][gr&&gr.n],resources=meta&&Array.isArray(meta.resources)?meta.resources:(r.meta&&r.meta.resources)||[],coastal=!!r.coastal||/одес|никола|херсон|севастопол|крым|бердян|мариуп|владивосток|калининград|порт|лиссабон|порту|роттердам|антверпен|марсель|генуя|венеци|барселон|валенси|майами|бостон|сиэтл|ванкувер/.test(regionName+' '+cityName)||resources.some(x=>['shipping','port','trade'].includes(x)),population=Number(r.city&&r.city.population)||Number(r.pop)||0,priority={port:0,industry:1,power:2,airport:3,warehouse:4,hospital:5,transport:6,bridge:7};
+  const assets=(r.assets||[]).filter(a=>icons[a.type]&&(Number(a.condition)||0)>10&&(a.type!=='port'||coastal)&&(a.type!=='airport'||!population||population>=250000)).sort((a,b)=>(priority[a.type]??99)-(priority[b.type]??99));
   if(!assets.length)return;
   const id=String(r.geo||''),k=id.lastIndexOf(':'),w=wi(r.from||S.me||S.name||'');
   let C=k>0?GEO.c[id.slice(0,k)]:null,gr=C&&(C.regs||[]).find(x=>String(x.id)===id);
