@@ -698,19 +698,22 @@ function seedWorldGarrisons(){
    через географию провинций: иначе войска могут появиться у соседей или у игрока. */
 function countryLandSpot(name,preferred,radius){
  if(!name||!env)return null;
- /* Тестовые/старые карты могут не иметь GEO.c, но regionAt всё ещё знает владельца клетки. */
- if(!env.GEO){
-  if(!preferred||!Number.isFinite(preferred.x)||!Number.isFinite(preferred.y))return null;
-  const q=snap('land',preferred.x,preferred.y,Math.max(18,Number(radius)||30));
+ const p=preferred&&Number.isFinite(preferred.x)&&Number.isFinite(preferred.y)?preferred:null;
+ /* Запасной поиск нужен не только когда GEO отсутствует, но и когда GEO.c частично загружен
+    или не содержит запись страны. При наличии regionAt точка принимается только после
+    проверки владельца: это не позволяет спавнить подкрепления на нейтральной/чужой земле. */
+ const fallback=()=>{
+  if(!p)return null;
+  const q=snap('land',p.x,p.y,Math.max(18,Number(radius)||30));
   if(q<0)return null;
   const pt=cellPt(q),ra=regionAtSim(pt[0],pt[1]);
-  return !ra||ra.country===name?pt:null;
- }
+  return env.GEO?(ra&&ra.country===name?pt:null):(!ra||ra.country===name?pt:null);
+ };
+ if(!env.GEO)return fallback();
  const countries=Object.values(env.GEO.c||{});
  const C=(env.GEO.c&&env.GEO.c[name])||countries.find(c=>c&&(c.name===name||c.iso===name));
  const regs=(C&&C.regs||[]).filter(r=>Number.isFinite(r.cx)&&Number.isFinite(r.cy));
- if(!regs.length)return null;
- const p=preferred&&Number.isFinite(preferred.x)&&Number.isFinite(preferred.y)?preferred:null;
+ if(!regs.length)return fallback();
  const ranked=regs.slice().sort((a,b)=>{
   if(p){const da=(a.cx/scaleX-p.x)**2+(a.cy/scaleY-p.y)**2,db=(b.cx/scaleX-p.x)**2+(b.cy/scaleY-p.y)**2;return da-db}
   return (b.s||0)-(a.s||0);
@@ -728,7 +731,7 @@ function countryLandSpot(name,preferred,radius){
   const pt=cellPt(q),ra=regionAtSim(pt[0],pt[1]);
   if(ra&&ra.country===name)return[pt[0],pt[1]];
  }
- return null;
+ return fallback();
 }
 function activateWarForces(name){
  if(!name||!env||!MM.ready)return 0;
