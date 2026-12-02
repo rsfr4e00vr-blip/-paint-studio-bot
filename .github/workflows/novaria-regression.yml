@@ -2,7 +2,7 @@ name: Novaria regression checks
 
 on:
   push:
-    branches: [main, feature/ai-emergency-credit-defense]
+    branches: [main, feature/ai-emergency-credit-defense, fix/gameplay-systems-regressions]
   pull_request:
     branches: [main]
 
