@@ -184,7 +184,7 @@ function say(t,own){MM.log.unshift(t);MM.log=MM.log.slice(0,6);if(own&&env&&env.
 function aiPathAllowed(u,path){
  if(!u||u.own===ME||!Array.isArray(path)||!env||!env.regionAt)return true;
  const allowed=(x,y)=>{const r=regionAtSim(x,y);return !r||r.owner===u.own||r.country===u.own||r.mine===true};
- for(let i=1;i<path.length;i++){const a=path[i-1],b=path[i],length=dist(a,b),steps=Math.max(1,Math.ceil(length/6));for(let s=0;s<=steps;s++){const t=s/steps;if(!allowed(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t))return false}}
+ for(let i=1;i<path.length;i++){const a=path[i-1],b=path[i],length=dist(a,b),steps=Math.max(1,Math.ceil(length/3));for(let s=0;s<=steps;s++){const t=s/steps;if(!allowed(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t))return false}}
  return path.length===0||allowed(path[0][0],path[0][1]);
 }
 function orderMove(u,x,y,opt){
