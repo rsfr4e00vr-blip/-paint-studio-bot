@@ -491,7 +491,7 @@ H.wmBuild=(iso,rid,type,financing)=>{
  const C=GEO.c[iso],x=C&&(C.regs||[]).find(q=>q.id===rid);if(!C||!x||!window.NovaSystems)return;
  const owner=regionOwner(C,x),domestic=isMe(owner),nm=String(x.n||C.name||'Территория').replace(/ \(.*\)$/,''),groupName=String(x.parentName||x.baseName||x.n||'').replace(/ \(.*\)$/,''),player=String(S.me||S.name||'');
  const host=String(owner||C.name||'').replace(/^Вассал: /,'');
- const ri=domestic?S.regions.findIndex(r=>String(r.geo||'')===String(rid)||String(r.name||'')===nm||String(r.name||'')===groupName&&(!r.from||String(r.from)===player)):-1;
+ const ri=domestic?S.regions.findIndex(r=>String(r.geo||'')===String(rid)||(C.name===player&&String(r.name||'')===nm)||String(r.name||'')===groupName&&(!r.from||String(r.from)===player)):-1;
  const nation=C.name&&S.aiWorld&&Array.isArray(S.aiWorld.nations)?S.aiWorld.nations.find(n=>n.name===C.name):null;
  const worldRecord=C.name?wi(C.name):null;
  const countryPop=C.name===player?Math.max(0,Number(S.pop)||0)/1e6:Math.max(0,Number(nation&&nation.pop)||Number(worldRecord&&worldRecord.pop)||0);
@@ -523,7 +523,7 @@ H.wmTap=(iso,rid)=>{
  const share=Math.max(0,Math.min(100,Number(x.s)||0));
  const meta=x.meta&&typeof x.meta==='object'?x.meta:{};
  const aiNation=C.name&&S.aiWorld&&Array.isArray(S.aiWorld.nations)?S.aiWorld.nations.find(n=>n.name===C.name):null;
- const countryPop=C.name===myName()?Math.max(0,Number(S.pop)||0)/1e6:Math.max(0,Number(aiNation&&aiNation.pop)||Number(wi(C.name).pop)||0);
+ const countryPop=C.name===myName()?Math.max(0,Number(S.pop)||0)/1e6:Math.max(0,Number(aiNation&&aiNation.pop)||Number((wi(C.name)||{}).pop)||0);
  const provincePop=countryPop>0&&share>0?countryPop*share/100:0;
  const popText=provincePop>0?provincePop.toLocaleString('ru-RU',{maximumFractionDigits:2})+' млн':'нет данных';
  const resourceText=Array.isArray(meta.resources)&&meta.resources.length?meta.resources.join(', '):String(x.res||'').split('').map(k=>RLAB[k]||k).filter(Boolean).join(', ')||'не определены';
@@ -534,7 +534,7 @@ H.wmTap=(iso,rid)=>{
  const domestic=isMe(provinceOwner),hostName=String(provinceOwner||C.name||'').replace(/^Вассал: /,'');
  const playerName=String(S.me||S.name||'');
  const groupName=String(x.parentName||x.baseName||x.n||'').replace(/ \(.*\)$/,'');
- const localIndex=domestic?S.regions.findIndex(r=>String(r.geo||'')===String(rid)||String(r.name||'')===nm||String(r.name||'')===groupName&&(!r.from||String(r.from)===playerName)):-1;
+ const localIndex=domestic?S.regions.findIndex(r=>String(r.geo||'')===String(rid)||(C.name===playerName&&String(r.name||'')===nm)||String(r.name||'')===groupName&&(!r.from||String(r.from)===playerName)):-1;
  const localRegion=localIndex>=0?S.regions[localIndex]:null;
  const estimatedProvincePop=Math.max(25000,provincePop*1e6);
  const foreignProjects=window.NovaSystems&&NovaSystems.foreignProjects?NovaSystems.foreignProjects(S,rid):[];
