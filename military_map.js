@@ -181,6 +181,12 @@ function nearestBase(u){let best=null,bd=1e9;MM.bases.forEach(b=>{if(b.own&&b.ow
 
 /* ---------- приказы ---------- */
 function say(t,own){MM.log.unshift(t);MM.log=MM.log.slice(0,6);if(own&&env&&env.toast)env.toast(t);MM.dirty=true}
+function aiPathAllowed(u,path){
+ if(!u||u.own===ME||!Array.isArray(path)||!env||!env.regionAt)return true;
+ const allowed=(x,y)=>{const r=regionAtSim(x,y);return !r||r.owner===u.own||r.country===u.own||r.mine===true};
+ for(let i=1;i<path.length;i++){const a=path[i-1],b=path[i],length=dist(a,b),steps=Math.max(1,Math.ceil(length/6));for(let s=0;s<=steps;s++){const t=s/steps;if(!allowed(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t))return false}}
+ return path.length===0||allowed(path[0][0],path[0][1]);
+}
 function orderMove(u,x,y,opt){
  const k=kindOf(u);opt=opt||{};if(!opt.auto){u.autoTgt=null;u.autoRoute=false}else u.autoRoute=true;
  if(k==='air'){
@@ -189,6 +195,7 @@ function orderMove(u,x,y,opt){
   if(need>u.fuel&&opt.own){say('✈️ Вне радиуса: дальность — '+Math.round(SPEC[u.sub].range/2)+' ед. от базы',true);return false}
   u.path=[[x,y]];u.mission=opt.bomb?'bomb':'move';u.tgt=[x,y];return true}
  const p=findPath(k,u.x,u.y,x,y,opt.ai?(k==='sea'?24:18):(k==='sea'?14:5));
+ if(opt.ai&&u.own!==ME&&k==='land'&&!aiPathAllowed(u,p))return false;
  if(!p||!p.length){if(opt.own)say(k==='sea'?'⚓ Корабли не могут туда плыть: нет морского пути':'🪖 Армия не может туда пройти: нет сухопутного пути',true);return false}
  u.path=p;u.mission='move';u.tgt=p[p.length-1];return true}
 function orderStop(u){u.path=[];u.tgt=null;if(u.mission!=='rtb'||kindOf(u)!=='air')u.mission=kindOf(u)==='air'?'patrol':'idle'}
@@ -515,8 +522,9 @@ function commander(w,mine){
  const forceSignal=clampN((ePow-mPow)/Math.max(1,ePow+mPow),-1,1);
  const nnSignal=st.tact==='attack'?1:st.tact==='raid'?.35:st.tact==='turtle'?-0.4:-1;
  const strategicScore=.7*forceSignal+.3*nnSignal;
- if(strategicScore>.15)st.tact='attack';
- else if(strategicScore<-.15||near&&forceRatio<.9)st.tact='defend';
+ if(!near&&forceRatio>.35)st.tact='attack';
+ else if(strategicScore>.15)st.tact='attack';
+ else if(near&&forceRatio<.9)st.tact='defend';
  const nearest=(u,arr)=>{let b=null;arr.forEach(m=>{const d=dist([u.x,u.y],[m.x,m.y]);if(!b||d<b.d)b={m,d}});return b};
  /* отступление раненых на базу (лечатся у базы) */
  my.forEach(u=>{if(SPEC[u.sub].static)return;if(u.hp<30)u.heal=true;else if(u.hp>=75)u.heal=false;
@@ -1030,7 +1038,7 @@ const API={
  speed(s){MM.speed=s;MM.dirty=true;paintHud(true)},
  deploy(sub){if(sub==='aabat'){MM.mode='placeAA';say('🛡️ Выберите точку на суше для размещения батареи ПВО · 500 млн',true);paintHud(true);return}deploy(sub)},deployProd:deployProduced
 };
-const core={MM,SPEC,DM,ECOST,ePay,buyOrder,landInfChance,countryLandSpot,autoCommand,paint,fixSea,setMask,findPath,step,combat,mk,orderMove,orderStop,orderRtb,aiThink,activateWar:activateWarForces,canAdvance:e=>!(e&&typeof e.isRunning==='function')||!!e.isRunning(),setEnv:e=>{env=e},cellOf,snap,addBase,nearestBase,capture,setNetworkState(player,units,country){if(!player)return;const owner='mp:'+String(player);const keep=(MM.remoteUnits||[]).filter(u=>u.own!==owner);(Array.isArray(units)?units:[]).forEach((u,i)=>{if(!SPEC[u.sub]||!Number.isFinite(+u.x)||!Number.isFinite(+u.y))return;keep.push({id:owner+':'+String(u.id||i),own:owner,sub:u.sub,x:clampN(+u.x,0,GW),y:clampN(+u.y,0,GH),ang:Number(u.ang)||0,hp:clampN(Number(u.hp)||0,0,100),path:[],mission:String(u.mission||'idle'),fuel:Number(u.fuel)||0,name:String(u.name||country||'Игрок').slice(0,32),remote:true})});MM.remoteUnits=keep;}};
+const core={MM,SPEC,DM,ECOST,ePay,buyOrder,landInfChance,countryLandSpot,autoCommand,paint,fixSea,setMask,findPath,step,combat,mk,orderMove,orderStop,orderRtb,aiThink,activateWar:activateWarForces,aiPathAllowed,canAdvance:e=>!(e&&typeof e.isRunning==='function')||!!e.isRunning(),setEnv:e=>{env=e},cellOf,snap,addBase,nearestBase,capture,setNetworkState(player,units,country){if(!player)return;const owner='mp:'+String(player);const keep=(MM.remoteUnits||[]).filter(u=>u.own!==owner);(Array.isArray(units)?units:[]).forEach((u,i)=>{if(!SPEC[u.sub]||!Number.isFinite(+u.x)||!Number.isFinite(+u.y))return;keep.push({id:owner+':'+String(u.id||i),own:owner,sub:u.sub,x:clampN(+u.x,0,GW),y:clampN(+u.y,0,GH),ang:Number(u.ang)||0,hp:clampN(Number(u.hp)||0,0,100),path:[],mission:String(u.mission||'idle'),fuel:Number(u.fuel)||0,name:String(u.name||country||'Игрок').slice(0,32),remote:true})});MM.remoteUnits=keep;}};
 if(typeof module!=='undefined'&&module.exports){module.exports=core}
 if(typeof window!=='undefined'&&root===window){
  window.MilMap={depToggle(o){MM.depOpen=!!o},handleTap,attach,core,setNetworkState:core.setNetworkState};
