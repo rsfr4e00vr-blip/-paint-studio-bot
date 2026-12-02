@@ -284,6 +284,35 @@ function townStrike(reg,t,f){
   pool.forEach(ty=>{const ai=reg.assets.findIndex(a=>a.type===ty);if(ai>=0)NovaSystems.damageAsset(S,ri,ai,3+5*(f||1),'Удар врага')})}
 }
 function townDecay(){(S.regions||[]).forEach(r=>{const h=r.townHit;if(!h)return;Object.keys(h).forEach(k=>{h[k]*=.9;if(h[k]<1)delete h[k]});if(!Object.keys(h).length)delete r.townHit});if(window.BattleDamage)BattleDamage.decay(S)}
+function drawCityStructures(svg){
+ const NS='http://www.w3.org/2000/svg';let layer=svg.querySelector('#city-structures');
+ if(!layer){layer=document.createElementNS(NS,'g');layer.id='city-structures';layer.setAttribute('pointer-events','none');svg.appendChild(layer)}
+ layer.innerHTML='';
+ const zoom=GEO.W/Math.max(1,WZ.w);if(zoom<3.5)return;
+ if(window.NovaSystems)try{NovaSystems.ensure(S)}catch(e){}
+ const icons={port:'⚓',industry:'🏭',power:'⚡',airport:'✈',warehouse:'📦',hospital:'🏥',bridge:'🌉',transport:'🛣'};
+ const offsets=[[-5,-4],[5,-4],[0,5]];
+ (S.regions||[]).forEach(r=>{
+  const assets=(r.assets||[]).filter(a=>icons[a.type]&&(Number(a.condition)||0)>10).sort((a,b)=>(Number(b.priority)||0)-(Number(a.priority)||0));
+  if(!assets.length)return;
+  const id=String(r.geo||''),k=id.lastIndexOf(':'),w=wi(r.from||S.me||S.name||'');
+  let C=k>0?GEO.c[id.slice(0,k)]:null,gr=C&&(C.regs||[]).find(x=>String(x.id)===id);
+  if(!gr){C=w&&GEO.c[w.iso];gr=C&&(C.regs||[]).find(x=>String(x.n||'')===String(r.name||''))}
+  if(!C||!gr||!Number.isFinite(gr.cx)||!Number.isFinite(gr.cy))return;
+  const bounds=gr.cell&&gr.cell.length>2?rbox(gr.cell):[gr.cx-8,gr.cy-8,gr.cx+8,gr.cy+8];
+  if(bounds[2]<WZ.x-4||bounds[0]>WZ.x+WZ.w+4||bounds[3]<WZ.y-4||bounds[1]>WZ.y+WZ.h+4)return;
+  assets.slice(0,3).forEach((asset,i)=>{
+   const offset=offsets[i],dx=offset[0],dy=offset[1],group=document.createElementNS(NS,'g');
+   group.setAttribute('class','city-structure-marker');group.setAttribute('data-structure',asset.type);
+   group.setAttribute('transform','translate('+(gr.cx+dx)+' '+(gr.cy+dy)+')');
+   group.setAttribute('opacity',String(Math.max(.35,Math.min(1,(Number(asset.condition)||0)/100))));
+   const bg=document.createElementNS(NS,'circle');bg.setAttribute('r','2.35');bg.setAttribute('fill','#0b1b29');bg.setAttribute('stroke',(Number(asset.condition)||0)<40?'#ef7466':'#e9c66e');bg.setAttribute('stroke-width','.65');bg.setAttribute('vector-effect','non-scaling-stroke');group.appendChild(bg);
+   const label=document.createElementNS(NS,'text');label.setAttribute('x','0');label.setAttribute('y','1.15');label.setAttribute('text-anchor','middle');label.setAttribute('font-size','3.1');label.textContent=icons[asset.type];group.appendChild(label);
+   const title=document.createElementNS(NS,'title');title.textContent=String(asset.name||asset.type)+' · сохранность '+Math.round(Number(asset.condition)||0)+'%';group.appendChild(title);
+   layer.appendChild(group);
+  });
+ });
+}
 function drawCityMarkers(svg){
  if(!window.CitySat)return;
  const NS='http://www.w3.org/2000/svg';let layer=svg.querySelector('#city-markers');if(!layer){layer=document.createElementNS(NS,'g');layer.id='city-markers';layer.setAttribute('pointer-events','none');svg.appendChild(layer)}
@@ -324,7 +353,7 @@ function drawCityMarkers(svg){
  /* ранг в стране по числу жителей: чем дальше камера, тем меньше городов показываем */
  const by={};items.forEach(c=>(by[c.cty]=by[c.cty]||[]).push(c));
  Object.values(by).forEach(a=>{a.sort((p,q)=>(q.pop||0)-(p.pop||0));a.forEach((c,i)=>c.rk=i)});
- CitySat.setItems(items);CitySat.refresh(svg,WZ,GEO.W);
+ CitySat.setItems(items);CitySat.refresh(svg,WZ,GEO.W);drawCityStructures(svg);
 }
 function updateEthnicOverlay(svg){
  /* Штриховка относится ТОЛЬКО к действующим восстаниям. Этнический состав сам по себе
