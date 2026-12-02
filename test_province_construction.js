@@ -1,0 +1,32 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const vm=require('node:vm');
+const sandbox={window:{}};
+vm.runInNewContext(fs.readFileSync('novaria_worldsystems.js','utf8'),sandbox);
+const api=sandbox.window.NovaSystems;
+assert.ok(api&&api.buildAsset&&api.buildForeignAsset&&api.quoteAsset&&api.quoteForeignAsset);
+const S={name:'Новария',year:1,month:0,money:30000,gdp:10000,regions:[{name:'Киевская область',pop:3000000,city:{name:'Киев',population:1200000,urbanization:70,level:1},assets:[]}],aiWorld:{nations:[{name:'Дания',pop:5.9,gdp:5000,treasury:2000,debt:100}]}};
+api.ensure(S);
+const domesticQuote=api.quoteAsset(S,0,'industry');
+assert.ok(domesticQuote.ok&&domesticQuote.cost>0);
+const before=S.money,domestic=api.buildAsset(S,0,'industry');
+assert.ok(domestic.ok&&S.money===before-domestic.cost);
+assert.equal(domestic.asset.constructionProgress,0);
+for(let i=0;i<5;i++){S.month=i;api.tick(S)}
+assert.equal(domestic.asset.constructionProgress,100,'domestic construction must finish after five game months');
+assert.equal(domestic.asset.status,'Исправен');
+S.month=5;
+const foreignQuote=api.quoteForeignAsset(S,'Дания','DK:1','port',10);
+assert.ok(foreignQuote.ok&&foreignQuote.cost>0);
+const nation=S.aiWorld.nations[0],debtBefore=nation.debt,moneyBefore=S.money;
+const foreign=api.buildForeignAsset(S,'Дания','Зеландия','DK:1','port','credit',10);
+assert.ok(foreign.ok&&S.money===moneyBefore-foreign.cost);
+assert.equal(nation.debt,debtBefore+foreign.cost,'host country must record the investor loan');
+for(let i=0;i<5;i++){S.month=6+i;api.tick(S)}
+assert.equal(foreign.project.constructionProgress,100,'foreign project must complete');
+const balanceBefore=foreign.project.balance,playerMoneyBefore=S.money;
+S.month=11;api.tick(S);
+assert.ok(foreign.project.balance<balanceBefore,'foreign country must repay loan principal');
+assert.ok(S.money>playerMoneyBefore,'investor must receive the loan repayment');
+assert.ok(foreign.project.received>0);
+console.log('OK: domestic construction, foreign equity/credit projects, construction progress and loan repayment');
