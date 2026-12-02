@@ -74,11 +74,49 @@ const clampN=(v,a,b)=>Math.max(a,Math.min(b,v));
 
 /* ---------- карта проходимости ---------- */
 function setMask(m){mask=m;SEA=null}
+/* Географические морские проходы. Координаты заданы по центру судоходного фарватера;
+   они исправляют потерю узких проливов при растрировании береговой линии на сетку 500x288. */
+const SEA_PASSAGES=[
+ {name:'Датские проливы',points:[[57.7,8.5],[57.4,9.8],[56.7,10.6],[56.0,11.1],[55.4,10.9],[54.9,11.8],[54.7,13.2]]},
+ {name:'Кильский канал',points:[[53.9,8.3],[54.0,9.0],[54.2,9.6],[54.4,10.1]]},
+ {name:'Суэцкий канал',points:[[31.35,32.30],[31.0,32.34],[30.5,32.35],[30.0,32.55],[29.6,32.58]]},
+ {name:'Босфор и Дарданеллы',points:[[41.35,29.0],[41.1,29.05],[40.85,28.95],[40.65,28.5],[40.45,27.8],[40.25,26.9],[40.05,26.45],[39.8,25.9]]},
+ {name:'Гибралтар',points:[[36.2,-6.2],[36.0,-5.7],[35.9,-5.3],[35.8,-4.8]]},
+ {name:'Ормуз',points:[[26.9,55.5],[26.6,56.1],[26.4,56.7],[26.2,57.3]]},
+ {name:'Баб-эль-Мандеб',points:[[12.9,43.0],[12.6,43.3],[12.3,43.5],[12.0,43.4]]},
+ {name:'Малаккский пролив',points:[[3.7,100.6],[3.0,101.3],[2.1,102.0],[1.3,102.8],[1.0,103.7]]},
+ {name:'Панамский канал',points:[[9.7,-79.95],[9.3,-79.75],[9.0,-79.6],[8.7,-79.5]]},
+ {name:'Керченский пролив',points:[[45.45,36.35],[45.3,36.55],[45.15,36.65]]},
+ {name:'Коринфский канал',points:[[38.0,22.8],[37.95,22.95],[37.9,23.0]]}
+];
+function geoToCell(lat,lon){
+ const merc=v=>Math.log(Math.tan(Math.PI/4+clampN(v,-58,80)*Math.PI/360));
+ const yWorld=(worldH-(merc(80)-merc(-58))/(2*Math.PI)*worldW)/2+(merc(80)-merc(lat))/(2*Math.PI)*worldW;
+ return cellOf(((lon+180)/360*worldW)/scaleX,yWorld/scaleY);
+}
+function seaPassageCellPaths(){
+ syncWorldScale();
+ return SEA_PASSAGES.map(p=>({name:p.name,cells:p.points.map(([lat,lon])=>geoToCell(lat,lon))}));
+}
+function carveSeaPassages(m){
+ if(!m||m.length!==CW*CH)return m;
+ seaPassageCellPaths().forEach(({cells})=>{
+  for(let n=1;n<cells.length;n++){
+   const a=cells[n-1],b=cells[n],ax=a%CW,ay=(a/CW)|0,bx=b%CW,by=(b/CW)|0,steps=Math.max(1,Math.max(Math.abs(bx-ax),Math.abs(by-ay))*3);
+   for(let k=0;k<=steps;k++){
+    const t=k/steps,cx=Math.round(ax+(bx-ax)*t),cy=Math.round(ay+(by-ay)*t);
+    [[0,0],[1,0],[-1,0],[0,1],[0,-1]].forEach(([dx,dy])=>{const x=cx+dx,y=cy+dy;if(x>=0&&y>=0&&x<CW&&y<CH)m[y*CW+x]=0});
+   }
+  }
+ });
+ return m;
+}
 /* Морская связность. На грубой карте проливы (Датские, Босфор, Ла-Манш и т.п.) часто закрыты сушей, и порт оказывается
    в «кармане» воды, откуда не выплыть. Здесь вода делится на связные области; малые озёра становятся сушей,
    а карманы и внутренние моря прорываются каналом до другой воды, если суши между ними мало (как реальные проливы и каналы). */
 let SEA=null;
 function fixSea(m){
+ carveSeaPassages(m);
  const N=CW*CH,lab=new Int32Array(N),sizes=[],MINK=40,REACH=16;
  const label=()=>{lab.fill(-1);sizes.length=0;const st=[];let c=0;
   for(let i=0;i<N;i++){if(m[i]!==0||lab[i]>=0)continue;let n=0;st.length=0;st.push(i);lab[i]=c;
@@ -1039,7 +1077,7 @@ const API={
  speed(s){MM.speed=s;MM.dirty=true;paintHud(true)},
  deploy(sub){if(sub==='aabat'){MM.mode='placeAA';say('🛡️ Выберите точку на суше для размещения батареи ПВО · 500 млн',true);paintHud(true);return}deploy(sub)},deployProd:deployProduced
 };
-const core={MM,SPEC,DM,ECOST,ePay,buyOrder,landInfChance,countryLandSpot,autoCommand,paint,fixSea,setMask,findPath,step,combat,mk,orderMove,orderStop,orderRtb,aiThink,activateWar:activateWarForces,aiPathAllowed,canAdvance:e=>!(e&&typeof e.isRunning==='function')||!!e.isRunning(),setEnv:e=>{env=e},cellOf,snap,addBase,nearestBase,capture,setNetworkState(player,units,country){if(!player)return;const owner='mp:'+String(player);const keep=(MM.remoteUnits||[]).filter(u=>u.own!==owner);(Array.isArray(units)?units:[]).forEach((u,i)=>{if(!SPEC[u.sub]||!Number.isFinite(+u.x)||!Number.isFinite(+u.y))return;keep.push({id:owner+':'+String(u.id||i),own:owner,sub:u.sub,x:clampN(+u.x,0,GW),y:clampN(+u.y,0,GH),ang:Number(u.ang)||0,hp:clampN(Number(u.hp)||0,0,100),path:[],mission:String(u.mission||'idle'),fuel:Number(u.fuel)||0,name:String(u.name||country||'Игрок').slice(0,32),remote:true})});MM.remoteUnits=keep;}};
+const core={MM,SPEC,DM,ECOST,ePay,buyOrder,landInfChance,countryLandSpot,seaPassages:SEA_PASSAGES,seaPassageCellPaths,carveSeaPassages,isWaterCell(i){buildMask();return Number.isInteger(i)&&i>=0&&i<CW*CH&&mask[i]===0},autoCommand,paint,fixSea,setMask,findPath,step,combat,mk,orderMove,orderStop,orderRtb,aiThink,activateWar:activateWarForces,aiPathAllowed,canAdvance:e=>!(e&&typeof e.isRunning==='function')||!!e.isRunning(),setEnv:e=>{env=e},cellOf,snap,addBase,nearestBase,capture,setNetworkState(player,units,country){if(!player)return;const owner='mp:'+String(player);const keep=(MM.remoteUnits||[]).filter(u=>u.own!==owner);(Array.isArray(units)?units:[]).forEach((u,i)=>{if(!SPEC[u.sub]||!Number.isFinite(+u.x)||!Number.isFinite(+u.y))return;keep.push({id:owner+':'+String(u.id||i),own:owner,sub:u.sub,x:clampN(+u.x,0,GW),y:clampN(+u.y,0,GH),ang:Number(u.ang)||0,hp:clampN(Number(u.hp)||0,0,100),path:[],mission:String(u.mission||'idle'),fuel:Number(u.fuel)||0,name:String(u.name||country||'Игрок').slice(0,32),remote:true})});MM.remoteUnits=keep;}};
 if(typeof module!=='undefined'&&module.exports){module.exports=core}
 if(typeof window!=='undefined'&&root===window){
  window.MilMap={depToggle(o){MM.depOpen=!!o},handleTap,attach,core,setNetworkState:core.setNetworkState};

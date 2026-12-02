@@ -213,3 +213,19 @@ input[type=range]{min-height:34px;accent-color:var(--gold)}
  .wm-tip.wm-tip.wm-province-card{left:7px;bottom:58px;width:min(330px,calc(100% - 66px));max-width:calc(100% - 66px);max-height:46vh;padding:10px 32px 10px 10px}
  .wm-tip.wm-tip.wm-province-card .wm-province-grid{gap:5px}.wm-tip.wm-tip.wm-province-card .wm-province-grid>div{padding:6px}
 }
+
+/* Province construction and foreign investment controls */
+.wm-tip.wm-tip.wm-province-card .wm-province-build{margin-top:10px;padding:9px;border:1px solid #425c70;border-radius:10px;background:linear-gradient(145deg,#102337,#0a1927)}
+.wm-tip.wm-tip.wm-province-card .wm-build-title{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:7px}
+.wm-tip.wm-tip.wm-province-card .wm-build-title>b{color:#f2d28c;font-size:12px}
+.wm-tip.wm-tip.wm-province-card .wm-build-title>small{color:#9fb4c9;font-size:9px;text-align:right}
+.wm-tip.wm-tip.wm-province-card .wm-build-existing-list{display:grid;gap:4px;margin-bottom:8px}
+.wm-tip.wm-tip.wm-province-card .wm-build-existing{display:flex;justify-content:space-between;gap:6px;padding:4px 6px;border-radius:6px;background:#192c3d;font-size:10px}
+.wm-tip.wm-tip.wm-province-card .wm-build-existing b{font-size:9px;color:#a9c9d6;text-align:right}
+.wm-tip.wm-tip.wm-province-card .wm-finance-label{display:grid;gap:4px;margin:7px 0;color:#bdcddd;font-size:10px}
+.wm-tip.wm-tip.wm-province-card .wm-finance-label select{width:100%;min-height:34px;border:1px solid #526b80;border-radius:7px;background:#0a1927;color:#f2f6fa;padding:5px}
+.wm-tip.wm-tip.wm-province-card .wm-build-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.wm-tip.wm-tip.wm-province-card .wm-build-btn{display:flex;justify-content:space-between;align-items:center;gap:4px;min-width:0;min-height:34px;padding:5px 6px;border:1px solid #435e73;border-radius:7px;background:#1b3447;color:#edf4fb;font-size:10px}
+.wm-tip.wm-tip.wm-province-card .wm-build-btn small{flex:0 0 auto;color:#f2d28c;font-size:9px}
+.wm-tip.wm-tip.wm-province-card .wm-build-btn:disabled{opacity:.38;filter:grayscale(.6)}
+.wm-tip.wm-tip.wm-province-card .wm-build-btn:not(:disabled):active{transform:scale(.98);background:#2a5068}

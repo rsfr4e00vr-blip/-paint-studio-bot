@@ -258,7 +258,7 @@ function regionOwner(C,r){const mp=mpRegionOwner(C,r);if(mp)return mp;const nm=C
 function ownerColor(owner,C,i){if(owner==='Вассал: '+C.name)return VAS;if(isMe(owner))return MYC;const w=WORLD.map[owner];return baseCol(w?(w.iso||w.name):owner,i)}
 function regFill(C,r,i){const owner=regionOwner(C,r);if(isMe(owner))return MYC;return owner===C.name?baseCol(C.iso,i):ownerColor(owner,C,i)}
 const ownSig=()=>JSON.stringify(S.captured||[])+'|'+Object.keys(taken()).join(',')+'|'+S.relations.filter(r=>r.annexed).map(r=>r.name).join(',')+'|'+myName()+'|'+(S.puppets||[]).join(',')+'|'+JSON.stringify(S.aiWorld&&S.aiWorld.owners||{})+'|'+JSON.stringify(S.aiWorld&&S.aiWorld.regionOwners||{})+'|'+JSON.stringify(S.lostTo||{})+'|'+JSON.stringify(S.mpTerritories||{});
-function cityDamageSignature(){return (S.regions||[]).map(r=>(r.name||'')+':'+(r.assets||[]).map(a=>Math.round(Number(a.condition)||0)).join(',')+JSON.stringify(Object.fromEntries(Object.entries(r.townHit||{}).map(([k,v])=>[k,Math.round(v)])))).join('|')+'|'+(S.wars||[]).map(w=>Math.round(Object.values(w.regEco||{}).reduce((a,b)=>a+b,0))+':'+Math.round(Object.values(w.dmg||{}).reduce((a,d)=>a+d.infra+d.civ+d.mil,0))).join(',')+'|rd:'+JSON.stringify(S.aiWorld&&S.aiWorld.regionDamage||{})}
+function cityDamageSignature(){return (S.regions||[]).map(r=>(r.name||'')+':'+(r.assets||[]).map(a=>Math.round(Number(a.condition)||0)).join(',')+JSON.stringify(Object.fromEntries(Object.entries(r.townHit||{}).map(([k,v])=>[k,Math.round(v)])))).join('|')+'|'+(S.wars||[]).map(w=>Math.round(Object.values(w.regEco||{}).reduce((a,b)=>a+b,0))+':'+Math.round(Object.values(w.dmg||{}).reduce((a,d)=>a+d.infra+d.civ+d.mil,0))).join(',')+'|rd:'+JSON.stringify(S.aiWorld&&S.aiWorld.regionDamage||{})+'|fp:'+JSON.stringify((S.foreignInvestments||[]).map(p=>[p.id,p.status,Math.round(Number(p.constructionProgress)||0),Math.round(Number(p.balance)||0)]))}
 /* ---------- города в областях: у каждой области несколько городов (число зависит от населения) ---------- */
 const TWC={},TWPOS={},TWRAD={};
 const hstr=s=>{let h=0;s=String(s);for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return h};
@@ -299,7 +299,7 @@ function drawCityStructures(svg){
  layer.innerHTML='';
  const zoom=GEO.W/Math.max(1,WZ.w);if(zoom<3.5)return;
  if(window.NovaSystems)try{NovaSystems.ensure(S)}catch(e){}
- const icons={port:'⚓',industry:'🏭',power:'⚡',airport:'✈',warehouse:'📦',hospital:'🏥',bridge:'🌉',transport:'🛣'};
+ const icons={port:'⚓',industry:'🏭',power:'⚡',airport:'✈',warehouse:'📦',hospital:'🏥',bridge:'🌉',transport:'🛣',housing:'🏘',water:'💧',communications:'📡',education:'🎓'};
  const offsets=[[-5,-4],[5,-4],[0,5]];
  (S.regions||[]).forEach(r=>{
   /* Resolve the province before reading its metadata. The old order referenced C/gr
@@ -323,6 +323,21 @@ function drawCityStructures(svg){
    const title=document.createElementNS(NS,'title');title.textContent=String(asset.name||asset.type)+' · сохранность '+Math.round(Number(asset.condition)||0)+'%';group.appendChild(title);
    layer.appendChild(group);
   });
+ });
+ /* Зарубежные проекты игрока показываются теми же маркерами, но с отдельным статусом. */
+ (S.foreignInvestments||[]).forEach(project=>{
+  if(!project||!icons[project.type])return;
+  const id=String(project.geo||''),k=id.lastIndexOf(':'),C=k>0?GEO.c[id.slice(0,k)]:null,gr=C&&(C.regs||[]).find(x=>String(x.id)===id);
+  if(!gr||!Number.isFinite(gr.cx)||!Number.isFinite(gr.cy))return;
+  const bounds=gr.cell&&gr.cell.length>2?rbox(gr.cell):[gr.cx-8,gr.cy-8,gr.cx+8,gr.cy+8];
+  if(bounds[2]<WZ.x-4||bounds[0]>WZ.x+WZ.w+4||bounds[3]<WZ.y-4||bounds[1]>WZ.y+WZ.h+4)return;
+  const progress=Math.max(0,Math.min(100,Number(project.constructionProgress)||0)),group=document.createElementNS(NS,'g');
+  group.setAttribute('class','city-structure-marker foreign-project-marker');group.setAttribute('data-structure',project.type);
+  group.setAttribute('transform','translate('+gr.cx+' '+gr.cy+')');group.setAttribute('opacity',String(Math.max(.35,progress/100)));
+  const bg=document.createElementNS(NS,'circle');bg.setAttribute('r','2.8');bg.setAttribute('fill','#102c40');bg.setAttribute('stroke','#6bd5c5');bg.setAttribute('stroke-width','.8');bg.setAttribute('stroke-dasharray','1.2 .7');bg.setAttribute('vector-effect','non-scaling-stroke');group.appendChild(bg);
+  const label=document.createElementNS(NS,'text');label.setAttribute('x','0');label.setAttribute('y','1.15');label.setAttribute('text-anchor','middle');label.setAttribute('font-size','3.1');label.textContent=icons[project.type];group.appendChild(label);
+  const title=document.createElementNS(NS,'title');title.textContent='Ваш проект: '+String(project.region||C.name)+' · '+String(project.status||'Строительство')+' · '+progress+'% · '+(project.financing==='credit'?'кредит':'инвестиция');group.appendChild(title);
+  layer.appendChild(group);
  });
 }
 function drawCityMarkers(svg){
@@ -422,6 +437,23 @@ function drawOcc(svg){
  g.replaceChildren();
  ids.forEach(id=>{const e=WMAP.el&&WMAP.el.r[id];if(!e)return;const p=document.createElementNS(NS,'path');const gg=geoOf(e);p.setAttribute('d',gg?gg.d:(e.getAttribute('d')||''));p.setAttribute('fill-rule','evenodd');p.setAttribute('fill','url(#occhatch)');p.setAttribute('stroke',MYC);p.setAttribute('stroke-width','.5');g.appendChild(p)})}
 const TERRAIN_META={mountain:{name:'Горы',icon:'🏔',speed:.58,def:1.42,desc:'скорость 0,58× · оборона +42%'},forest:{name:'Лес',icon:'🌲',speed:.78,def:1.24,desc:'скорость 0,78× · оборона +24%'},hill:{name:'Холмы',icon:'⛰',speed:.86,def:1.13,desc:'скорость 0,86× · оборона +13%'},winter:{name:'Снег / зима',icon:'❄️',speed:.76,def:1.18,desc:'скорость 0,76× · оборона +18%'},plantation:{name:'Равнина / посадки',icon:'🌾',speed:.94,def:1.05,desc:'скорость 0,94× · оборона +5%'}};
+function provinceIsCoastal(C,r){
+ if(!C||!r)return false;if(typeof r._coastal==='boolean')return r._coastal;
+ const name=String(r.n||'').toLowerCase(),meta=r.meta&&typeof r.meta==='object'?r.meta:{},resources=Array.isArray(meta.resources)?meta.resources:[];
+ if(/одесс|николаев|херсон|севастопол|крым|бердян|мариуп|владивосток|калининград|танжер|касабланк|лиссабон|порту|роттердам|антверпен|марсель|генуя|венеци|барселон|валенси|майами|бостон|сиэтл|ванкувер|шанхай|шантоу|гуандун|мумбаи|чennai|коломбо|сингапур|осло|берген|сконе|кальмар/.test(name)||resources.some(v=>['shipping','port','trade','морской порт','судоходство'].includes(String(v).toLowerCase()))){r._coastal=true;return true}
+ const landElsewhere=(x,y)=>Object.values(GEO.c).some(K=>K!==C&&K.rings&&inside(x,y,K.rings));
+ const clipped=regClip(C,r),rings=clipped&&Array.isArray(clipped.polys)?clipped.polys:[];
+ for(const ring of rings){
+  for(let i=0;i<ring.length;i++){
+   const a=ring[i],b=ring[(i+1)%ring.length],dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy)||1,mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,nx=-dy/len,ny=dx/len;
+   for(const d of [1.5,3,5,8])for(const sign of [-1,1]){
+    const px=mx+nx*d*sign,py=my+ny*d*sign;
+    if(!inside(px,py,C.rings)&&!landElsewhere(px,py)){r._coastal=true;return true}
+   }
+  }
+ }
+ r._coastal=false;return false
+}
 function terrainTypeFor(C,r){
  const x=Number(r&&r.cx),y=Number(r&&r.cy),lat=Number.isFinite(y)?90-y/Math.max(1,GEO.H)*180:0,lon=Number.isFinite(x)?x/Math.max(1,GEO.W)*360-180:0,iso=String(C&&C.iso||''),name=String(r&&r.n||'').toLowerCase();
  if(/карпат|закарпат|ивано-фран|черновиц|альп|анд|гимала|кавказ|памир|тянь-шан/.test(name))return'mountain';
@@ -471,6 +503,21 @@ function buildWorldNode(){try{ensureEthnic()}catch(e){}const liteMap=!!(window.m
  svg.addEventListener('pointerup',up);svg.addEventListener('pointercancel',up);
  svg.addEventListener('wheel',e=>{e.preventDefault();H.wz(e.deltaY<0?'in':'out')},{passive:false});return n}
 
+/* Строительство прямо из карточки выбранной провинции. */
+H.wmBuild=(iso,rid,type,financing)=>{
+ const C=GEO.c[iso],x=C&&(C.regs||[]).find(q=>q.id===rid);if(!C||!x||!window.NovaSystems)return;
+ const owner=regionOwner(C,x),domestic=isMe(owner),coastal=provinceIsCoastal(C,x),nm=String(x.n||C.name||'Территория').replace(/ \(.*\)$/,''),groupName=String(x.parentName||x.baseName||x.n||'').replace(/ \(.*\)$/,''),player=String(S.me||S.name||'');
+ const host=String(owner||C.name||'').replace(/^Вассал: /,'');
+ const ri=domestic?S.regions.findIndex(r=>String(r.geo||'')===String(rid)||(C.name===player&&String(r.name||'')===nm)||String(r.name||'')===groupName&&(!r.from||String(r.from)===player)):-1;
+ const nation=C.name&&S.aiWorld&&Array.isArray(S.aiWorld.nations)?S.aiWorld.nations.find(n=>n.name===C.name):null;
+ const worldRecord=C.name?wi(C.name):null;
+ const countryPop=C.name===player?Math.max(0,Number(S.pop)||0)/1e6:Math.max(0,Number(nation&&nation.pop)||Number(worldRecord&&worldRecord.pop)||0);
+ const pop=Math.max(25000,countryPop*1e6*(Number(x.s)||5)/100);
+ if(domestic&&ri>=0&&coastal)S.regions[ri].coastal=true;
+ const result=domestic?(ri>=0?NovaSystems.buildAsset(S,ri,type,coastal):NovaSystems.buildNewRegionAsset(S,{geo:rid,from:player,name:nm,pop,city:nm,coastal},type)):NovaSystems.buildForeignAsset(S,host,nm,rid,type,financing,Number(x.s)||5,coastal);
+ toast(result&&result.msg||'Не удалось начать строительство');
+ if(result&&result.ok){save();WMAP.usig='';try{updateWorld()}catch(e){}H.wmTap(iso,rid)}
+};
 /* Тап по области мира: подсветка + кто сейчас владелец */
 H.wmTipClose=()=>{const tp=document.getElementById('wm-tip');if(tp)tp.remove();const g=WMAP.node&&WMAP.node.querySelector('#wm-hl');if(g)g.replaceChildren()};
 H.wmTap=(iso,rid)=>{
@@ -494,13 +541,26 @@ H.wmTap=(iso,rid)=>{
  const share=Math.max(0,Math.min(100,Number(x.s)||0));
  const meta=x.meta&&typeof x.meta==='object'?x.meta:{};
  const aiNation=C.name&&S.aiWorld&&Array.isArray(S.aiWorld.nations)?S.aiWorld.nations.find(n=>n.name===C.name):null;
- const countryPop=C.name===myName()?Math.max(0,Number(S.pop)||0)/1e6:Math.max(0,Number(aiNation&&aiNation.pop)||Number(wi(C.name).pop)||0);
+ const countryPop=C.name===myName()?Math.max(0,Number(S.pop)||0)/1e6:Math.max(0,Number(aiNation&&aiNation.pop)||Number((wi(C.name)||{}).pop)||0);
  const provincePop=countryPop>0&&share>0?countryPop*share/100:0;
  const popText=provincePop>0?provincePop.toLocaleString('ru-RU',{maximumFractionDigits:2})+' млн':'нет данных';
  const resourceText=Array.isArray(meta.resources)&&meta.resources.length?meta.resources.join(', '):String(x.res||'').split('').map(k=>RLAB[k]||k).filter(Boolean).join(', ')||'не определены';
  const urbanText=Number.isFinite(Number(meta.urban_dev))?Math.round(Number(meta.urban_dev)*100)+'%':'нет данных';
  const industryText=Number.isFinite(Number(meta.industry_index))?Math.round(Number(meta.industry_index)*100)+'%':'нет данных';
  const warActive=!!(C.name&&(S.wars||[]).some(w=>w.n===C.name&&!w.won));
+ const provinceOwner=C.name?regionOwner(C,x):'';
+ const domestic=isMe(provinceOwner),coastal=provinceIsCoastal(C,x),hostName=String(provinceOwner||C.name||'').replace(/^Вассал: /,'');
+ const playerName=String(S.me||S.name||'');
+ const groupName=String(x.parentName||x.baseName||x.n||'').replace(/ \(.*\)$/,'');
+ const localIndex=domestic?S.regions.findIndex(r=>String(r.geo||'')===String(rid)||(C.name===playerName&&String(r.name||'')===nm)||String(r.name||'')===groupName&&(!r.from||String(r.from)===playerName)):-1;
+ const localRegion=localIndex>=0?S.regions[localIndex]:null;
+ const estimatedProvincePop=Math.max(25000,provincePop*1e6);
+ if(localRegion&&coastal)localRegion.coastal=true;
+ const foreignProjects=window.NovaSystems&&NovaSystems.foreignProjects?NovaSystems.foreignProjects(S,rid):[];
+ const buildingTypes=[['housing','🏘','Жильё'],['power','⚡','Энергетика'],['water','💧','Водоснабжение'],['industry','🏭','Заводы'],['hospital','🏥','Больницы'],['transport','🛣','Дороги'],['bridge','🌉','Мосты'],['communications','📡','Связь'],['education','🎓','Образование'],['port','⚓','Порт'],['airport','✈️','Аэропорт'],['warehouse','📦','Склад']];
+ const existingAssets=[...(localRegion?(localRegion.assets||[]):[]),...foreignProjects];
+ const assetRows=existingAssets.length?existingAssets.map(a=>{const label=(buildingTypes.find(t=>t[0]===a.type)||[])[2]||a.type||'Объект',progress=Math.round(Number(a.constructionProgress??a.condition)||0),state=a.status|| (progress<100?'Строительство':'Работает'),extra=a.financing==='credit'?' · остаток кредита '+Math.round(Number(a.balance)||0)+' млн':'';return '<div class="wm-build-existing"><span>'+(buildingTypes.find(t=>t[0]===a.type)||[])[1]+' '+esc2(label)+'</span><b>'+esc2(state)+' · '+progress+'%'+extra+'</b></div>'}).join(''):'<small class="wm-sub">Построек, созданных игроком, пока нет. Существующие объекты региона появятся здесь после выбора провинции.</small>';
+ const buildButtons=buildingTypes.map(([type,icon,label])=>{const q=localRegion?NovaSystems.quoteAsset(S,localIndex,type,coastal):(domestic?NovaSystems.quoteNewRegionAsset(S,estimatedProvincePop,type,coastal):NovaSystems.quoteForeignAsset(S,hostName,rid,type,share,coastal));const disabled=!q||!q.ok;return '<button class="wm-build-btn" '+(disabled?'disabled':'')+' onclick="H.wmBuild(\''+iso+'\',\''+rid+'\',\''+type+'\',document.getElementById(\'wm-build-finance\')?.value||\'equity\')"><span>'+icon+' '+label+'</span><small>'+(q?Math.round(q.cost):0)+' млн</small></button>'}).join('');
  let tp=document.getElementById('wm-tip');if(tp)tp.remove();
  tp=document.createElement('div');tp.id='wm-tip';tp.className='wm-tip wm-province-card';
  tp.innerHTML=`<button class="wm-tipx" onclick="H.wmTipClose()" aria-label="Закрыть">✕</button>
@@ -518,7 +578,14 @@ H.wmTap=(iso,rid)=>{
   <small class="wm-sub">Население рассчитано по доле провинции в стране и является оценкой, а не отдельной переписью.</small>
   <small class="wm-sub">${tm.desc}</small>${orig}${st}
   <div class="wm-province-actions">${C.name?`<button class="primary wm-open" onclick="H.ccr('${iso}','${rid}')">Подробности страны</button>`:''}
-  ${warActive?`<button class="wm-open" onclick="H.planMap(decodeURIComponent('${encodeURIComponent(C.name)}'))">🎯 Выбрать цели войны</button>`:''}</div>`;
+  ${warActive?`<button class="wm-open" onclick="H.planMap(decodeURIComponent('${encodeURIComponent(C.name)}'))">🎯 Выбрать цели войны</button>`:''}</div>
+  <section class="wm-province-build">
+   <div class="wm-build-title"><b>🏗 Постройки в этой области</b><small>${domestic?'Строительство за счёт казны':'Инвестиции в '+esc2(hostName)}</small></div>
+   <div class="wm-build-existing-list">${assetRows}</div>
+   ${!domestic?'<label class="wm-finance-label">Финансирование <select id="wm-build-finance"><option value="equity">Инвестиция · собственные средства</option><option value="credit">Кредит стране · возврат с процентами</option></select></label>':''}
+   <div class="wm-build-grid">${buildButtons}</div>
+   <small class="wm-sub">${domestic?'Объект появится на карте после завершения строительства за 5 игровых месяцев.':'Кредит возвращается из казны страны с процентами; долевое вложение приносит выплаты.'}</small>
+  </section>`;
  WMAP.box.appendChild(tp);
 };
 let WZ={x:0,y:0,w:MAP_WIDTH,h:MAP_HEIGHT};
