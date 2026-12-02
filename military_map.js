@@ -678,7 +678,8 @@ function countryLandSpot(name,preferred,radius){
   return (b.s||0)-(a.s||0);
  });
  const candidates=[];
- if(p)candidates.push(p);
+ const preferredMatchesCountry=p&&ranked.some(r=>Math.hypot(r.cx/scaleX-p.x,r.cy/scaleY-p.y)<=Math.max(90,(Number(radius)||30)*3));
+ if(preferredMatchesCountry)candidates.push(p);
  ranked.slice(0,Math.min(48,ranked.length)).forEach(r=>candidates.push(toSim({x:r.cx,y:r.cy})));
  const rad=Math.max(18,Number(radius)||30);
  for(const c of candidates){
