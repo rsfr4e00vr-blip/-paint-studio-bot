@@ -5,5 +5,7 @@ const systems=fs.readFileSync('novaria_worldsystems.js','utf8');
 assert.match(game,/function drawCityStructures\(svg\)/);
 assert.match(game,/drawCityStructures\(svg\)/,'map refresh must render infrastructure markers');
 assert.match(game,/data-structure/);
+assert.match(game,/coastal=!!r\.coastal/,'ports must be restricted to coastal or port regions');
+assert.match(game,/priority=\{port:0,industry:1/,'factories and ports must be visible before generic city assets');
 for(const type of ['port','industry','power','airport','warehouse','hospital'])assert.ok(systems.includes("'"+type+"'"),'missing city asset type '+type);
 console.log('OK: ports, factories, power, airports, warehouses and hospitals are represented on the zoomed city map');
