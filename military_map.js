@@ -464,7 +464,7 @@ const VAL={inf:1,tank:1.6,destroyer:1.8,frigate:1.3,carrier:3,submarine:1.9,figh
 const pwr=u=>(VAL[u.sub]||1)*Math.max(0,u.hp)/100;
 const sumP=a=>a.reduce((s,u)=>s+pwr(u),0);
 function tBrain(){const st=env.S();if(!st.mmBrain||typeof st.mmBrain!=='object')st.mmBrain={q:{},n:{},steps:0};return st.mmBrain}
-function tPrior(c,a){const P=c.split('|'),r=P[0],th=P[1],air=P[2];let v={defend:.4,attack:.35,raid:.3,turtle:.2}[a];
+function tPrior(c,a){const P=c.split('|'),r=P[0],th=P[1],air=P[2];let v={defend:.32,attack:.45,raid:.28,turtle:.15}[a];
  if(th==='near'){if(a==='defend')v+=.3;if(a==='attack')v-=.15}
  if(r==='strong'){if(a==='attack')v+=.3;if(a==='turtle')v-=.15}
  if(r==='weak'){if(a==='turtle')v+=.25;if(a==='defend')v+=.1;if(a==='attack')v-=.2}
@@ -680,6 +680,15 @@ function countryLandSpot(name,preferred,radius){
   if(q<0)continue;
   const pt=cellPt(q),ra=regionAtSim(pt[0],pt[1]);
   if(ra&&ra.country===name)return[pt[0],pt[1]];
+ }
+ /* GEO.c.regs is already grouped by country. On older/coarse map layers regionAt()
+    can disagree with the province-centre metadata; use the country's own province
+    centres as a last-resort spawn anchor instead of silently cancelling reinforcements. */
+ for(const r of ranked){
+  const c=toSim({x:r.cx,y:r.cy});
+  if(okCell('land',cellOf(c.x,c.y)))return[c.x,c.y];
+  const q=snap('land',c.x,c.y,rad);
+  if(q>=0)return cellPt(q);
  }
  return null;
 }
@@ -1030,7 +1039,7 @@ const API={
  speed(s){MM.speed=s;MM.dirty=true;paintHud(true)},
  deploy(sub){if(sub==='aabat'){MM.mode='placeAA';say('🛡️ Выберите точку на суше для размещения батареи ПВО · 500 млн',true);paintHud(true);return}deploy(sub)},deployProd:deployProduced
 };
-const core={MM,SPEC,DM,ECOST,ePay,buyOrder,landInfChance,countryLandSpot,autoCommand,paint,fixSea,setMask,findPath,step,combat,mk,orderMove,orderStop,orderRtb,aiThink,activateWar:activateWarForces,canAdvance:e=>!(e&&typeof e.isRunning==='function')||!!e.isRunning(),setEnv:e=>{env=e},cellOf,snap,addBase,nearestBase,capture,setNetworkState(player,units,country){if(!player)return;const owner='mp:'+String(player);const keep=(MM.remoteUnits||[]).filter(u=>u.own!==owner);(Array.isArray(units)?units:[]).forEach((u,i)=>{if(!SPEC[u.sub]||!Number.isFinite(+u.x)||!Number.isFinite(+u.y))return;keep.push({id:owner+':'+String(u.id||i),own:owner,sub:u.sub,x:clampN(+u.x,0,GW),y:clampN(+u.y,0,GH),ang:Number(u.ang)||0,hp:clampN(Number(u.hp)||0,0,100),path:[],mission:String(u.mission||'idle'),fuel:Number(u.fuel)||0,name:String(u.name||country||'Игрок').slice(0,32),remote:true})});MM.remoteUnits=keep;}};
+const core={MM,SPEC,DM,ECOST,ePay,buyOrder,landInfChance,tPrior,countryLandSpot,autoCommand,paint,fixSea,setMask,findPath,step,combat,mk,orderMove,orderStop,orderRtb,aiThink,activateWar:activateWarForces,canAdvance:e=>!(e&&typeof e.isRunning==='function')||!!e.isRunning(),setEnv:e=>{env=e},cellOf,snap,addBase,nearestBase,capture,setNetworkState(player,units,country){if(!player)return;const owner='mp:'+String(player);const keep=(MM.remoteUnits||[]).filter(u=>u.own!==owner);(Array.isArray(units)?units:[]).forEach((u,i)=>{if(!SPEC[u.sub]||!Number.isFinite(+u.x)||!Number.isFinite(+u.y))return;keep.push({id:owner+':'+String(u.id||i),own:owner,sub:u.sub,x:clampN(+u.x,0,GW),y:clampN(+u.y,0,GH),ang:Number(u.ang)||0,hp:clampN(Number(u.hp)||0,0,100),path:[],mission:String(u.mission||'idle'),fuel:Number(u.fuel)||0,name:String(u.name||country||'Игрок').slice(0,32),remote:true})});MM.remoteUnits=keep;}};
 if(typeof module!=='undefined'&&module.exports){module.exports=core}
 if(typeof window!=='undefined'&&root===window){
  window.MilMap={depToggle(o){MM.depOpen=!!o},handleTap,attach,core,setNetworkState:core.setNetworkState};
