@@ -400,7 +400,7 @@ function think(W,n,A,m,wv){
   case'mobilize':{const r=Math.min(n.manpower*.05,2);n.power=C(n.power+r,2,150);n.manpower=Math.max(0,n.manpower-r*.5);n.morale=C(n.morale-1.5,15,100);n.exhaustion=C(n.exhaustion+1,0,100);break}
   case'borrow':{const amt=Math.min(warDebtCeiling(n)-n.debt,n.gdp*(n.war?.05:.02),n.gdp*.2-n.treasury);
    if(amt>n.gdp*.002){n.debt+=amt;n.treasury+=amt;
-    if(n.war){n.power=C(n.power+amt*.15,2,150);n.morale=C(n.morale+1,15,100);if(Math.random()<.2)ev(W,`💳 ${n.name} берёт заём ${Math.round(amt)} на войну (долг ${Math.round(100*n.debt/n.gdp)}% ВВП)`)}
+    if(n.war){n.power=C(n.power+amt*.15,2,150);n.morale=C(n.morale+1,15,100);if(surv0){if((n.lastEmergencyLoanEvent||-99)<W.month-1){ev(W,`🆘 ${n.name} берёт экстренный заём ${Math.round(amt)} для спасения фронта (долг ${Math.round(100*n.debt/n.gdp)}% ВВП)`);n.lastEmergencyLoanEvent=W.month}}else if(Math.random()<.2)ev(W,`💳 ${n.name} берёт заём ${Math.round(amt)} на войну (долг ${Math.round(100*n.debt/n.gdp)}% ВВП)`)}
     else if(Math.random()<.05)ev(W,`💳 ${n.name} берёт заём ${Math.round(amt)} на развитие`)}
    break}
   case'repay':{const p=Math.min(n.debt,n.treasury*.5);n.debt-=p;n.treasury-=p;break}
