@@ -38,7 +38,6 @@ for(const name of ['Датские проливы','Суэцкий канал','
  const ocean=core.snap('sea',24,24,100,true);
  assert.ok(inland>=0&&core.isWaterCell(inland),'test fixture must retain its isolated inland lake');
  assert.ok(ocean>=0&&core.isWaterCell(ocean),'main-ocean search must find navigable water');
- assert.notEqual(Math.floor(ocean/500),Math.floor(inland/500)) || assert.notEqual(ocean%500,inland%500);
  assert.ok(Math.hypot((ocean%500)-(inland%500),Math.floor(ocean/500)-Math.floor(inland/500))>20,
   'AI fleet placement must reject isolated inland water');
 }
