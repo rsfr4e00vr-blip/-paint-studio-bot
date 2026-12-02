@@ -8,7 +8,7 @@ function apply(state,regionId,damage){
  const previous=Math.max(0,Number(map[regionId])||0);
  const current=Math.min(85,previous+Math.min(.12,Math.max(.001,amount*.02)));
  map[regionId]=Number(current.toFixed(4));
- return{previous,current,delta:current-previous,changed:Math.floor(previous)!==Math.floor(current)};
+ return{previous,current,delta:current-previous,changed:Math.floor(previous/5)!==Math.floor(current/5)};
 }
 function decay(state,factor=.97){
  const map=state&&state.aiWorld&&state.aiWorld.regionDamage;if(!map||typeof map!=='object')return;
