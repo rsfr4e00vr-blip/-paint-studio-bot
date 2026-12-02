@@ -1,0 +1,12 @@
+const assert=require('node:assert/strict');
+const BattleDamage=require('./battle_damage.js');
+const state={};
+assert.equal(BattleDamage.apply(state,'',1),null);
+assert.equal(BattleDamage.apply(state,'UA-01',0),null);
+const first=BattleDamage.apply(state,'UA-01',1);
+assert.ok(first&&first.delta>0&&first.current<1,'a combat hit must add small gradual damage');
+for(let i=0;i<2000;i++)BattleDamage.apply(state,'UA-01',1);
+assert.ok(state.aiWorld.regionDamage['UA-01']<=85,'province damage must have a safe upper bound');
+const before=state.aiWorld.regionDamage['UA-01'];BattleDamage.decay(state);
+assert.ok(state.aiWorld.regionDamage['UA-01']<before,'damaged provinces must recover gradually');
+console.log('OK: gradual province damage, bounded accumulation and monthly recovery');
