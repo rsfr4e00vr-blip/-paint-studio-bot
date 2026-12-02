@@ -539,7 +539,7 @@ H.wmTap=(iso,rid)=>{
  const estimatedProvincePop=Math.max(25000,provincePop*1e6);
  const foreignProjects=window.NovaSystems&&NovaSystems.foreignProjects?NovaSystems.foreignProjects(S,rid):[];
  const buildingTypes=[['housing','🏘','Жильё'],['power','⚡','Энергетика'],['water','💧','Водоснабжение'],['industry','🏭','Заводы'],['hospital','🏥','Больницы'],['transport','🛣','Дороги'],['bridge','🌉','Мосты'],['communications','📡','Связь'],['education','🎓','Образование'],['port','⚓','Порт'],['airport','✈️','Аэропорт'],['warehouse','📦','Склад']];
- const existingAssets=localRegion?(localRegion.assets||[]):(domestic?[]:foreignProjects);
+ const existingAssets=[...(localRegion?(localRegion.assets||[]):[]),...foreignProjects];
  const assetRows=existingAssets.length?existingAssets.map(a=>{const label=(buildingTypes.find(t=>t[0]===a.type)||[])[2]||a.type||'Объект',progress=Math.round(Number(a.constructionProgress??a.condition)||0),state=a.status|| (progress<100?'Строительство':'Работает'),extra=a.financing==='credit'?' · остаток кредита '+Math.round(Number(a.balance)||0)+' млн':'';return '<div class="wm-build-existing"><span>'+(buildingTypes.find(t=>t[0]===a.type)||[])[1]+' '+esc2(label)+'</span><b>'+esc2(state)+' · '+progress+'%'+extra+'</b></div>'}).join(''):'<small class="wm-sub">Построек, созданных игроком, пока нет. Существующие объекты региона появятся здесь после выбора провинции.</small>';
  const buildButtons=buildingTypes.map(([type,icon,label])=>{const q=localRegion?NovaSystems.quoteAsset(S,localIndex,type):(domestic?NovaSystems.quoteNewRegionAsset(S,estimatedProvincePop,type):NovaSystems.quoteForeignAsset(S,hostName,rid,type,share));const disabled=!q||!q.ok;return '<button class="wm-build-btn" '+(disabled?'disabled':'')+' onclick="H.wmBuild(\''+iso+'\',\''+rid+'\',\''+type+'\',document.getElementById(\'wm-build-finance\')?.value||\'equity\')"><span>'+icon+' '+label+'</span><small>'+(q?Math.round(q.cost):0)+' млн</small></button>'}).join('');
  let tp=document.getElementById('wm-tip');if(tp)tp.remove();
@@ -563,7 +563,7 @@ H.wmTap=(iso,rid)=>{
   <section class="wm-province-build">
    <div class="wm-build-title"><b>🏗 Постройки в этой области</b><small>${domestic?'Строительство за счёт казны':'Инвестиции в '+esc2(hostName)}</small></div>
    <div class="wm-build-existing-list">${assetRows}</div>
-   ${!localRegion?'<label class="wm-finance-label">Финансирование <select id="wm-build-finance"><option value="equity">Инвестиция · собственные средства</option><option value="credit">Кредит стране · возврат с процентами</option></select></label>':''}
+   ${!domestic?'<label class="wm-finance-label">Финансирование <select id="wm-build-finance"><option value="equity">Инвестиция · собственные средства</option><option value="credit">Кредит стране · возврат с процентами</option></select></label>':''}
    <div class="wm-build-grid">${buildButtons}</div>
    <small class="wm-sub">${domestic?'Объект появится на карте после завершения строительства за 5 игровых месяцев.':'Кредит возвращается из казны страны с процентами; долевое вложение приносит выплаты.'}</small>
   </section>`;
