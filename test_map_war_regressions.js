@@ -35,6 +35,11 @@ check(game.includes('Текущая партия остаётся открыто
 const occStart=game.indexOf('function drawOcc(svg)');
 const occEnd=game.indexOf('const TERRAIN_META',occStart);
 const occupationOverlay=game.slice(occStart,occEnd);
-check(occupationOverlay.includes('enemyOccupied')&&occupationOverlay.includes('enemyocchatch')&&occupationOverlay.includes('r.geo'),'enemy-occupied home provinces receive a distinct red hatch overlay');
-check(game.includes("'|enemyOcc:'+JSON.stringify((S.regions||[]).filter(r=>r&&r.enemyOccupied)"),'world-map refresh signature changes when enemy occupation starts or ends');
+check(occupationOverlay.includes('enemyocchatch')&&occupationOverlay.includes('enemyOccupationGeoIds()'),'enemy-occupied home provinces receive a distinct red hatch overlay using resolved geo IDs');
+check(game.includes("'|enemyOcc:'+JSON.stringify((S.regions||[]).filter(r=>r&&(r.enemyOccupied||((S.enemyOccupied||{})[r.name])))"),'world-map refresh signature changes when enemy occupation starts or ends');
 check(map.includes(".concat((MM.garrisons||[]).filter(u=>u&&u.garrison&&SPEC[u.sub]))"),'visible 2D enemy garrisons are rendered outside active wars');
+
+check(game.includes('function enemyOccupationGeoIds()'),'enemy occupation resolves map province IDs through a dedicated helper');
+check(game.includes('if(r.geo!=null){out.add(String(r.geo));return}'),'enemy occupation prefers stable saved geographic IDs');
+check(game.includes('[q.n,q.parentName,q.baseName].some(v=>clean(v)===name)'),'legacy enemy occupation falls back to province and parent names when geo IDs are missing');
+check(game.includes("'|enemyGeo:'+enemyOccupationGeoIds().join(',')"),'map refresh signature includes resolved enemy occupation geo IDs');
