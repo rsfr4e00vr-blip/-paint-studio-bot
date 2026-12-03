@@ -59,6 +59,8 @@ jobs:
         run: node test_mobile_map_performance.js
       - name: Map and war regression
         run: node test_map_war_regressions.js
+      - name: Multiplayer map cleanup regression
+        run: node test_multiplayer_map_cleanup.js
       - name: Strategic maritime passages and ship routing
         run: node test_maritime_passages.js
       - name: Province construction and foreign investment
