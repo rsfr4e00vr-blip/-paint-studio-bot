@@ -418,7 +418,7 @@ function enemyOccupationGeoIds(){
  regions.forEach(r=>{
   if(r.geo!=null){out.add(String(r.geo));return}
   if(!home)return;
-  const clean=v=>String(v||'').replace(/ \\(.*\\)$/,'').trim().toLocaleLowerCase();
+  const clean=v=>String(v||'').replace(/ \(.*\)$/,'').trim().toLocaleLowerCase();
   const name=clean(r.name),match=(home.regs||[]).find(q=>[q.n,q.parentName,q.baseName].some(v=>clean(v)===name));
   if(match&&match.id!=null)out.add(String(match.id));
  });
