@@ -52,7 +52,7 @@ for (const s of scripts) {
 const stepBtn = handlers['#step'];
 assert.ok(stepBtn && stepBtn.onclick, 'кнопка шага не найдена');
 const S = () => win.__dbg.S;
-function run(label, { rails = false, months, seedInit = 12345 }) {
+function run(label, { rails = false, months, seedInit = 12345, endWarAt = 0 }) {
   let seed = seedInit; Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const rows = [];
   if (label !== 'peace') {
@@ -61,6 +61,8 @@ function run(label, { rails = false, months, seedInit = 12345 }) {
     if (rails) win.H.warEconOn(true);
   }
   for (let i = 1; i <= months; i++) {
+    // End the simulated conflict explicitly; the game correctly waits for a peace agreement.
+    if (endWarAt > 0 && i === endWarAt + 1) { S().wars = []; S().war = false; }
     const g0 = S().gdp, warBefore = S().wars.length > 0;
     stepBtn.onclick();
     rows.push({ i, g0, g1: S().gdp, war: warBefore, rails: !!(S().we && S().we.on) });
@@ -74,5 +76,5 @@ function run(label, { rails = false, months, seedInit = 12345 }) {
 // 1) Мир: ВВП растёт, а не тает
 { const r = run('peace', { months: 48 }); assert.ok(r[47].g1 > r[0].g0, 'в мире ВВП должен расти'); console.log('OK: мир, ВВП', Math.round(r[0].g0), '→', Math.round(r[47].g1)); }
 // 2) После войны без рельс ВВП восстанавливается (раньше падал бесконечно: стресс отраслей вычитался каждый месяц)
-{ const r = run('war', { months: 48 }); const low = Math.min(...r.map(x => x.g1)); assert.ok(r[47].g1 > low * 1.15, 'после войны ВВП должен восстанавливаться'); assert.ok(r[47].g1 > r[23].g1, 'рост продолжается после просадки'); console.log('OK: война без рельс, минимум', Math.round(low), 'итог', Math.round(r[47].g1)); }
+{ const r = run('war', { months: 48, endWarAt: 24 }); const low = Math.min(...r.map(x => x.g1)); assert.ok(r[47].g1 > low * 1.15, 'после войны ВВП должен восстанавливаться'); assert.ok(r[47].g1 > r[23].g1, 'рост продолжается после просадки'); console.log('OK: война без рельс, минимум', Math.round(low), 'итог', Math.round(r[47].g1)); }
 console.log('ALL OK');
