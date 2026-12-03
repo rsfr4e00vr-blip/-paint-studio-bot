@@ -65,6 +65,26 @@ jobs:
         run: node test_province_construction.js
       - name: Map province construction UI integration
         run: node test_map_province_economy.js
+      - name: Military map movement and combat
+        run: node test_military_map.js
+      - name: Long-run nation AI simulation
+        run: node test_ai_nations.js
+      - name: GDP and wartime economy simulation
+        run: node test_gdp_war_economy.js
+      - name: Save persistence integration
+        run: node test_save_persistence.js
+      - name: Novaria infrastructure integration
+        run: node test_novaria_integration.js
+      - name: Region catalogue integrity
+        run: node test_regions.js
+      - name: Province grid generation
+        run: node test_province_grid.js
+      - name: War goals and AI decisions
+        run: |
+          node test_war_goals.js
+          node test_war_goals_ai.js
+      - name: Historical user fixes regression
+        run: node test_user_fixes_2026_11_18.js
 
   server-regressions:
     runs-on: ubuntu-latest
