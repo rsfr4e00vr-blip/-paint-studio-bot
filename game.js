@@ -410,7 +410,21 @@ function updateEthnicOverlay(svg){
  });
  g.innerHTML=parts.join('');
 }
-function updateWorld(){const svg=WMAP.node;if(!svg)return;const sig=ownSig()+'|reb:'+((S.ethnicRebellions||[]).map(e=>[e.id,e.region,e.status,e.stripes,e.support].join(':')).join(','))+'|enemyOcc:'+JSON.stringify((S.regions||[]).filter(r=>r&&r.enemyOccupied).map(r=>[r.geo,r.name,r.enemyOccupiedBy]))+'|'+JSON.stringify(S.enemyOccupied||{})+'|'+S.wars.map(w=>w.n+':'+(w.won?'WON':'')+(w.occ||[]).join('+')).join(',')+'|'+cityDamageSignature();if(WMAP.usig===sig)return;WMAP.usig=sig;
+/* Возвращает geo-ID оккупированных областей. Основной путь использует сохранённый ID;
+   запасной поиск по названию нужен для старых/частично мигрированных сохранений. */
+function enemyOccupationGeoIds(){
+ const out=new Set(),regions=(S.regions||[]).filter(r=>r&&(r.enemyOccupied||((S.enemyOccupied||{})[r.name])));
+ const countries=Object.values(GEO&&GEO.c||{}),home=countries.find(C=>C&&C.name===myName())||null;
+ regions.forEach(r=>{
+  if(r.geo!=null){out.add(String(r.geo));return}
+  if(!home)return;
+  const clean=v=>String(v||'').replace(/ \\(.*\\)$/,'').trim().toLocaleLowerCase();
+  const name=clean(r.name),match=(home.regs||[]).find(q=>[q.n,q.parentName,q.baseName].some(v=>clean(v)===name));
+  if(match&&match.id!=null)out.add(String(match.id));
+ });
+ return [...out];
+}
+function updateWorld(){const svg=WMAP.node;if(!svg)return;const sig=ownSig()+'|reb:'+((S.ethnicRebellions||[]).map(e=>[e.id,e.region,e.status,e.stripes,e.support].join(':')).join(','))+'|enemyOcc:'+JSON.stringify((S.regions||[]).filter(r=>r&&(r.enemyOccupied||((S.enemyOccupied||{})[r.name]))).map(r=>[r.geo,r.name,r.enemyOccupiedBy]))+'|enemyGeo:'+enemyOccupationGeoIds().join(',')+'|'+JSON.stringify(S.enemyOccupied||{})+'|'+S.wars.map(w=>w.n+':'+(w.won?'WON':'')+(w.occ||[]).join('+')).join(',')+'|'+cityDamageSignature();if(WMAP.usig===sig)return;WMAP.usig=sig;
  if(!WMAP.el){WMAP.el={r:{},o:{}};svg.querySelectorAll('[data-r]').forEach(e=>WMAP.el.r[e.getAttribute('data-r')]=e);svg.querySelectorAll('[data-o]').forEach(e=>WMAP.el.o[e.getAttribute('data-o')]=e)}
  Object.values(GEO.c).forEach(C=>{C.regs.forEach((r,i)=>{const e=WMAP.el.r[r.id];if(e){e.setAttribute('fill',regFill(C,r,i));const ow=regionOwner(C,r),changed=ow!==C.name&&!isMe(ow);e.setAttribute('stroke',changed?'#f5d889':'rgba(0,0,0,.38)');e.setAttribute('stroke-width',changed?'1.15':'.35')}});const o=WMAP.el.o[C.iso];if(o){const w=C.name&&S.wars.some(x=>x.n===C.name);o.setAttribute('stroke',w?'#ff5c66':'#0b1218');o.setAttribute('stroke-width',w?'1.6':'.7');o.setAttribute('class',w?'warpulse':'')}});
  updateEthnicOverlay(svg);drawOcc(svg);drawTerritoryLabels(svg);drawCityMarkers(svg)}
@@ -434,7 +448,7 @@ function drawOcc(svg){
  const NS='http://www.w3.org/2000/svg';
  const ids=[...new Set([].concat(...S.wars.map(w=>w.won?[].concat(w.occ||[],(regsOf(w.n)||[]).filter(x=>!taken()[x.id]).map(x=>x.id)):(w.occ||[]))))];
  /* Вражеская оккупация собственных областей должна отличаться от территорий противника, занятых игроком. */
- const enemyIds=[...new Set((S.regions||[]).filter(r=>r&&r.geo!=null&&(r.enemyOccupied||((S.enemyOccupied||{})[r.name]))).map(r=>String(r.geo)))];
+ const enemyIds=enemyOccupationGeoIds();
  let defs=svg.querySelector('#occupation-patterns');
  if(!defs){defs=document.createElementNS(NS,'defs');defs.id='occupation-patterns';
   defs.innerHTML=`<pattern id="occhatch" width="2.4" height="2.4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="2.4" height="2.4" fill="${MYC}" opacity=".22"/><line x1="0" y1="0" x2="0" y2="2.4" stroke="${MYC}" stroke-width="1"/></pattern><pattern id="enemyocchatch" width="3.2" height="3.2" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="3.2" height="3.2" fill="#8e2638" opacity=".32"/><line x1="0" y1="0" x2="0" y2="3.2" stroke="#ff6475" stroke-width="1.35" opacity=".95"/></pattern>`;
