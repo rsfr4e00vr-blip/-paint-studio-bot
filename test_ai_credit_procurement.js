@@ -6,8 +6,8 @@ let n=make({treasury:500});assert.equal(ePay(n,'inf'),'');assert.equal(n.treasur
 // Only the shortfall is borrowed; ordinary wartime cap is 150% GDP.
 n=make({treasury:20,debt:1499});assert.equal(ePay(n,'inf'),'казна пуста, кредитный лимит исчерпан');assert.equal(n.debt,1499);
 n=make({treasury:20,debt:1400});assert.equal(ePay(n,'inf'),'');assert.equal(n.debt,1480);assert.equal(n.treasury,0);
-// Under critical threat, emergency defence credit can raise the ceiling to 300% GDP.
-n=make({treasury:0,debt:2700,power:8,power0:100});assert.equal(ePay(n,'tank',{defend:true}),'');assert.equal(n.debt,3000);assert.equal(n.treasury,0);
+// Under critical threat, emergency defence credit can raise the ceiling to 1000% GDP.
+n=make({treasury:0,debt:9700,power:8,power0:100});assert.equal(ePay(n,'tank',{defend:true}),'');assert.equal(n.debt,10000);assert.equal(n.treasury,0);assert.equal(n.emergencyDebt,true);
 // Outside an immediate threat, the standard 150% GDP ceiling remains strict.
 n=make({treasury:0,debt:1490,power:80,power0:100});assert.equal(ePay(n,'tank'),'казна пуста, кредитный лимит исчерпан');assert.equal(n.debt,1490);assert.equal(n.treasury,0);
 // Failed resource check must not create debt.
