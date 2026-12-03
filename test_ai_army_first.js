@@ -118,6 +118,7 @@ const normalNation = { ...X, power: 100, power0: 100, debt: 0, emergencyDebt: fa
 assert.equal(NationsAI.warDebtCeiling(normalNation), normalNation.gdp * 1.5, 'normal wartime credit remains capped at 150% GDP');
 assert.equal(NationsAI.debtDefaultCeiling({ gdp: 100, war: true, emergencyDebt: true }), 1000, 'existing emergency debt remains valid after survival ends');
 assert.equal(NationsAI.debtDefaultCeiling({ gdp: 100, war: true, emergencyDebt: false }), 150, 'normal debt default ceiling remains 150% GDP');
+assert.equal(NationsAI.debtDefaultCeiling({ gdp: 100, war: false, stability: 70, emergencyDebt: true }), 1000, 'emergency debt remains serviceable after war ends');
 assert.ok(X.debt > 0);
 assert.ok(X.debt <= X.gdp * 10);
 assert.ok(X.power > 45);
