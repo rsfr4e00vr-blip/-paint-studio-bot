@@ -61,6 +61,7 @@ const debtDefaultCeiling=n=>{
  if(n&&n.emergencyDebt)return gdp*10;
  return n&&n.war?gdp*1.5:debtLimit(n||{gdp,stability:50,war:false});
 };
+const emergencyDebtRepaymentCeiling=n=>debtLimit({...n,war:false});
 /* Доктрина «воюют армией, а не арсеналом»: ракеты и бомбы только помогают армии и не заменяют её.
    Чем слабее армия (потери, перевес врага, проигрыш на фронте), тем сильнее сеть тянет деньги в армию и мобилизацию
    и тем меньше в арсенал. При угрозе гибели страны добавляется экстренный заём (в пределах военного потолка долга). */
@@ -101,7 +102,7 @@ function debtService(n){
  const dr=n.debt/Math.max(1,n.gdp),rate=.0015+.004*Math.max(0,dr-.3)+(n.war?.001:0)+Math.max(0,50-n.stability)*.00004,it=n.debt*rate;
  n.treasury-=it;
  if(!n.war&&n.treasury>n.gdp*.04){const p=Math.min(n.debt,n.debt*.006+n.treasury*.02);n.debt-=p;n.treasury-=p}
- const normalDebtCeiling=n.war?n.gdp*1.5:debtLimit(n);
+ const normalDebtCeiling=emergencyDebtRepaymentCeiling(n);
  if(n.emergencyDebt&&n.debt<=normalDebtCeiling)n.emergencyDebt=false;
  if(n.arrears>=8||n.debt>debtDefaultCeiling(n)*1.02)defaultNow(n);
 }
@@ -520,5 +521,5 @@ function econSetSort(k){
  const tb=document.getElementById('econTb');if(tb)tb.innerHTML=econBody(econRows(S));
  const p=document.getElementById('econPanel');if(p)p.querySelectorAll('.seg button').forEach(b=>b.classList.toggle('on',b.getAttribute('onclick')==="NationsAI.econSort('"+k+"')"));
 }
-window.NationsAI={fxIndex,init,tick,panel,export:exportData,brainStats,ACTS,econRows,econPanel,econSort:econSetSort,debtLimit,warDebtCeiling,debtDefaultCeiling,armyDoctrine,allianceCandidates,tradeCandidates,compactClaimRegions};
+window.NationsAI={fxIndex,init,tick,panel,export:exportData,brainStats,ACTS,econRows,econPanel,econSort:econSetSort,debtLimit,warDebtCeiling,debtDefaultCeiling,emergencyDebtRepaymentCeiling,armyDoctrine,allianceCandidates,tradeCandidates,compactClaimRegions};
 })();
