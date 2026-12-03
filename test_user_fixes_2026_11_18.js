@@ -10,7 +10,9 @@ assert.match(game,/strikeScene\(\{manual:1,kind:'strike',k,enemy:wname/,'arsenal
 const map=fs.readFileSync('./military_map.js','utf8');
 assert.match(map,/MM\.mode==='placeAA'/,'PVO placement mode exists');
 assert.match(map,/if\(q<0\)return null;const c=cellPt\(q\)/,'fleet seed must require a sea cell');
-assert.match(map,/const frameMs=sd>0\?\(IS_MOBILE\?125:83\):500/,'map redraw is reduced to 8 FPS mobile, 12 FPS desktop, 2 FPS paused');
+assert.match(map,/const baseFrame=IS_MOBILE\?\(warCount>=5\?125:90\):\(warCount>=10\?150:warCount>=5\?110:83\)/,'map frame pacing adapts to active war count');
+assert.match(map,/const loadFrame=IS_MOBILE\?\(forceLoad>=240\?220:forceLoad>=150\?180:forceLoad>=90\?140:baseFrame\)/,'map frame pacing adapts to active unit load');
+assert.match(map,/const frameMs=running\?Math\.max\(baseFrame,loadFrame\):500/,'paused map rendering is throttled');
 assert.match(map,/mm-pvo/,'world PVO marker layer exists');
 assert.match(fs.readFileSync('./game.js','utf8'),/countryPvoMarkers\(\)/,'country PVO markers are sourced from map geography');
 
@@ -20,4 +22,4 @@ assert.match(map,/const ceiling=gdp\*\(emergency\?10:1\.5\)/,'map procurement ke
 assert.match(game,/w\.wonBy='total-occupation'/,'total enemy occupation produces a completed victory state');
 assert.match(game,/w\.lostBy='total-occupation'/,'total occupation of player regions produces a defeat result');
 assert.match(map,/\},1500\);/,'map attach polling is reduced to once every 1.5 seconds');
-console.log('OK: automatic arsenal animation, sea-only fleet spawn, player PVO placement, reduced map redraw, normal 150% and emergency 1000% wartime debt ceilings');
+console.log('OK: automatic arsenal animation, sea-only fleet spawn, player PVO placement, adaptive map redraw, normal 150% and emergency 1000% wartime debt ceilings');
