@@ -410,7 +410,7 @@ function updateEthnicOverlay(svg){
  });
  g.innerHTML=parts.join('');
 }
-function updateWorld(){const svg=WMAP.node;if(!svg)return;const sig=ownSig()+'|reb:'+((S.ethnicRebellions||[]).map(e=>[e.id,e.region,e.status,e.stripes,e.support].join(':')).join(','))+'|'+S.wars.map(w=>w.n+':'+(w.won?'WON':'')+(w.occ||[]).join('+')).join(',')+'|'+cityDamageSignature();if(WMAP.usig===sig)return;WMAP.usig=sig;
+function updateWorld(){const svg=WMAP.node;if(!svg)return;const sig=ownSig()+'|reb:'+((S.ethnicRebellions||[]).map(e=>[e.id,e.region,e.status,e.stripes,e.support].join(':')).join(','))+'|enemyOcc:'+JSON.stringify((S.regions||[]).filter(r=>r&&r.enemyOccupied).map(r=>[r.geo,r.name,r.enemyOccupiedBy]))+'|'+JSON.stringify(S.enemyOccupied||{})+'|'+S.wars.map(w=>w.n+':'+(w.won?'WON':'')+(w.occ||[]).join('+')).join(',')+'|'+cityDamageSignature();if(WMAP.usig===sig)return;WMAP.usig=sig;
  if(!WMAP.el){WMAP.el={r:{},o:{}};svg.querySelectorAll('[data-r]').forEach(e=>WMAP.el.r[e.getAttribute('data-r')]=e);svg.querySelectorAll('[data-o]').forEach(e=>WMAP.el.o[e.getAttribute('data-o')]=e)}
  Object.values(GEO.c).forEach(C=>{C.regs.forEach((r,i)=>{const e=WMAP.el.r[r.id];if(e){e.setAttribute('fill',regFill(C,r,i));const ow=regionOwner(C,r),changed=ow!==C.name&&!isMe(ow);e.setAttribute('stroke',changed?'#f5d889':'rgba(0,0,0,.38)');e.setAttribute('stroke-width',changed?'1.15':'.35')}});const o=WMAP.el.o[C.iso];if(o){const w=C.name&&S.wars.some(x=>x.n===C.name);o.setAttribute('stroke',w?'#ff5c66':'#0b1218');o.setAttribute('stroke-width',w?'1.6':'.7');o.setAttribute('class',w?'warpulse':'')}});
  updateEthnicOverlay(svg);drawOcc(svg);drawTerritoryLabels(svg);drawCityMarkers(svg)}
@@ -431,11 +431,26 @@ function drawTerritoryLabels(svg){
  if(g)g.replaceChildren();
 }
 function drawOcc(svg){
- const NS='http://www.w3.org/2000/svg',ids=[...new Set([].concat(...S.wars.map(w=>w.won?[].concat(w.occ||[],(regsOf(w.n)||[]).filter(x=>!taken()[x.id]).map(x=>x.id)):(w.occ||[]))))];
+ const NS='http://www.w3.org/2000/svg';
+ const ids=[...new Set([].concat(...S.wars.map(w=>w.won?[].concat(w.occ||[],(regsOf(w.n)||[]).filter(x=>!taken()[x.id]).map(x=>x.id)):(w.occ||[]))))];
+ /* Вражеская оккупация собственных областей должна отличаться от территорий противника, занятых игроком. */
+ const enemyIds=[...new Set((S.regions||[]).filter(r=>r&&r.geo!=null&&(r.enemyOccupied||((S.enemyOccupied||{})[r.name]))).map(r=>String(r.geo)))];
+ let defs=svg.querySelector('#occupation-patterns');
+ if(!defs){defs=document.createElementNS(NS,'defs');defs.id='occupation-patterns';
+  defs.innerHTML=`<pattern id="occhatch" width="2.4" height="2.4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="2.4" height="2.4" fill="${MYC}" opacity=".22"/><line x1="0" y1="0" x2="0" y2="2.4" stroke="${MYC}" stroke-width="1"/></pattern><pattern id="enemyocchatch" width="3.2" height="3.2" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="3.2" height="3.2" fill="#8e2638" opacity=".32"/><line x1="0" y1="0" x2="0" y2="3.2" stroke="#ff6475" stroke-width="1.35" opacity=".95"/></pattern>`;
+  svg.insertBefore(defs,svg.firstChild)}
  let g=svg.querySelector('#occl');
- if(!g){const d=document.createElementNS(NS,'defs');d.innerHTML=`<pattern id="occhatch" width="2.4" height="2.4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="2.4" height="2.4" fill="${MYC}" opacity=".22"/><line x1="0" y1="0" x2="0" y2="2.4" stroke="${MYC}" stroke-width="1"/></pattern>`;svg.appendChild(d);g=document.createElementNS(NS,'g');g.id='occl';g.setAttribute('pointer-events','none');svg.appendChild(g)}
- g.replaceChildren();
- ids.forEach(id=>{const e=WMAP.el&&WMAP.el.r[id];if(!e)return;const p=document.createElementNS(NS,'path');const gg=geoOf(e);p.setAttribute('d',gg?gg.d:(e.getAttribute('d')||''));p.setAttribute('fill-rule','evenodd');p.setAttribute('fill','url(#occhatch)');p.setAttribute('stroke',MYC);p.setAttribute('stroke-width','.5');g.appendChild(p)})}
+ if(!g){g=document.createElementNS(NS,'g');g.id='occl';g.setAttribute('pointer-events','none');svg.appendChild(g)}
+ let playerLayer=g.querySelector('#occl-player'),enemyLayer=g.querySelector('#occl-enemy');
+ if(!playerLayer){playerLayer=document.createElementNS(NS,'g');playerLayer.id='occl-player';g.appendChild(playerLayer)}
+ if(!enemyLayer){enemyLayer=document.createElementNS(NS,'g');enemyLayer.id='occl-enemy';g.appendChild(enemyLayer)}
+ playerLayer.replaceChildren();enemyLayer.replaceChildren();
+ const add=(layer,id,pattern,color,width)=>{const e=WMAP.el&&WMAP.el.r[String(id)];if(!e)return;const p=document.createElementNS(NS,'path'),gg=geoOf(e);
+  p.setAttribute('d',gg?gg.d:(e.getAttribute('d')||''));p.setAttribute('fill-rule','evenodd');p.setAttribute('fill',`url(#${pattern})`);
+  p.setAttribute('stroke',color);p.setAttribute('stroke-width',String(width));p.setAttribute('stroke-linejoin','round');layer.appendChild(p)};
+ ids.forEach(id=>add(playerLayer,id,'occhatch',MYC,.5));
+ enemyIds.forEach(id=>add(enemyLayer,id,'enemyocchatch','#ff6475',1.05));
+}
 const TERRAIN_META={mountain:{name:'Горы',icon:'🏔',speed:.58,def:1.42,desc:'скорость 0,58× · оборона +42%'},forest:{name:'Лес',icon:'🌲',speed:.78,def:1.24,desc:'скорость 0,78× · оборона +24%'},hill:{name:'Холмы',icon:'⛰',speed:.86,def:1.13,desc:'скорость 0,86× · оборона +13%'},winter:{name:'Снег / зима',icon:'❄️',speed:.76,def:1.18,desc:'скорость 0,76× · оборона +18%'},plantation:{name:'Равнина / посадки',icon:'🌾',speed:.94,def:1.05,desc:'скорость 0,94× · оборона +5%'}};
 function provinceIsCoastal(C,r){
  if(!C||!r)return false;if(typeof r._coastal==='boolean')return r._coastal;
