@@ -43,11 +43,11 @@ function ePay(nat,sub,opt){
  if(!why&&c.man&&(Number(nat.manpower)||0)<c.man+1)why='нет людей';
  const need=Math.max(0,c.m-cash);
  if(!why&&need>0){
-  const emergency=!!(opt&&opt.defend);const ceiling=gdp*(emergency?3:1.5); // Обычный предел — 150% ВВП; при непосредственной угрозе стране — 300% ВВП.
+  const emergency=!!(opt&&opt.defend);const ceiling=gdp*(emergency?10:1.5); // Обычный предел — 150% ВВП; при экстренной обороне — до 1000% ВВП.
   if(!nat.war||debt+need>ceiling)why='казна пуста, кредитный лимит исчерпан';
   else{
    /* Казна тратится полностью; кредит покрывает только недостающую часть покупки. */
-   nat.debt=debt+need;nat.treasury=cash+need;
+   nat.debt=debt+need;nat.treasury=cash+need;if(emergency)nat.emergencyDebt=true;
    nat.fx=Math.min(950,(Number(nat.fx)||100)*(1+Math.min(.025,need/gdp*.08)));
    nat.warLoans=(nat.warLoans||0)+need;
    if(env&&env.aiEvent)env.aiEvent((opt&&opt.defend?'🆘 '+(nat.name||'Государство')+' берёт экстренный кредит на оборону страны: '+Math.round(need)+' на закупку ':'💳 '+(nat.name||'Государство')+' взяло военный кредит на '+Math.round(need)+' для закупки ')+(NAMES[sub]||sub)+' (долг '+Math.round(nat.debt/gdp*100)+'% ВВП');

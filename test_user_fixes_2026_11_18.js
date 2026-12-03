@@ -16,7 +16,7 @@ assert.match(fs.readFileSync('./game.js','utf8'),/countryPvoMarkers\(\)/,'countr
 
 assert.match(map,/u\.autoRoute/,'auto-plan routes have a dedicated visual state');
 assert.match(map,/u\.own===ME\?\(zoomAlpha>\.035\|\|MM\.sel===u\.id\):true/,'enemy army icons remain visible at strategic zoom');
-assert.match(map,/const ceiling=gdp\*1\.5/,'map procurement credit is capped at 150% GDP');
+assert.match(map,/const ceiling=gdp\*\(emergency\?10:1\.5\)/,'map procurement keeps 150% normal and 1000% emergency credit caps');
 assert.match(game,/w\.wonBy='total-occupation'/,'total enemy occupation produces a completed victory state');
 assert.match(game,/w\.lostBy='total-occupation'/,'total occupation of player regions produces a defeat result');
 assert.match(map,/\},1500\);/,'map attach polling is reduced to once every 1.5 seconds');

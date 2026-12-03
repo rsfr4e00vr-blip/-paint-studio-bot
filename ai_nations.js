@@ -49,8 +49,17 @@ let worldDrag=0,byNameCur={},curW=null;
 /* Военный долг: 150% ВВП — обычный предел. При критическом истощении армии страна может открыть чрезвычайное финансирование до 1000% ВВП. */
 const debtLimit=n=>n.gdp*(n.war?1.5:C(.25+n.stability/220,.35,.68));
 const warDebtCeiling=n=>{
- // Военный ИИ использует тот же чрезвычайный предел, что и закупка частей: 300% ВВП.
- return Math.max(1,Number(n.gdp)||1)*(n.war?3:debtLimit(n)/Math.max(1,Number(n.gdp)||1));
+ const gdp=Math.max(1,Number(n&&n.gdp)||1);
+ if(!n||!n.war)return debtLimit(n||{gdp,stability:50,war:false});
+ const war=(curW&&curW.wars||[]).find(w=>w.id===n.war);
+ const survival=survivalNow(n,war,byNameCur,curW?curW.month:0);
+ // Normal wartime borrowing stays at 150%; only an active survival emergency unlocks 1000%.
+ return gdp*(survival?10:1.5);
+};
+const debtDefaultCeiling=n=>{
+ const gdp=Math.max(1,Number(n&&n.gdp)||1);
+ if(n&&n.war&&n.emergencyDebt)return gdp*10;
+ return n&&n.war?gdp*1.5:debtLimit(n||{gdp,stability:50,war:false});
 };
 /* Доктрина «воюют армией, а не арсеналом»: ракеты и бомбы только помогают армии и не заменяют её.
    Чем слабее армия (потери, перевес врага, проигрыш на фронте), тем сильнее сеть тянет деньги в армию и мобилизацию
@@ -75,14 +84,14 @@ function survivalNow(n,w,byName,month){
 function inSurvival(n){return !!curW&&survivalNow(n,(curW.wars||[]).find(x=>x.id===n.war),byNameCur,curW.month)}
 function defaultNow(n){
  const W=curW,cut=n.debt*.6;n.debt-=cut;n.treasury=0;n.arrears=0;n.defaults=(n.defaults||0)+1;n.defMonth=W?W.month:0;n.noCredit=(W?W.month:0)+24;
- n.stability=C(n.stability-15,5,96);n.gdp*=.96;n.fx=C((n.fx||100)*1.4,45,700);n.relations-=15;
+ n.stability=C(n.stability-15,5,96);n.gdp*=.96;n.emergencyDebt=false;n.fx=C((n.fx||100)*1.4,45,700);n.relations-=15;
  if(W)ev(W,`💥 ${n.name} объявила дефолт: ${Math.round(cut)} долга списано, рынки закрыты на 2 года`);
 }
 function debtService(n){
  if(n.treasury<0){
   const gap=-n.treasury;
   n.debt=(n.debt||0)+gap;
-  if(n.war&&curW){const activeWar=(curW.wars||[]).find(w=>w.id===n.war);if(survivalNow(n,activeWar,byNameCur,curW.month)&&(n.lastEmergencyLoanEvent||-99)<curW.month-1){ev(curW,`🆘 ${n.name} автоматически привлекает экстренный кредит ${Math.round(gap)} для покрытия оборонного дефицита (долг ${Math.round(100*n.debt/Math.max(1,n.gdp))}% ВВП)`);n.lastEmergencyLoanEvent=curW.month}}
+  if(n.war&&curW){const activeWar=(curW.wars||[]).find(w=>w.id===n.war);if(survivalNow(n,activeWar,byNameCur,curW.month)){n.emergencyDebt=true;if((n.lastEmergencyLoanEvent||-99)<curW.month-1){ev(curW,`🆘 ${n.name} автоматически привлекает экстренный кредит ${Math.round(gap)} для покрытия оборонного дефицита (долг ${Math.round(100*n.debt/Math.max(1,n.gdp))}% ВВП)`);n.lastEmergencyLoanEvent=curW.month}}}
   n.arrears=(n.arrears||0)+1;
   n.stability=C(n.stability-.25,5,96);
  }else{
@@ -92,7 +101,8 @@ function debtService(n){
  const dr=n.debt/Math.max(1,n.gdp),rate=.0015+.004*Math.max(0,dr-.3)+(n.war?.001:0)+Math.max(0,50-n.stability)*.00004,it=n.debt*rate;
  n.treasury-=it;
  if(!n.war&&n.treasury>n.gdp*.04){const p=Math.min(n.debt,n.debt*.006+n.treasury*.02);n.debt-=p;n.treasury-=p}
- if(n.arrears>=8||n.debt>warDebtCeiling(n)*1.02)defaultNow(n);
+ if(n.emergencyDebt&&n.debt<=n.gdp*1.5)n.emergencyDebt=false;
+ if(n.arrears>=8||n.debt>debtDefaultCeiling(n)*1.02)defaultNow(n);
 }
 /* Послевоенное восстановление ИИ-стран: разрыв с прежним пиком ВВП не исчезает сам.
    Пока страна не воюет, она медленно отстраивает инфраструктуру/промышленность и догоняет пик, но не быстрее, чем чинится инфраструктура. */
@@ -124,7 +134,7 @@ function economy(n){
  if(n.war&&(n.treasury<n.gdp*.018||n.exhaustion>32||n.morale<48||n.power<25||surv)&&(!n.noCredit||curW.month>=n.noCredit)&&n.debt<warDebtCeiling(n)){
   const emer=Math.min(warDebtCeiling(n)-n.debt,n.gdp*.07);
   if(emer>n.gdp*.002){
-   n.debt+=emer;n.treasury+=emer;
+   n.debt+=emer;n.treasury+=emer;if(surv)n.emergencyDebt=true;
    n.power=C(n.power+emer*(surv?.16:.14),2,150);
    n.morale=C(n.morale+1.2,15,100);
    n.fx=C((n.fx||100)*1.035,45,950);
@@ -418,7 +428,7 @@ function think(W,n,A,m,wv){
    if(candidate){const b=candidate.nation;n.tradePartners.push(b.name);b.tradePartners.push(n.name);n.tradeCooldown=W.month+3;b.tradeCooldown=Math.max(Number(b.tradeCooldown)||0,W.month+2);ev(W,`🚢 ${n.name} и ${b.name} открыли торговый коридор`)}break}
   case'mobilize':{const r=Math.min(n.manpower*.05,2);n.power=C(n.power+r,2,150);n.manpower=Math.max(0,n.manpower-r*.5);n.morale=C(n.morale-1.5,15,100);n.exhaustion=C(n.exhaustion+1,0,100);break}
   case'borrow':{const amt=Math.min(warDebtCeiling(n)-n.debt,n.gdp*(n.war?.05:.02),n.gdp*.2-n.treasury);
-   if(amt>n.gdp*.002){n.debt+=amt;n.treasury+=amt;
+   if(amt>n.gdp*.002){n.debt+=amt;n.treasury+=amt;if(surv0)n.emergencyDebt=true;
     if(n.war){n.power=C(n.power+amt*.15,2,150);n.morale=C(n.morale+1,15,100);if(surv0){if((n.lastEmergencyLoanEvent||-99)<W.month-1){ev(W,`🆘 ${n.name} берёт экстренный заём ${Math.round(amt)} для спасения фронта (долг ${Math.round(100*n.debt/n.gdp)}% ВВП)`);n.lastEmergencyLoanEvent=W.month}}else if(Math.random()<.2)ev(W,`💳 ${n.name} берёт заём ${Math.round(amt)} на войну (долг ${Math.round(100*n.debt/n.gdp)}% ВВП)`)}
     else if(Math.random()<.05)ev(W,`💳 ${n.name} берёт заём ${Math.round(amt)} на развитие`)}
    break}
@@ -509,5 +519,5 @@ function econSetSort(k){
  const tb=document.getElementById('econTb');if(tb)tb.innerHTML=econBody(econRows(S));
  const p=document.getElementById('econPanel');if(p)p.querySelectorAll('.seg button').forEach(b=>b.classList.toggle('on',b.getAttribute('onclick')==="NationsAI.econSort('"+k+"')"));
 }
-window.NationsAI={fxIndex,init,tick,panel,export:exportData,brainStats,ACTS,econRows,econPanel,econSort:econSetSort,debtLimit,armyDoctrine,allianceCandidates,tradeCandidates,compactClaimRegions};
+window.NationsAI={fxIndex,init,tick,panel,export:exportData,brainStats,ACTS,econRows,econPanel,econSort:econSetSort,debtLimit,warDebtCeiling,debtDefaultCeiling,armyDoctrine,allianceCandidates,tradeCandidates,compactClaimRegions};
 })();
