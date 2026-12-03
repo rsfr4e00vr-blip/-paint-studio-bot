@@ -5,7 +5,7 @@ const stub=()=>{const o={_attrs:{},innerHTML:'',isConnected:true,children:[],
  viewBox:{baseVal:{x:0,y:0,width:1000,height:575}},id:'',textContent:''};
  o.parentNode=null;return o};
 global.document={createElementNS:()=>stub(),hidden:false,getElementById:()=>null,createElement:()=>stub(),body:stub()};
-global.window=global;global.requestAnimationFrame=()=>0;
+global.window=global;global.addEventListener=()=>{};global.removeEventListener=()=>{};global.requestAnimationFrame=()=>0;global.cancelAnimationFrame=()=>{};
 const M=require('./military_map.js');const {MM,paint,step,mk,setMask,setEnv}=M;
 const CW=500,CH=288,mask=new Uint8Array(CW*CH);for(let y=0;y<CH;y++)for(let x=0;x<CW;x++)if(x<250)mask[y*CW+x]=1;setMask(mask);
 setEnv({S:()=>({money:0}),save(){},toast(){},wars:()=>[],regionAt:()=>null});
