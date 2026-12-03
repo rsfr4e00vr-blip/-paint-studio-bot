@@ -17,7 +17,7 @@ assert.match(map,/mm-pvo/,'world PVO marker layer exists');
 assert.match(fs.readFileSync('./game.js','utf8'),/countryPvoMarkers\(\)/,'country PVO markers are sourced from map geography');
 
 assert.match(map,/u\.autoRoute/,'auto-plan routes have a dedicated visual state');
-assert.match(map,/u\.own===ME\?\(zoomAlpha>\.035\|\|MM\.sel===u\.id\):true/,'enemy army icons remain visible at strategic zoom');
+assert.match(map,/const showAtZoom=true[\s\S]*?isLead&&showAtZoom/,'own and enemy army icons remain visible at strategic zoom');
 assert.match(map,/const ceiling=gdp\*\(emergency\?10:1\.5\)/,'map procurement keeps 150% normal and 1000% emergency credit caps');
 assert.match(game,/w\.wonBy='total-occupation'/,'total enemy occupation produces a completed victory state');
 assert.match(game,/w\.lostBy='total-occupation'/,'total occupation of player regions produces a defeat result');
