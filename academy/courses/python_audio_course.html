@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b1020"><title>Python — аудиокурс</title><link rel="stylesheet" href="/academy/course.css"></head>
+<body><header><div class="top"><b>🐍 Python · аудиокурс</b><a href="/academy">← Все курсы</a></div></header>
+<main>
+<section class="hero"><div class="eyebrow">Аудиокурс · от нуля к практике</div><h1>Python шаг за шагом</h1><p class="muted">Последовательная программа для самостоятельного обучения. Открывай урок, прослушивай текст через панель Академии и повторяй код в Python 3.</p><div class="progress"><span data-progress></span></div><small class="muted" data-progress-label></small></section>
+<details class="lesson" open><summary>Модуль 1. Как работает программа</summary><div class="lesson-body"><p>Python выполняет инструкции последовательно. Отступы обозначают блоки кода, поэтому четыре пробела — стандартный уровень отступа.</p><pre>print("Начинаем")
+print("Вторая инструкция")</pre><p>Сначала добейся правильной работы маленького примера, а потом добавляй новые действия.</p></div></details>
+<details class="lesson"><summary>Модуль 2. Числа и вычисления</summary><div class="lesson-body"><pre>price = 19.90
+quantity = 3
+total = price * quantity
+print(f"Итого: {total:.2f}")</pre><p>Операторы: <code>+</code>, <code>-</code>, <code>*</code>, <code>/</code>, целочисленное деление <code>//</code> и остаток <code>%</code>.</p></div></details>
+<details class="lesson"><summary>Модуль 3. Списки и словари</summary><div class="lesson-body"><p>Список хранит упорядоченную последовательность, словарь — пары ключ/значение.</p><pre>items = ["Кабель", "Розетка", "Лампа"]
+stock = {"Кабель": 12, "Розетка": 8}
+
+for item in items:
+    print(item, stock.get(item, 0))</pre></div></details>
+<details class="lesson"><summary>Модуль 4. Работа с файлами</summary><div class="lesson-body"><p>Контекстный менеджер <code>with</code> закрывает файл даже при ошибке.</p><pre>from pathlib import Path
+
+path = Path("notes.txt")
+path.write_text("Учебная заметка", encoding="utf-8")
+text = path.read_text(encoding="utf-8")
+print(text)</pre><p>Не открывай и не перезаписывай неизвестные файлы без проверки пути и резервной копии.</p></div></details>
+<details class="lesson"><summary>Модуль 5. Модули и структура проекта</summary><div class="lesson-body"><p>Разделяй код на небольшие функции и файлы по ответственности. Импортируй только то, что действительно используешь.</p><pre># calculations.py
+def total(price, count):
+    return price * count
+
+# main.py
+from calculations import total
+print(total(15, 4))</pre></div></details>
+<details class="lesson"><summary>Модуль 6. Мини-проект: учёт товара</summary><div class="lesson-body"><p>Создай словарь остатков, функцию добавления поступления и функцию списания. Перед списанием проверь, что товара достаточно.</p><pre>stock = {"Кабель": 10}
+
+def ship(name, quantity):
+    if quantity <= 0:
+        raise ValueError("Quantity must be positive")
+    available = stock.get(name, 0)
+    if quantity > available:
+        return False
+    stock[name] = available - quantity
+    return True
+
+print(ship("Кабель", 3))
+print(stock)</pre></div></details>
+<form class="quiz" data-quiz data-answer="b"><fieldset><legend>Проверка: зачем нужен with при работе с файлом?</legend><label><input type="radio" name="q1" value="a"> Чтобы ускорить процессор</label><label><input type="radio" name="q1" value="b"> Чтобы файл корректно закрывался после блока</label><label><input type="radio" name="q1" value="c"> Чтобы автоматически удалить файл</label></fieldset><button type="submit">Проверить ответ</button><div class="feedback" aria-live="polite"></div></form>
+</main><script src="/academy/course.js"></script></body></html>

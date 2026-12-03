@@ -665,6 +665,16 @@ class SpeechRequest(BaseModel):
 def academy():
     return FileResponse(BASE / "academy" / "index.html")
 
+@app.get("/academy/course.css")
+def academy_course_css():
+    return FileResponse(BASE / "academy" / "course.css", media_type="text/css")
+
+
+@app.get("/academy/course.js")
+def academy_course_js():
+    return FileResponse(BASE / "academy" / "course.js", media_type="application/javascript")
+
+
 @app.get("/academy/courses/{course_name}")
 def academy_course(course_name: str):
     if course_name not in ACADEMY_COURSES:

@@ -51,6 +51,8 @@ jobs:
         run: node test_game_html_mobile.js
       - name: Game asset route integration
         run: node test_game_asset_routes.js
+      - name: Academy course availability
+        run: node test_academy_courses.js
       - name: Novaria mobile UX accessibility regression
         run: node test_novaria_ux_polish.js
       - name: Mobile map performance regression

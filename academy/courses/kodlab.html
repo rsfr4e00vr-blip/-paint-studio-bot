@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b1020"><title>КодЛаб — основы Python</title><link rel="stylesheet" href="/academy/course.css"></head>
+<body><header><div class="top"><b>💻 КодЛаб · Python</b><a href="/academy">← Все курсы</a></div></header>
+<main>
+<section class="hero"><div class="eyebrow">Практический курс · начинающий уровень</div><h1>Первые программы на Python</h1><p class="muted">Пошаговое знакомство с переменными, условиями, циклами, функциями и обработкой ошибок. Примеры можно запускать в любом Python 3.</p><div class="progress"><span data-progress></span></div><small class="muted" data-progress-label></small></section>
+<details class="lesson" open><summary>Урок 1. Вывод и переменные</summary><div class="lesson-body"><p>Функция <code>print()</code> выводит данные. Переменная хранит значение под понятным именем.</p><pre>name = "Alex"
+age = 20
+print("Привет,", name)
+print("Возраст:", age)</pre><p>Имена переменных пишут латиницей. Используй понятные имена: <code>total_price</code>, а не <code>x1</code>.</p></div></details>
+<details class="lesson"><summary>Урок 2. Типы данных и ввод</summary><div class="lesson-body"><p>Частые типы: <code>str</code> — текст, <code>int</code> — целое число, <code>float</code> — дробное, <code>bool</code> — логическое значение.</p><pre>raw_age = input("Сколько тебе лет? ")
+age = int(raw_age)
+print(age + 1)</pre><div class="note">Функция <code>input()</code> всегда возвращает строку. Для вычислений преобразуй её в число и обрабатывай неверный ввод.</div></div></details>
+<details class="lesson"><summary>Урок 3. Условия</summary><div class="lesson-body"><p><code>if</code>, <code>elif</code> и <code>else</code> позволяют выполнять разные действия в зависимости от условия.</p><pre>balance = 120
+price = 90
+
+if balance >= price:
+    print("Покупка доступна")
+else:
+    print("Недостаточно средств")</pre><p>Операторы сравнения: <code>==</code>, <code>!=</code>, <code>&gt;</code>, <code>&lt;</code>, <code>&gt;=</code>, <code>&lt;=</code>.</p></div></details>
+<details class="lesson"><summary>Урок 4. Циклы</summary><div class="lesson-body"><p><code>for</code> перебирает элементы или диапазон, <code>while</code> повторяет действия, пока условие истинно.</p><pre>for number in range(1, 6):
+    print(number)
+
+attempts = 0
+while attempts < 3:
+    print("Попытка", attempts + 1)
+    attempts += 1</pre><p>Следи, чтобы условие <code>while</code> когда-нибудь стало ложным: иначе получится бесконечный цикл.</p></div></details>
+<details class="lesson"><summary>Урок 5. Функции</summary><div class="lesson-body"><p>Функция объединяет повторяющуюся логику. <code>return</code> возвращает результат вызывающему коду.</p><pre>def calculate_total(price, quantity):
+    if price < 0 or quantity < 0:
+        raise ValueError("Values must be non-negative")
+    return price * quantity
+
+total = calculate_total(25, 4)
+print(total)</pre></div></details>
+<details class="lesson"><summary>Урок 6. Ошибки и проверка данных</summary><div class="lesson-body"><p>Не предполагай, что пользователь всегда вводит правильные данные. Перехватывай ожидаемые ошибки преобразования.</p><pre>raw_value = input("Введите количество: ")
+
+try:
+    quantity = int(raw_value)
+    if quantity < 0:
+        raise ValueError("Quantity cannot be negative")
+except ValueError:
+    print("Введите целое неотрицательное число")
+else:
+    print("Количество:", quantity)</pre></div></details>
+<form class="quiz" data-quiz data-answer="c"><fieldset><legend>Проверка: что возвращает input()?</legend><label><input type="radio" name="q1" value="a"> Всегда целое число</label><label><input type="radio" name="q1" value="b"> Логическое значение</label><label><input type="radio" name="q1" value="c"> Строку (str)</label></fieldset><button type="submit">Проверить ответ</button><div class="feedback" aria-live="polite"></div></form>
+</main><script src="/academy/course.js"></script></body></html>
