@@ -1,0 +1,62 @@
+/* Final usability layer for the Novaria strategy interface.
+   Keep this file presentation-only: game state, map gestures and simulation stay untouched. */
+:where(button, a[href], input, select, textarea, [role="button"]):focus-visible {
+  outline: 3px solid #48c7d2;
+  outline-offset: 2px;
+}
+
+:where(button, a[href], input, select, textarea) {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:disabled,
+[aria-disabled="true"] {
+  cursor: not-allowed;
+  filter: saturate(.55);
+}
+
+.tabbar .cats,
+.tabbar .sub {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+}
+
+.notice {
+  bottom: max(15px, env(safe-area-inset-bottom, 0px));
+  max-width: min(600px, calc(100vw - 24px));
+}
+
+#content,
+#content .panel,
+#content .mini {
+  min-width: 0;
+}
+
+@media (pointer: coarse) {
+  #content button,
+  .timebar button,
+  .tabbar button {
+    min-height: 44px;
+  }
+
+  #content input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  #content select,
+  #content textarea {
+    min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
