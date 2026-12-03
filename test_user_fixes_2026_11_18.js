@@ -20,4 +20,4 @@ assert.match(map,/const ceiling=gdp\*\(emergency\?10:1\.5\)/,'map procurement ke
 assert.match(game,/w\.wonBy='total-occupation'/,'total enemy occupation produces a completed victory state');
 assert.match(game,/w\.lostBy='total-occupation'/,'total occupation of player regions produces a defeat result');
 assert.match(map,/\},1500\);/,'map attach polling is reduced to once every 1.5 seconds');
-console.log('OK: automatic arsenal animation, sea-only fleet spawn, player PVO placement, reduced map redraw, strict 150% wartime debt ceiling');
+console.log('OK: automatic arsenal animation, sea-only fleet spawn, player PVO placement, reduced map redraw, normal 150% and emergency 1000% wartime debt ceilings');
