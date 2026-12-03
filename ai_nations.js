@@ -101,7 +101,8 @@ function debtService(n){
  const dr=n.debt/Math.max(1,n.gdp),rate=.0015+.004*Math.max(0,dr-.3)+(n.war?.001:0)+Math.max(0,50-n.stability)*.00004,it=n.debt*rate;
  n.treasury-=it;
  if(!n.war&&n.treasury>n.gdp*.04){const p=Math.min(n.debt,n.debt*.006+n.treasury*.02);n.debt-=p;n.treasury-=p}
- if(n.emergencyDebt&&n.debt<=n.gdp*1.5)n.emergencyDebt=false;
+ const normalDebtCeiling=n.war?n.gdp*1.5:debtLimit(n);
+ if(n.emergencyDebt&&n.debt<=normalDebtCeiling)n.emergencyDebt=false;
  if(n.arrears>=8||n.debt>debtDefaultCeiling(n)*1.02)defaultNow(n);
 }
 /* Послевоенное восстановление ИИ-стран: разрыв с прежним пиком ВВП не исчезает сам.
