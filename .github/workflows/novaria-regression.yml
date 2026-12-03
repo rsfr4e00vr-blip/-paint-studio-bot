@@ -67,6 +67,22 @@ jobs:
         run: node test_map_province_economy.js
       - name: Military map movement and combat
         run: node test_military_map.js
+      - name: Military map rendering smoke test
+        run: node test_paint_smoke.js
+      - name: Enemy recapture of occupied regions
+        run: node test_map_reclaim.js
+      - name: Ground-unit occupation requirements
+        run: node test_grounded_occupation.js
+      - name: Capitulation and annexation safety
+        run: node test_capitulation_safety.js
+      - name: Arsenal weapon range and refund rules
+        run: node test_arsenal_ranges.js
+      - name: City marker visibility during auto-plan
+        run: node test_cities_visible_autoplan.js
+      - name: Mobile war stability and victory flow
+        run: node test_stage18_mobile_war_stability.js
+      - name: Single-player military industry production
+        run: node test_military_industry_game.js
       - name: Long-run nation AI simulation
         run: node test_ai_nations.js
       - name: GDP and wartime economy simulation
