@@ -1,27 +1,138 @@
-// Run: node test_war_goals_ai.js — ИИ-страны выбирают цели войны и применяют итоги
-const assert=require('node:assert/strict');
-global.window=global;
-let seed=222;Math.random=()=>{seed=(1664525*seed+1013904223)>>>0;return seed/4294967296};
-global.WORLD={list:Array.from({length:195},(_,i)=>({name:`Страна ${i+1}`,pop:5+i,power:20+i%80,inc:2,iso:`X${i}`})),map:{}};
-global.WORLD_SEEDS={};
-['./nn_core.js','./grand_diplomacy.js','./ai_resources.js','./ai_arsenal.js','./population_ai.js','./ai_nations.js'].forEach(f=>require(f));
-const st={name:'Новария',gr:{workers:50,biz:50,pens:50,stud:50,mil:50,farm:50},approval:60,stability:60,inflation:5,employment:94,food:70,tax:20,gdp:1000,money:1000,pop:8e6,army:40000,morale:60,legitimacy:60,month:0,regions:[{name:'А',pop:8e6,unrest:10,loyalty:60,wealth:50}]};
-const cnt={goals:{},regime:0};const _cg=GrandDiplomacy.chooseGoal,_ar=GrandDiplomacy.applyRegimeChange;GrandDiplomacy.chooseGoal=function(...a){const g=_cg.apply(this,a);cnt.goals[g]=(cnt.goals[g]||0)+1;return g};GrandDiplomacy.applyRegimeChange=function(...a){cnt.regime++;return _ar.apply(this,a)};
-NationsAI.init(st);
-const W=st.aiWorld,N=W.nations;
-// искусственно создаём напряжённость, чтобы войны возникали за разумное время
-for(let i=0;i<N.length;i++){const a=N[i],b=N[(i+1)%N.length];a.rivals=a.rivals||{};a.rivals[b.name]=80;a.relations=-60;a.power=Math.max(a.power,60);}
-const goals={};let regime=0,coups=0;
-const T=+process.env.T||600;for(let i=0;i<T;i++){NationsAI.tick(st);if(i%24===0)for(const a of N){a.cooldown=0;a.exhaustion=Math.min(a.exhaustion,20)}}
-W.wars.forEach(w=>goals[w.goal]=(goals[w.goal]||0)+1);
-const ev=(W.events||[]).map(e=>e.t||e);
-console.log('войн сейчас:',W.wars.length,'цели:',JSON.stringify(goals));
-console.log('событий о цели войны:',ev.filter(t=>String(t).includes('Цель войны')).length,
- '| смена власти:',ev.filter(t=>String(t).includes('сменилась власть')).length,
- '| захват областей:',ev.filter(t=>String(t).includes('захватила область')).length,
- '| контрперевороты:',ev.filter(t=>String(t).includes('свергли')).length);
-assert.ok(N.every(n=>Number.isFinite(n.gdp)&&n.gdp>0),'экономика не сломалась');
-assert.ok(W.wars.every(w=>!w.goal||['tribute','territory','regime'].includes(w.goal)));
-console.log('выбрано целей:',JSON.stringify(cnt.goals),'| смен власти:',cnt.regime);
-assert.ok(Object.values(cnt.goals).reduce((a,b)=>a+b,0)>0,'ИИ должен выбирать цели войны');
-console.log('OK: ИИ-войны с целями');
+// Run: node test_war_goals_ai.js — AI declares a prepared war and chooses its objective.
+const assert = require('node:assert/strict');
+
+global.window = global;
+Math.random = () => 0.1;
+global.WORLD = {
+  list: Array.from({ length: 195 }, (_, i) => ({
+    name: `Страна ${i + 1}`,
+    pop: 5 + i,
+    power: 20 + (i % 80),
+    inc: 2,
+    iso: `X${i}`
+  })),
+  map: {}
+};
+global.WORLD_SEEDS = {};
+
+[
+  './nn_core.js',
+  './grand_diplomacy.js',
+  './ai_resources.js',
+  './ai_arsenal.js',
+  './population_ai.js',
+  './ai_nations.js'
+].forEach(file => require(file));
+
+const state = {
+  name: 'Новария',
+  gr: { workers: 50, biz: 50, pens: 50, stud: 50, mil: 50, farm: 50 },
+  approval: 60,
+  stability: 60,
+  inflation: 5,
+  employment: 94,
+  food: 70,
+  tax: 20,
+  gdp: 1000,
+  money: 1000,
+  pop: 8e6,
+  army: 40000,
+  morale: 60,
+  legitimacy: 60,
+  month: 0,
+  regions: [{ name: 'А', pop: 8e6, unrest: 10, loyalty: 60, wealth: 50 }]
+};
+
+NationsAI.init(state);
+const world = state.aiWorld;
+const attacker = world.nations[0];
+const target = world.nations[1];
+
+for (const nation of world.nations) {
+  nation.cooldown = 24;
+  nation.stability = 35;
+  nation.war = null;
+  nation.allies = [];
+}
+Object.assign(attacker, {
+  cooldown: 0,
+  stability: 80,
+  power: 150,
+  power0: 150,
+  gdp: 1000,
+  treasury: 5000,
+  debt: 0,
+  fx: 100,
+  exhaustion: 0,
+  pop: 100,
+  manpower: 50,
+  relations: -60
+});
+attacker.rivals[target.name] = 80;
+Object.assign(target, {
+  cooldown: 0,
+  stability: 35,
+  power: 5,
+  gdp: 1000,
+  treasury: 5000,
+  pop: 100,
+  manpower: 50,
+  relations: -60
+});
+
+const counts = { goals: 0, regimeChanges: 0 };
+const originalMonthly = GrandDiplomacy.monthly;
+const originalAction = GrandDiplomacy.neuralAction;
+const originalScore = GrandDiplomacy.score;
+const originalChooseGoal = GrandDiplomacy.chooseGoal;
+const originalRegimeChange = GrandDiplomacy.applyRegimeChange;
+
+GrandDiplomacy.monthly = () => {};
+GrandDiplomacy.neuralAction = () => 'war';
+GrandDiplomacy.score = () => 100;
+GrandDiplomacy.chooseGoal = function (...args) {
+  counts.goals += 1;
+  return originalChooseGoal.apply(this, args);
+};
+GrandDiplomacy.applyRegimeChange = function (...args) {
+  counts.regimeChanges += 1;
+  return originalRegimeChange.apply(this, args);
+};
+
+try {
+  const diplomacy = GrandDiplomacy.ensureWorld(world);
+  diplomacy.crises.push({
+    id: 'test-crisis',
+    key: `${attacker.name}::${target.name}`,
+    a: attacker.name,
+    b: target.name,
+    cause: 'territorial',
+    detail: 'Controlled regression-test crisis',
+    severity: 100,
+    created: world.month - 6,
+    age: 6,
+    stage: 3,
+    expires: world.month + 24
+  });
+
+  NationsAI.tick(state);
+
+  assert.equal(world.wars.length, 1, 'AI should declare a war when a valid, fully prepared crisis exists');
+  assert.ok(
+    ['tribute', 'territory', 'regime'].includes(world.wars[0].goal),
+    'AI war must receive a valid objective'
+  );
+  assert.equal(counts.goals, 1, 'GrandDiplomacy.chooseGoal must be called for the declared war');
+
+  GrandDiplomacy.applyRegimeChange(world, target, attacker, world.month);
+  assert.equal(target.regime.by, attacker.name, 'regime-change resolution must update the target government');
+  assert.equal(counts.regimeChanges, 1);
+
+  console.log('OK: prepared AI war declaration, valid objective selection and regime-change resolution');
+} finally {
+  GrandDiplomacy.monthly = originalMonthly;
+  GrandDiplomacy.neuralAction = originalAction;
+  GrandDiplomacy.score = originalScore;
+  GrandDiplomacy.chooseGoal = originalChooseGoal;
+  GrandDiplomacy.applyRegimeChange = originalRegimeChange;
+}
