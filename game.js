@@ -4835,7 +4835,7 @@ window.NG={
  syncMPTerritory(data){if(!data||!data.from||!data.region||!data.to)return;S.mpTerritories=S.mpTerritories||{};S.mpTerritories[data.from+'|'+data.region]=data.to;save();if(WMAP.node){WMAP.usig='';updateWorld()}render(true)},
  syncMPTerritories(data){if(!data||typeof data!=='object')return;S.mpTerritories={...(S.mpTerritories||{}),...data};save();if(WMAP.node){WMAP.usig='';updateWorld()}render(true)},
  begin(diff,name,ai){NG._bak=NG._bak||S;window.__NG_MP=1;pause();mpFresh(diff,name,ai);tab='overview';render()},
- end(){window.__NG_MP=0;pause();if(NG._bak){S=NG._bak;NG._bak=null}tab='overview';render()},
+ end(){window.__NG_MP=0;pause();try{if(window.MilMap&&MilMap.core&&MilMap.core.clearNetworkState)MilMap.core.clearNetworkState()}catch(e){console.warn('MP map cleanup',e)}if(NG._bak){S=NG._bak;NG._bak=null}tab='overview';render()},
  load(o){NG._bak=NG._bak||S;window.__NG_MP=1;pause();S={...initial(),...o};ensure();tab='overview';render()},
  tick(){monthTick()},
  gainRegion(r){S.captured=S.captured||[];S.captured.push({name:r.name,from:r.from,pop:r.pop,full:!!r.full});S.regions.push({name:r.name,pop:r.pop,wealth:r.wealth||40,loyalty:30,unrest:40,industry:r.industry||36,infra:r.infra||34,resource:r.resource||'Захвачено',captured:true,from:r.from});S.pop+=r.pop;S.gdp+=r.gdp||0;ch({stability:-3,threat:5},false)},
