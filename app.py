@@ -728,6 +728,16 @@ def strategy_ux_css():
     return FileResponse(BASE / "strategy-ux.css", media_type="text/css")
 
 
+@app.get("/map-command-dock.css")
+def map_command_dock_css():
+    return FileResponse(BASE / "map-command-dock.css", media_type="text/css")
+
+
+@app.get("/novaria-ux-polish.css")
+def novaria_ux_polish_css():
+    return FileResponse(BASE / "novaria-ux-polish.css", media_type="text/css")
+
+
 @app.get("/multiplayer.css")
 def multiplayer_css():
     return FileResponse(BASE / "multiplayer.css", media_type="text/css")
@@ -741,6 +751,11 @@ def music_js():
 @app.get("/city_sat.js")
 def city_sat_js():
     return FileResponse(BASE / "city_sat.js", media_type="application/javascript")
+
+
+@app.get("/battle_damage.js")
+def battle_damage_js():
+    return FileResponse(BASE / "battle_damage.js", media_type="application/javascript")
 
 
 @app.get("/multiplayer.js")
