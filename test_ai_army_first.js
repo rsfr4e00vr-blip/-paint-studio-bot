@@ -1,6 +1,6 @@
 // Run: node test_ai_army_first.js
 // Проверяет: ИИ воюет армией (арсенал вторичен), под угрозой закупает сухопутные части,
-// при нехватке казны использует обычный лимит 150% ВВП и экстренный оборонный лимит 300% ВВП.
+// при нехватке казны использует обычный лимит 150% ВВП и экстренный оборонный лимит 1000% ВВП.
 const assert = require('node:assert/strict');
 global.window = global;
 global.addEventListener = () => {};
@@ -109,9 +109,18 @@ X.war = 9001; Y.war = 9001;
 Object.assign(X, { treasury: X.gdp * .15, exhaustion: 5, morale: 90, power0: 200, power: 45, noCredit: 0, debt: 0 });
 Object.assign(Y, { power: 100, power0: 100 });
 for (let i = 0; i < 3; i++) NationsAI.tick(st);
+const activeWar = WW.wars.find(w => w.id === X.war);
+assert.ok(activeWar, 'survival test war must remain active');
+X.survUntil = WW.month + 1;
+assert.equal(NationsAI.warDebtCeiling(X), X.gdp * 10, 'active survival emergency unlocks 1000% GDP');
+X.survUntil = 0;
+X.power = 100; X.power0 = 100; X.debt = 0; X.emergencyDebt = false;
+if (activeWar.a === X.name) activeWar.score = 80; else activeWar.score = -80;
+assert.equal(NationsAI.warDebtCeiling(X), X.gdp * 1.5, 'normal wartime credit remains capped at 150% GDP');
+X.power = 45;
 assert.ok(X.debt > 0);
-assert.ok(X.debt <= X.gdp * 3);
+assert.ok(X.debt <= X.gdp * 10);
 assert.ok(X.power > 45);
 assert.ok(WW.events.some(e => e.includes('🆘') && e.includes(X.name)));
-console.log('OK: армия важнее арсенала; под угрозой закупается сухопутная армия; обычный кредит ограничен 150%, экстренный оборонный — 300% ВВП');
+console.log('OK: армия важнее арсенала; под угрозой закупается сухопутная армия; обычный кредит ограничен 150%, экстренный оборонный — 1000% ВВП');
 process.exit(0);
