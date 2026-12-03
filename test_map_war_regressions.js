@@ -31,3 +31,10 @@ check(map.includes('function ownerColor(own)'),'each country receives a distinct
 check(game.includes('playerCountry:()=>myName()'),"map garrison layer can exclude the player's own country");
 check(game.includes('compact.milmap.units=compact.milmap.units.map(u=>({id:u.id,own:u.own,sub:u.sub,x:u.x,y:u.y,ang:u.ang,hp:u.hp'), 'quota fallback compacts routes but preserves army identity, type and position');
 check(game.includes('Текущая партия остаётся открытой')&&game.includes('return saved;'),'failed local save reports the problem without resetting the live campaign');
+
+const occStart=game.indexOf('function drawOcc(svg)');
+const occEnd=game.indexOf('const TERRAIN_META',occStart);
+const occupationOverlay=game.slice(occStart,occEnd);
+check(occupationOverlay.includes('enemyOccupied')&&occupationOverlay.includes('enemyocchatch')&&occupationOverlay.includes('r.geo'),'enemy-occupied home provinces receive a distinct red hatch overlay');
+check(game.includes("'|enemyOcc:'+JSON.stringify((S.regions||[]).filter(r=>r&&r.enemyOccupied)"),'world-map refresh signature changes when enemy occupation starts or ends');
+check(map.includes(".concat((MM.garrisons||[]).filter(u=>u&&u.garrison&&SPEC[u.sub]))"),'visible 2D enemy garrisons are rendered outside active wars');
