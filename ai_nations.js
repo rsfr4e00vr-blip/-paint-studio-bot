@@ -58,7 +58,7 @@ const warDebtCeiling=n=>{
 };
 const debtDefaultCeiling=n=>{
  const gdp=Math.max(1,Number(n&&n.gdp)||1);
- if(n&&n.war&&n.emergencyDebt)return gdp*10;
+ if(n&&n.emergencyDebt)return gdp*10;
  return n&&n.war?gdp*1.5:debtLimit(n||{gdp,stability:50,war:false});
 };
 /* Доктрина «воюют армией, а не арсеналом»: ракеты и бомбы только помогают армии и не заменяют её.
