@@ -13,4 +13,4 @@ n=make({treasury:0,debt:1490,power:80,power0:100});assert.equal(ePay(n,'tank'),'
 // Failed resource check must not create debt.
 n=make({treasury:0,rs:{st:{steel:0,fuel:100,energy:100}}});assert.equal(ePay(n,'carrier'),'нет стали');assert.equal(n.debt,0);
 for(const k of ['inf','tank','destroyer','frigate','carrier','submarine','fighter','bomber','aabat','fort'])assert.ok(ECOST[k],`missing AI procurement cost for ${k}`);
-console.log('OK: treasury-first spending, strict 150% wartime ceiling, no debt on failed procurement, all unit classes priced');
+console.log('OK: treasury-first spending, 150% normal and 1000% emergency credit ceilings, no debt on failed procurement, all unit classes priced');
