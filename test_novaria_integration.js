@@ -1,11 +1,11 @@
 const fs=require('fs'),vm=require('vm'),assert=require('assert');
 const html=fs.readFileSync(__dirname+'/game.html','utf8');
 const app=fs.readFileSync(__dirname+'/app.py','utf8');
-assert(html.includes('src="/novaria_worldsystems.js?v=4"'),'game page must load infrastructure module');
-assert(html.includes('/novaria_worldsystems.css?v=4'),'game page must load responsive styles');
+assert.match(html,/src="\/novaria_worldsystems\.js\?v=\d+"/,'game page must load a versioned infrastructure module');
+assert.match(html,/href="\/novaria_worldsystems\.css\?v=\d+"/,'game page must load versioned responsive styles');
 assert(app.includes('@app.get("/novaria_worldsystems.js")'),'server must expose infrastructure module');
 assert(app.includes('@app.get("/novaria_worldsystems.css")'),'server must expose infrastructure styles');
-assert(html.includes('src="/province_grid.js?v=1"'),'game page must load the province grid before the game engine');
+assert.match(html,/src="\/province_grid\.js\?v=\d+"/,'game page must load a versioned province grid before the game engine');
 assert(app.includes('@app.get("/province_grid.js")'),'server must expose the province grid helper');
 const ctx={window:{},console};vm.createContext(ctx);vm.runInContext(fs.readFileSync(__dirname+'/novaria_worldsystems.js','utf8'),ctx);
 const NS=ctx.window.NovaSystems;
