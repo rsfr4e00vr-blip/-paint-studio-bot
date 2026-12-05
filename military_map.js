@@ -381,20 +381,20 @@ function capture(dt){
  if(!env||!env.regionAt)return;
  MM.units.forEach(u=>{
   if(kindOf(u)!=='land')return;
-  u.capT=(u.capT||0)+dt;if(u.capT<.5){return}const dd=u.capT;u.capT=0;
+  u.capT=(u.capT||0)+dt;if(u.capT<.5)return;const dd=u.capT;u.capT=0;
   const ra=regionAtSim(u.x,u.y);if(!ra){u.cap=0;u.capId=null;return}
   const contested=MM.units.some(t=>t.hp>0&&isEnemy(u,t)&&kindOf(t)==='land'&&dist([u.x,u.y],[t.x,t.y])<10);
   if(u.own===ME){
-   if(!ra.enemyWar||ra.mine||ra.occupied||contested||u.hp<20){if(!contested){u.cap=0;u.capId=null}return}
+   if(!ra.enemyWar||ra.mine||contested||u.hp<20){if(!contested){u.cap=0;u.capId=null}return}
    if(u.capId!==ra.id){u.capId=ra.id;u.cap=0}
    u.cap+=dd;
    if(u.cap>=7){u.cap=0;u.capId=null;env.takeRegion(ra);addBase(ra);say('🚩 Захвачена область: '+ra.name,true);addFx(u.x,u.y,'flag',1)}
   }else{
-   /* Враг может отбить не только исходно нашу область, но и область, временно занятую нами в этой войне. */
-   if(!(ra.mine||ra.occupied)||contested)return;
+   if(!(ra.mine||ra.occupied)||ra.owner===u.own||contested)return;
    if(u.capId!==ra.id){u.capId=ra.id;u.cap=0}
    u.cap+=dd;
-   if(u.cap>=14){u.cap=0;u.capId=null;if(env.enemyRaid)env.enemyRaid(ra);MM.bases=MM.bases.filter(b=>b.id!==ra.id);addFx(u.x,u.y,'flag',1);say('⚠️ Противник отбил область: '+ra.name,true)}}
+   if(u.cap>=14){u.cap=0;u.capId=null;if(env.enemyRaid)env.enemyRaid(ra,u);MM.bases=MM.bases.filter(b=>b.id!==ra.id);addFx(u.x,u.y,'flag',1);say('⚠️ Противник занял область: '+ra.name,true)}
+  }
  })}
 function addBase(ra){if(MM.bases.some(b=>b.id===ra.id))return;const w=snap('sea',ra.x,ra.y,120,true),p=w>=0?cellPt(w):[ra.x,ra.y];MM.bases.push({id:ra.id,name:ra.name,x:ra.x,y:ra.y,px:p[0],py:p[1],own:ME})}
 
@@ -597,8 +597,14 @@ function commander(w,mine){
   let tgt=null;
   if(invaders.some(i=>kindOf(i)==='land'))tgt=invaders.filter(i=>kindOf(i)==='land').sort((p,q)=>dist([p.x,p.y],[home.x,home.y])-dist([q.x,q.y],[home.x,home.y]))[0];
   else if(lostTargets.length){const t=lostTargets.slice().sort((a,b)=>dist([a.x,a.y],[home.x,home.y])-dist([b.x,b.y],[home.x,home.y]))[0];tgt={x:t.x,y:t.y,occ:true};}
-  else if(st.tact==='attack'){tgt=nearest({x:c[0],y:c[1]},mL);tgt=tgt?tgt.m:null;
-   if(!tgt){const mb=MM.bases.filter(b=>b.own===ME).sort((p,q)=>dist(c,[p.x,p.y])-dist(c,[q.x,q.y]))[0];if(mb)tgt={x:mb.x,y:mb.y}}}
+  else if(st.tact==='attack'){
+   tgt=nearest({x:c[0],y:c[1]},mL);tgt=tgt?tgt.m:null;
+   if(!tgt&&env.enemyTargets){
+    const targets=(env.enemyTargets(w)||[]).map(t=>({...t,...toSim({x:t.x,y:t.y})}));
+    const target=nearest({x:c[0],y:c[1]},targets);if(target)tgt=target.m;
+   }
+   if(!tgt){const mb=MM.bases.filter(b=>b.own===ME).sort((p,q)=>dist(c,[p.x,p.y])-dist(c,[q.x,q.y]))[0];if(mb)tgt={x:mb.x,y:mb.y}}
+  }
   const order=L.slice().sort((p,q)=>tgt?dist([p.x,p.y],[tgt.x,tgt.y])-dist([q.x,q.y],[tgt.x,tgt.y]):0);
   const send=defending?Math.max(2,Math.ceil(order.length*.75)):(order.length>=3?Math.ceil(order.length*.75):order.length);   /* при наступлении четверть армии остаётся в резерве */
   /* глубокая оборона: если вторжение сильнее — отходим под защиту укрепрайона и бьём оттуда */
