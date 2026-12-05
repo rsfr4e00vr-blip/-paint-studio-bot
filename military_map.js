@@ -744,8 +744,9 @@ function worldCountryEntries(){
 }
 function worldStatsFor(name){
  const nation=env&&env.enemyNation?env.enemyNation(name):null;
- const units=(MM.units||[]).filter(u=>u&&u.own===name&&u.hp>0).concat((MM.garrisons||[]).filter(u=>u&&u.own===name&&u.garrison&&SPEC[u.sub]));
- if(!nation&&!units.length)return null;
+ const units=(MM.units||[]).filter(u=>u&&u.own===name&&u.hp>0&&SPEC[u.sub]);
+ const garrisons=(MM.garrisons||[]).filter(u=>u&&u.own===name&&u.garrison&&SPEC[u.sub]);
+ if(!nation&&!units.length&&!garrisons.length)return null;
  const count=predicate=>units.filter(u=>predicate(u)).length;
  return{
   power:Math.max(0,Number(nation&&nation.power)||0),
@@ -753,7 +754,9 @@ function worldStatsFor(name){
   aa:Math.max(0,Number(nation&&nation.aa)||0),
   morale:clampN(Number(nation&&nation.morale)||0,0,100),
   exhaustion:clampN(Number(nation&&nation.exhaustion)||0,0,100),
-  mapUnits:units.length,
+  mapUnits:units.length+garrisons.length,
+  activeUnits:units.length,
+  garrisonMarkers:garrisons.length,
   infantry:count(u=>u.sub==='inf'),
   tanks:count(u=>u.sub==='tank'),
   aircraft:count(u=>SPEC[u.sub].kind==='air'&&!SPEC[u.sub].static),
