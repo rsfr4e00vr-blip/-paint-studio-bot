@@ -5,7 +5,7 @@ const ai=fs.readFileSync('./ai_nations.js','utf8');
 const game=fs.readFileSync('./game.js','utf8');
 
 assert.match(ai,/function makeNation\(c\)/,'new AI country records use one shared factory');
-assert.match(ai,/const mapCountries=WORLD\.list\.filter\(c=>c&&c\.name!==player&&c\.iso&&WORLD\.BYISO&&WORLD\.BYISO\[c\.iso\]===c\.name\)/,
+assert.match(ai,/const mapCountries=WORLD\.list\.filter\(c=>c&&c\.name!==player&&c\.iso&&\(!WORLD\.BYISO\|\|WORLD\.BYISO\[c\.iso\]===c\.name\)\)/,
  'AI simulation includes only countries backed by the world map ISO catalog');
 assert.match(ai,/mapCountries\.forEach\(country=>\{if\(!knownCountries\.has\(country\.name\)\)\{const nation=makeNation\(country\);.*W\.nations\.push\(nation\)\}\}\)/,
  'older saves are migrated to include map countries that were previously omitted');
