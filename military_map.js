@@ -731,21 +731,17 @@ function seedWorldGarrisons(){
    }
   }
   if(!point)return;
-  const unit={id:'g:'+name+':inf',own:name,sub:'inf',x:point[0],y:point[1],ang:0,hp:100,path:[],mission:'idle',fuel:0,name:'Гарнизон '+name,garrison:true};
-  syncWorldMilitaryStats(unit,name);
-  MM.garrisons.push(unit);
+  const add=(sub,x,y,label)=>{
+   const unit={id:'g:'+name+':'+sub,own:name,sub,x,y,ang:0,hp:100,path:[],mission:'idle',fuel:SPEC[sub].range||0,name:label,garrison:true};
+   syncWorldMilitaryStats(unit,name);
+   MM.garrisons.push(unit);
+  };
+  add('inf',point[0],point[1],'Гарнизон '+name);
  });
  MM.garrisons=MM.garrisons.filter(u=>u&&u.garrison&&!active.has(String(u.own))&&u.own!==player&&seen.has(String(u.own)));
 }
 function refreshWorldMilitary(){
  seedWorldGarrisons();
- if(env&&typeof env.countryPvoMarkers==='function'){
-  try{
-   const markers=env.countryPvoMarkers();
-   MM.pvoMarkers=(Array.isArray(markers)?markers:[]).filter(p=>Number.isFinite(Number(p.x))&&Number.isFinite(Number(p.y))).map(p=>({...p,...toSim(p)}));
-   MM.pvoSig=MM.pvoMarkers.map(p=>p.name+':'+Math.round(p.x)+':'+Math.round(p.y)).join('|');
-  }catch(e){console.warn('MM PVO sync',e)}
- }
 }
 /* Находим клетку суши строго внутри территории указанной страны.
    snap() ищет ближайшую сушу глобально, поэтому его результат обязательно перепроверяется
