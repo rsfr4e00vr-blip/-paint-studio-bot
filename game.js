@@ -247,7 +247,7 @@ const isMe=o=>!!o&&o===myName();
    Порядок: общий список мультиплеера → моя страна → области, которые я захватил → ИИ-владелец → аннексия → вассал → исходная страна. */
 function regionOwner(C,r){const mp=mpRegionOwner(C,r);if(mp)return mp;const nm=C.name,me=myName(),rc=nm&&S.relations.find(x=>x.name===nm),aiOwner=S.aiWorld&&S.aiWorld.owners&&S.aiWorld.owners[nm];
  if(nm&&(nm===me||(rc&&rc.self))){
-  const clean=v=>String(v||'').replace(/ \\(.*\\)$/,'').trim();
+  const clean=v=>String(v||'').replace(/ \(.*\)$/,'').trim();
   const regionName=clean(r.n||r.name);
   const homeRegion=(S.regions||[]).find(q=>(q.geo!=null&&r.id!=null&&String(q.geo)===String(r.id))||clean(q.name)===regionName);
   const enemyHolder=(S.enemyOccupied&&S.enemyOccupied[regionName])||(homeRegion&&homeRegion.enemyOccupiedBy);
@@ -256,7 +256,7 @@ function regionOwner(C,r){const mp=mpRegionOwner(C,r);if(mp)return mp;const nm=C
   return lt||me
  }
  if(taken()[r.id])return me;
- const regionName=String(r.n||'').replace(/ \\(.*\\)$/,'');
+ const regionName=String(r.n||'').replace(/ \(.*\)$/,'');
  const ro=S.aiWorld&&S.aiWorld.regionOwners&&S.aiWorld.regionOwners[nm+'|'+regionName];if(ro)return ro;
  if(aiOwner)return aiOwner;
  const oc=S.aiWorld&&S.aiWorld.owners&&S.aiWorld.owners[nm+':occupied'];
@@ -3436,7 +3436,7 @@ function warTick(){
       if(!Number.isFinite(q.cx)||!Number.isFinite(q.cy))return;
       const p={x:q.cx*1000/Math.max(1,Number(geo.W)||1000),y:q.cy*575/Math.max(1,Number(geo.H)||575)};
       if(q.id!=null)byId.set(String(q.id),p);
-      const n=String(q.n||'').replace(/ \\(.*\\)$/,'');if(n&&!byName.has(n))byName.set(n,p);
+      const n=String(q.n||'').replace(/ \(.*\)$/,'');if(n&&!byName.has(n))byName.set(n,p);
     }));
     coordCache=window.__novariaWarRegionCoords={geo,byId,byName};
   }
@@ -4868,7 +4868,7 @@ function mmGeom(x,y){const key=Math.floor(y/2)*500+Math.floor(x/2);if(mmCache.ha
   if(r){hit={C,r};break}}
  if(mmCache.size>12000){let n=0;for(const k of mmCache.keys()){mmCache.delete(k);if(++n>=2000)break}}mmCache.set(key,hit);return hit}
 function mmRegionAt(x,y){const g=mmGeom(x,y);if(!g)return null;const {C,r}=g;
- const owner=regionOwner(C,r),mine=isMe(owner),name=String(r.n||C.name).replace(/ \\(.*\\)$/,'');
+ const owner=regionOwner(C,r),mine=isMe(owner),name=String(r.n||C.name).replace(/ \(.*\)$/,'');
  const war=(S.wars||[]).find(w=>!w.won&&(w.n===C.name||(C.name===myName()&&w.n===owner)));
  const homeOccupied=C.name===myName()&&!!((S.enemyOccupied&&S.enemyOccupied[name])||owner!==C.name);
  const occupied=!!(war&&(war.occ||[]).includes(r.id))||!!taken()[r.id]||homeOccupied;
@@ -4878,7 +4878,7 @@ window.NG.__mm={get WMAP(){return WMAP},get GEO(){return GEO},
  env(){return{GEO,WMAP,S:()=>S,playerCountry:()=>myName(),save,toast,play,pause,isRunning:()=>running,difficulty:()=>S.difficulty||'normal',regionAt:mmRegionAt,
   wars:()=>(S.wars||[]).filter(w=>!w.won),
   warTargets(w){const rg=regsOf(w.n)||[],cm=normCmd(w),occ=new Set(w.occ||[]),tk=taken(),pri={};(cm.regions||[]).forEach((n,i)=>pri[n]=i+1);
-   return rg.filter(x=>Number.isFinite(x.cx)&&Number.isFinite(x.cy)&&(!tk[x.id]||occ.has(x.id))).map(x=>({id:x.id,name:String(x.n).replace(/ \\(.*\\)$/,''),x:x.cx,y:x.cy,occ:occ.has(x.id),pri:pri[x.n]||0}))},
+   return rg.filter(x=>Number.isFinite(x.cx)&&Number.isFinite(x.cy)&&(!tk[x.id]||occ.has(x.id))).map(x=>({id:x.id,name:String(x.n).replace(/ \(.*\)$/,''),x:x.cx,y:x.cy,occ:occ.has(x.id),pri:pri[x.n]||0}))},
   enemyTargets(w){
    const units=(window.MilMap&&MilMap.core&&MilMap.core.MM.units||[]).filter(u=>u.own===w.n&&u.hp>0&&u.sub!=='fighter'&&u.sub!=='bomber');
    const spawn=this.enemySpawn(w.n),sx=(Number(GEO.W)||1000)/1000,sy=(Number(GEO.H)||575)/575;
@@ -4886,7 +4886,7 @@ window.NG.__mm={get WMAP(){return WMAP},get GEO(){return GEO},
    const targets=[];
    Object.values(GEO.c||{}).forEach(C=>(C.regs||[]).forEach(r=>{
     if(!Number.isFinite(r.cx)||!Number.isFinite(r.cy)||regionOwner(C,r)!==myName())return;
-    const name=String(r.n||C.name).replace(/ \\(.*\\)$/,'');
+    const name=String(r.n||C.name).replace(/ \(.*\)$/,'');
     targets.push({id:r.id,name,country:C.name,x:r.cx,y:r.cy,pri:0});
    }));
    if(source.length)targets.sort((a,b)=>{
