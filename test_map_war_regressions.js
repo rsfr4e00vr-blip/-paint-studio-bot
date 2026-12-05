@@ -13,11 +13,13 @@ check(map.includes('const aiInterval=forceLoad>=240?7:forceLoad>=150?5.5:forceLo
 check(map.includes('const baseFrame=IS_MOBILE?(warCount>=5?125:90):(warCount>=10?150:warCount>=5?110:83)'),'map paint cadence adapts to war load');
 check(map.includes('const forceLoad=MM.units.length+(MM.remoteUnits||[]).length'),'map renderer measures active unit load');
 check(map.includes('forceLoad>=240?7:forceLoad>=150?5.5:forceLoad>=90?4:'),'AI planning interval grows with unit count to reduce mobile load');
-check(map.includes("const warCount=env&&typeof env.wars==='function'?env.wars().filter"),'war count is defined in the render frame scope');
+check(map.includes("const warCount=(env&&typeof env.wars==='function'?env.wars().filter")&&map.includes("typeof env.worldWars==='function'?env.worldWars().length:0)"),'render frame counts both player wars and world AI wars');
 check(map.includes("support:Math.max(1,Math.round((1+Math.floor(pw/90))*aiScale))"),'enemy AI has an anti-air support force target');
 check(map.includes("sub='aabat';nm='Батарея ПВО противника'"),'enemy AI can deploy visible anti-air batteries');
 check(map.includes("side=u.own===ME?'m':'e:'+String(u.own)"),'enemy nations are clustered separately on the map');
 check(map.includes('mm-enemy-card')&&map.includes('Силы противника на карте'),'enemy force composition and read-only unit inspection are displayed');
+check(map.includes('function worldStatsFor(name)')&&map.includes('activeUnits:units.length')&&map.includes('garrisonMarkers:garrisons.length')&&map.includes('На карте: <b>'),'enemy inspection shows live map unit counts and composition');
+check(map.includes('stats.morale')&&map.includes('stats.exhaustion'),'enemy inspection displays synchronized morale and exhaustion');
 check(map.includes('function seedWorldGarrisons()'),'2D garrisons are seeded for countries outside active wars');
 check(map.includes("add('inf'"),'peacetime map uses compact infantry garrisons');
 check(!map.slice(map.indexOf('function seedWorldGarrisons()'),map.indexOf('function activateWarForces(name)')).includes("add('aabat'"),'peace map does not flood the world with anti-air icons');

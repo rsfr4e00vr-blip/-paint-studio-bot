@@ -7,7 +7,7 @@ function init(S){
  if(!S.aiWorld||!Array.isArray(S.aiWorld.nations)){
   S.aiWorld={version:3,month:0,nations:WORLD.list.filter(c=>c.name!==player).slice(0,194).map(c=>({name:c.name,iso:c.iso||'',pop:Math.max(.02,+c.pop||1),gdp:Math.max(1,(+c.pop||1)*(+c.inc||1)*100),power:Math.max(5,+c.power||15),stability:R(48,78),treasury:R(500,2400),growth:R(.002,.009),relations:R(-18,35),allies:[],war:null,owner:null,annexed:false,trait:c.trait||'',manpower:Math.max(5,(+c.pop||1)*.035),morale:R(65,90),exhaustion:0,industry:R(.7,1.3),infrastructure:R(.7,1.3),research:R(.5,1.2),exports:0,imports:0,cooldown:0,tradePartners:[]})),events:[],alliances:[],wars:[],owners:{},player};
  }
- const W=S.aiWorld;W.version=3;W.player=player;W.events||=[];W.wars||=[];W.alliances||=[];W.owners||={};W.regionOwners||={};
+ const W=S.aiWorld;W.version=3;W.player=player;W.events||=[];W.wars||=[];W.alliances||=[];W.owners||={};W.regionOwners||={};W.regionOccupation||={};
  W.brain||={nn:null,steps:0,stat:{},mem:[],avg:0};
  /* gdp0 — ВВП на старте игры. Для старых сохранений восстанавливаем по той же формуле, по которой мир создавался. */
  W.nations.forEach(n=>{if(!(n.gdp0>0)){const c=window.WORLD&&WORLD.map&&WORLD.map[n.name];n.gdp0=c?Math.max(1,(+c.pop||1)*(+c.inc||1)*100):n.gdp}n.power0??=Math.max(1,Number(n.power)||1);n.gh||=[];n.gpeak??=n.gdp});
@@ -265,14 +265,25 @@ function fight(W,w,a,b,A){
  const aid=w.joinedA.reduce((s,x)=>s+(A.find(n=>n.name===x)?.power||0)*.3,0),bid=w.joinedB.reduce((s,x)=>s+(A.find(n=>n.name===x)?.power||0)*.35,0);
  const sa=C(100-a.exhaustion*.55-(a.treasury<a.gdp*.004?25:0)+a.infrastructure*4+a.industry*3+(a.manpower< a.pop*.008?-18:0),12,115),sb=C(100-b.exhaustion*.55-(b.treasury<b.gdp*.004?25:0)+b.infrastructure*4+b.industry*3+(b.manpower< b.pop*.008?-18:0),12,115);
  const atk=a.power*(.65+a.morale/180)*sa/100+aid,def=b.power*(.72+b.morale/170)*sb/100+bid+R(0,b.infrastructure*3);
- let delta=C((atk-def)/Math.max(30,atk+def)*24+R(-2.5,2.5),-9,9);w.score=C(w.score+delta,-100,100);w.front=C(50+w.score/2,0,100);
+ let delta=C((atk-def)/Math.max(30,atk+def)*24+R(-2.5,2.5),-9,9);
+ const occupations=Object.entries(W.regionOccupation||{}),occupiedA=occupations.filter(([key,holder])=>key.startsWith(w.b+'|')&&holder===w.a).length,occupiedB=occupations.filter(([key,holder])=>key.startsWith(w.a+'|')&&holder===w.b).length;
+ delta=C(delta+C((occupiedA-occupiedB)*.45,-2.5,2.5),-9,9);w.score=C(w.score+delta,-100,100);w.front=C(50+w.score/2,0,100);
  strike(W,w,a,b,true);strike(W,w,b,a,false);
  let la=Math.max(.05,def/Math.max(1,atk)*.32)*R(.7,1.3),lb=Math.max(.05,atk/Math.max(1,def)*.32)*R(.7,1.3);a.power=Math.max(1,a.power-la);b.power=Math.max(1,b.power-lb);w.lossA+=la;w.lossB+=lb;
  a.treasury=Math.max(0,a.treasury-a.gdp*.0028-la*.3);b.treasury=Math.max(0,b.treasury-b.gdp*.0022-lb*.3);a.exhaustion=C(a.exhaustion+1.15,0,100);b.exhaustion=C(b.exhaustion+.95,0,100);
  w.supplyA=sa;w.supplyB=sb;w.encirclementA=w.encirclementA||0;w.encirclementB=w.encirclementB||0;if(w.front>72&&sa>60&&Math.random()<.16)w.encirclementB=C(w.encirclementB+1,0,5);else if(w.front<55)w.encirclementB=Math.max(0,w.encirclementB-1);if(w.front<28&&sb>60&&Math.random()<.16)w.encirclementA=C(w.encirclementA+1,0,5);else if(w.front>45)w.encirclementA=Math.max(0,w.encirclementA-1);if(w.encirclementA>=4)w.score=C(w.score-9,-100,100);if(w.encirclementB>=4)w.score=C(w.score+9,-100,100);if(w.months%4===0)ev(W,`🪖 Фронт ${a.name}—${b.name}: контроль ${Math.round(w.front)}%, снабжение ${Math.round(sa)}/${Math.round(sb)}%, окружение ${w.encirclementA}/${w.encirclementB}`);
 }
 function peace(W,w,a,b,A){
+ const occupations=W.regionOccupation||{},entries=Object.entries(occupations);
+ const occupiedA=entries.filter(([key,holder])=>key.startsWith(w.b+'|')&&holder===w.a).length,occupiedB=entries.filter(([key,holder])=>key.startsWith(w.a+'|')&&holder===w.b).length;
+ w.score=C(w.score+(occupiedA-occupiedB)*4,-100,100);
  let win=w.score>=0?a:b,lose=win===a?b:a,margin=Math.abs(w.score),share=C(.06+margin/500+R(0,.04),.05,.28);
+ entries.forEach(([key,holder])=>{
+  const country=key.slice(0,key.indexOf('|'));
+  if(country!==w.a&&country!==w.b)return;
+  if(margin>18&&country===lose.name&&holder===win.name)W.regionOwners[key]=holder;
+  delete occupations[key];
+ });
  if(margin>18){let g=lose.gdp*share;win.gdp+=g*.72;lose.gdp-=g;lose.gpeak=Math.max(lose.gdp,(lose.gpeak||lose.gdp)*(1-share));win.gpeak=Math.max(win.gpeak||0,win.gdp);win.treasury+=Math.min(lose.treasury*.18,win.gdp*.025);lose.treasury*=.82;lose.pop*=1-share*.12;lose.stability=C(lose.stability-8-margin*.08,5,95);lose.relations-=12;win.relations+=5;lose.dmg=(lose.dmg||0)+share*40;lose.industry=C(lose.industry*(1-share*.5),.3,3);lose.infrastructure=C(lose.infrastructure*(1-share*.4),.3,3);lose.fx=C((lose.fx||100)*(1.25+share*2),45,950);lose.exhaustion=C(lose.exhaustion+share*50,0,100);win.deterUntil=W.month+(margin>40?18:12);
   const goalHit=win===a&&(w.goal==='regime'||w.goal==='territory');
   if(goalHit&&w.goal==='regime'&&margin>=30){

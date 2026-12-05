@@ -118,4 +118,33 @@ setEnv({
 mk('me','inf',80,80);M.capture(7);
 assert.equal(recaptured,1,'player can recapture a home province occupied by the enemy');
 
+
+ // 12) Войны ИИ против ИИ используют общий боевой движок, маршруты и захват провинций.
+ reset();
+ const worldWar={id:'ww:Alpha:Beta',a:'Alpha',b:'Beta'};
+ const hostile=(a,b)=>(a==='Alpha'&&b==='Beta')||(a==='Beta'&&b==='Alpha');
+ setEnv({
+  S:()=>({money:9999,army:40000}),save(){},toast(){},wars:()=>[],
+  worldWars:()=>[worldWar],areHostile:hostile,
+  worldWarTargets:(w,attacker)=>attacker==='Alpha'?[{id:'Beta:1',x:120,y:20}]:[{id:'Alpha:1',x:40,y:20}],
+  regionAt:(x,y)=>({id:x<60?'Alpha:1':'Beta:1',name:x<60?'Alpha province':'Beta province',country:x<60?'Alpha':'Beta',owner:x<60?'Alpha':'Beta',mine:false,occupied:false})
+ });
+ const alpha=mk('Alpha','inf',20,20),beta=mk('Beta','inf',120,20);
+ M.aiThink();
+ assert.ok(alpha.path.length>0,'Alpha army receives an offensive route into Beta territory');
+ assert.ok(beta.path.length>0,'Beta army receives an offensive route into Alpha territory');
+ reset();let worldCaptures=0;
+ setEnv({
+  S:()=>({money:9999,army:40000}),save(){},toast(){},wars:()=>[],
+  areHostile:hostile,
+  regionAt:()=>({id:'Beta:1',name:'Beta province',country:'Beta',owner:'Beta',mine:false,occupied:false}),
+  captureWorldRegion:(ra,u)=>{assert.equal(u.own,'Alpha');worldCaptures++}
+ });
+ mk('Alpha','inf',100,20);M.capture(14);
+ assert.equal(worldCaptures,1,'AI ground units persist a province occupation through the world-state adapter');
+ reset();
+ setEnv({S:()=>({money:9999,army:40000}),save(){},toast(){},wars:()=>[],areHostile:hostile});
+ const aiA=mk('Alpha','inf',80,80),aiB=mk('Beta','inf',82,80),worldRandomBefore=Math.random;Math.random=()=>.5;M.combat(1);Math.random=worldRandomBefore;
+ assert.ok(aiA.hp<100||aiB.hp<100,'hostile AI nations can engage each other in the shared combat engine');
+
 console.log('OK: пути суши/моря, управление, топливо, бои, перехват, захват, бомбардировка, сетевая карта, блокада и воздушная поддержка');
