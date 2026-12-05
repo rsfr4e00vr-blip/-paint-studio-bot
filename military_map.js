@@ -756,12 +756,13 @@ function countryLandSpot(name,preferred,radius){
  /* Запасной поиск нужен не только когда GEO отсутствует, но и когда GEO.c частично загружен
     или не содержит запись страны. При наличии regionAt точка принимается только после
     проверки владельца: это не позволяет спавнить подкрепления на нейтральной/чужой земле. */
+ const belongsToCountry=ra=>!!ra&&String(ra.owner||ra.country||'')===String(name);
  const fallback=()=>{
   if(!p)return null;
   const q=snap('land',p.x,p.y,Math.max(18,Number(radius)||30));
   if(q<0)return null;
   const pt=cellPt(q),ra=regionAtSim(pt[0],pt[1]);
-  return env.GEO?(ra&&ra.country===name?pt:null):(!ra||ra.country===name?pt:null);
+  return env.GEO?(belongsToCountry(ra)?pt:null):(!ra||belongsToCountry(ra)?pt:null);
  };
  if(!env.GEO)return fallback();
  const countries=Object.values(env.GEO.c||{});
@@ -779,11 +780,11 @@ function countryLandSpot(name,preferred,radius){
  const rad=Math.max(18,Number(radius)||30);
  for(const c of candidates){
   const direct=regionAtSim(c.x,c.y);
-  if(direct&&direct.country===name&&okCell('land',cellOf(c.x,c.y)))return[c.x,c.y];
+  if(belongsToCountry(direct)&&okCell('land',cellOf(c.x,c.y)))return[c.x,c.y];
   const q=snap('land',c.x,c.y,rad);
   if(q<0)continue;
   const pt=cellPt(q),ra=regionAtSim(pt[0],pt[1]);
-  if(ra&&ra.country===name)return[pt[0],pt[1]];
+  if(belongsToCountry(ra))return[pt[0],pt[1]];
  }
  return fallback();
 }
@@ -1051,7 +1052,7 @@ function paintHud(force){if(force)paintClock();
  p.hidden=!MM.open;if(!MM.open)return;
  const chips=mine.map(x=>`<button class="mm-chip${x.id===MM.sel?' on':''}" onclick="H.mmSel('${x.id}')">${SPEC[x.sub].icon}<small>${Math.round(x.hp)}%</small></button>`).join('');
  let card=MM.mode==='placeAA'?'<p class="mm-hint">🛡️ Режим размещения ПВО: нажмите на любую сушу, чтобы установить батарею за 500 млн.</p>':'<p class="mm-hint">Нажмите на свою часть на карте (или значок ниже), затем нажмите точку на карте — отряд пойдёт туда сам.</p>';
- if(inspected&&inspected.own!==ME&&!u){const S=SPEC[inspected.sub];card=`<div class="mm-card mm-enemy-card"><b>🔎 ${S.icon} ${inspected.name||S.name}</b><small>${inspected.own} · ${S.kind==='land'?'суша':S.kind==='sea'?'море':'воздух'} · ${MISS[inspected.mission]||'на позиции'}</small><div>Состояние ${bar(inspected.hp,100,'#e0443e')}</div><small>Это подразделение противника. Его приказы доступны только ИИ.</small></div>`}
+ if(inspected&&inspected.own!==ME&&!u){const S=SPEC[inspected.sub],stats=inspected.worldStats;card=`<div class="mm-card mm-enemy-card"><b>🔎 ${S.icon} ${inspected.name||S.name}</b><small>${inspected.own} · ${S.kind==='land'?'суша':S.kind==='sea'?'море':'воздух'} · ${MISS[inspected.mission]||'на позиции'}</small><div>Состояние ${bar(inspected.hp,100,'#e0443e')}</div>${stats?`<small>Сила государства: <b>${Math.round(stats.power)}</b> · людской резерв: <b>${Math.round(stats.manpower)}</b> · ПВО: <b>${stats.aa.toFixed(1)}</b></small>`:''}<small>Это подразделение противника. Его приказы доступны только ИИ.</small></div>`}
  if(u&&u.own===ME){const S=SPEC[u.sub],air=S.kind==='air';
   card=`<div class="mm-card"><b>${S.icon} ${u.name}</b><small>${MISS[u.mission]||''} · ${S.kind==='land'?'суша':S.kind==='sea'?'море':'воздух'}</small>
   <div>Состояние ${bar(u.hp,100,'#4ad66d')}</div>${air?`<div>Топливо ${bar(u.fuel,S.range,'#5aa9ff')} <small>радиус ${Math.round(S.range/2)}</small></div>`:''}
