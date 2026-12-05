@@ -73,6 +73,8 @@ jobs:
         run: node test_country_selection_map_only.js
       - name: AI-vs-AI live map war synchronization
         run: node test_world_war_map_sync.js
+      - name: Complete map-backed AI country catalog
+        run: node test_world_catalog_completeness.js
       - name: Military map rendering smoke test
         run: node test_paint_smoke.js
       - name: Enemy recapture of occupied regions
