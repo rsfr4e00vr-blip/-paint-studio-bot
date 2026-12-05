@@ -76,6 +76,7 @@ setEnv({
  playerCountry:()=> 'Home',
  worldCountries:()=>Object.keys(countryGeometry).map(name=>({name,geometry:countryGeometry[name]})),
  enemyNation:name=>nationStats[name],
+ countryPvoMarkers:()=>[{x:40,y:40,name:'Alpha'}],
  wars:()=>[],
  regionAt:(x,y)=>({id:'world:'+x+':'+y,name:'World',x,y,country:x<70?'Alpha':'Beta',owner:x<70?'Alpha':'Beta',mine:false})
 });
@@ -84,7 +85,10 @@ assert.equal(MM.garrisons.length,2,'one visible reserve marker is created for ea
 assert.equal(M.visibleArmyUnits().filter(u=>u.garrison).length,2,'world garrisons are included in the rendered unit layer');
 assert.equal(MM.garrisons.find(u=>u.own==='Alpha').worldStats.power,42,'military power is copied from authoritative AI state');
 assert.equal(MM.garrisons.find(u=>u.own==='Beta').worldStats.manpower,25,'manpower is synchronized from authoritative AI state');
-assert.ok(Array.isArray(MM.pvoMarkers),'global air-defense markers are initialized');
+assert.equal(MM.pvoMarkers.length,1,'global air-defense markers are synchronized');
+assert.equal(MM.pvoMarkers[0].x,40,'PVO marker uses world-map coordinates');
+nationStats.Alpha.power=50;M.refreshWorldMilitary();
+assert.equal(MM.garrisons.find(u=>u.own==='Alpha').worldStats.power,50,'world military values refresh when AI state changes');
 setEnv({
  S:()=>({money:9999,army:40000}),save(){},toast(){},
  GEO:{W:1000,H:575,c:countryGeometry},
