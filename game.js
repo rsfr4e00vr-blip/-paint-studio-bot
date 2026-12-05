@@ -268,6 +268,7 @@ function regionOwner(C,r){const mp=mpRegionOwner(C,r);if(mp)return mp;const nm=C
  }
  if(taken()[r.id])return me;
  const regionName=String(r.n||'').replace(/ \(.*\)$/,'');
+ const worldOccupier=S.aiWorld&&S.aiWorld.regionOccupation&&S.aiWorld.regionOccupation[nm+'|'+regionName];if(worldOccupier)return worldOccupier;
  const ro=S.aiWorld&&S.aiWorld.regionOwners&&S.aiWorld.regionOwners[nm+'|'+regionName];if(ro)return ro;
  if(aiOwner)return aiOwner;
  const oc=S.aiWorld&&S.aiWorld.owners&&S.aiWorld.owners[nm+':occupied'];
@@ -277,7 +278,7 @@ function regionOwner(C,r){const mp=mpRegionOwner(C,r);if(mp)return mp;const nm=C
  return nm}
 function ownerColor(owner,C,i){if(owner==='Вассал: '+C.name)return VAS;if(isMe(owner))return MYC;const w=WORLD.map[owner];return baseCol(w?(w.iso||w.name):owner,i)}
 function regFill(C,r,i){const owner=regionOwner(C,r);if(isMe(owner))return MYC;return owner===C.name?baseCol(C.iso,i):ownerColor(owner,C,i)}
-const ownSig=()=>JSON.stringify(S.captured||[])+'|'+Object.keys(taken()).join(',')+'|'+S.relations.filter(r=>r.annexed).map(r=>r.name).join(',')+'|'+myName()+'|'+(S.puppets||[]).join(',')+'|'+JSON.stringify(S.aiWorld&&S.aiWorld.owners||{})+'|'+JSON.stringify(S.aiWorld&&S.aiWorld.regionOwners||{})+'|'+JSON.stringify(S.lostTo||{})+'|'+JSON.stringify(S.mpTerritories||{});
+const ownSig=()=>JSON.stringify(S.captured||[])+'|'+Object.keys(taken()).join(',')+'|'+S.relations.filter(r=>r.annexed).map(r=>r.name).join(',')+'|'+myName()+'|'+(S.puppets||[]).join(',')+'|'+JSON.stringify(S.aiWorld&&S.aiWorld.owners||{})+'|'+JSON.stringify(S.aiWorld&&S.aiWorld.regionOwners||{})+'|'+JSON.stringify(S.aiWorld&&S.aiWorld.regionOccupation||{})+'|'+JSON.stringify(S.lostTo||{})+'|'+JSON.stringify(S.mpTerritories||{});
 function cityDamageSignature(){return (S.regions||[]).map(r=>(r.name||'')+':'+(r.assets||[]).map(a=>Math.round(Number(a.condition)||0)).join(',')+JSON.stringify(Object.fromEntries(Object.entries(r.townHit||{}).map(([k,v])=>[k,Math.round(v)])))).join('|')+'|'+(S.wars||[]).map(w=>Math.round(Object.values(w.regEco||{}).reduce((a,b)=>a+b,0))+':'+Math.round(Object.values(w.dmg||{}).reduce((a,d)=>a+d.infra+d.civ+d.mil,0))).join(',')+'|rd:'+JSON.stringify(S.aiWorld&&S.aiWorld.regionDamage||{})+'|fp:'+JSON.stringify((S.foreignInvestments||[]).map(p=>[p.id,p.status,Math.round(Number(p.constructionProgress)||0),Math.round(Number(p.balance)||0)]))}
 /* ---------- города в областях: у каждой области несколько городов (число зависит от населения) ---------- */
 const TWC={},TWPOS={},TWRAD={};
@@ -435,16 +436,33 @@ function updateEthnicOverlay(svg){
 function enemyOccupationGeoIds(){
  const out=new Set(),regions=(S.regions||[]).filter(r=>r&&(r.enemyOccupied||((S.enemyOccupied||{})[r.name])));
  const countries=Object.values(GEO&&GEO.c||{}),home=countries.find(C=>C&&C.name===myName())||null;
+ const clean=v=>String(v||'').replace(/ \(.*\)$/,'').trim().toLocaleLowerCase();
  regions.forEach(r=>{
   if(r.geo!=null){out.add(String(r.geo));return}
   if(!home)return;
-  const clean=v=>String(v||'').replace(/ \(.*\)$/,'').trim().toLocaleLowerCase();
   const name=clean(r.name),match=(home.regs||[]).find(q=>[q.n,q.parentName,q.baseName].some(v=>clean(v)===name));
+  if(match&&match.id!=null)out.add(String(match.id));
+ });
+ Object.keys(S.enemyOccupied||{}).forEach(name=>{
+  if(!home)return;
+  const key=clean(name),match=(home.regs||[]).find(q=>[q.n,q.parentName,q.baseName].some(v=>clean(v)===key));
   if(match&&match.id!=null)out.add(String(match.id));
  });
  return [...out];
 }
-function updateWorld(){const svg=WMAP.node;if(!svg)return;const sig=ownSig()+'|reb:'+((S.ethnicRebellions||[]).map(e=>[e.id,e.region,e.status,e.stripes,e.support].join(':')).join(','))+'|enemyOcc:'+JSON.stringify((S.regions||[]).filter(r=>r&&(r.enemyOccupied||((S.enemyOccupied||{})[r.name]))).map(r=>[r.geo,r.name,r.enemyOccupiedBy]))+'|enemyGeo:'+enemyOccupationGeoIds().join(',')+'|'+JSON.stringify(S.enemyOccupied||{})+'|'+S.wars.map(w=>w.n+':'+(w.won?'WON':'')+(w.occ||[]).join('+')).join(',')+'|'+cityDamageSignature();if(WMAP.usig===sig)return;WMAP.usig=sig;
+function worldOccupationGeoIds(){
+ const out=new Set(),occupations=S.aiWorld&&S.aiWorld.regionOccupation||{};
+ const clean=v=>String(v||'').replace(/ \(.*\)$/,'').trim().toLocaleLowerCase();
+ Object.entries(occupations).forEach(([key])=>{
+  const split=key.indexOf('|');if(split<1)return;
+  const country=key.slice(0,split),region=clean(key.slice(split+1));
+  const C=Object.values(GEO&&GEO.c||{}).find(v=>v&&v.name===country);if(!C)return;
+  const match=(C.regs||[]).find(r=>[r.n,r.parentName,r.baseName].some(v=>clean(v)===region));
+  if(match&&match.id!=null)out.add(String(match.id));
+ });
+ return [...out];
+}
+function updateWorld(){const svg=WMAP.node;if(!svg)return;const sig=ownSig()+'|reb:'+((S.ethnicRebellions||[]).map(e=>[e.id,e.region,e.status,e.stripes,e.support].join(':')).join(','))+'|enemyOcc:'+JSON.stringify((S.regions||[]).filter(r=>r&&(r.enemyOccupied||((S.enemyOccupied||{})[r.name]))).map(r=>[r.geo,r.name,r.enemyOccupiedBy]))+'|enemyGeo:'+enemyOccupationGeoIds().join(',')+'|worldGeo:'+worldOccupationGeoIds().join(',')+'|'+JSON.stringify(S.enemyOccupied||{})+'|'+S.wars.map(w=>w.n+':'+(w.won?'WON':'')+(w.occ||[]).join('+')).join(',')+'|'+cityDamageSignature();if(WMAP.usig===sig)return;WMAP.usig=sig;
  if(!WMAP.el){WMAP.el={r:{},o:{}};svg.querySelectorAll('[data-r]').forEach(e=>WMAP.el.r[e.getAttribute('data-r')]=e);svg.querySelectorAll('[data-o]').forEach(e=>WMAP.el.o[e.getAttribute('data-o')]=e)}
  Object.values(GEO.c).forEach(C=>{C.regs.forEach((r,i)=>{const e=WMAP.el.r[r.id];if(e){e.setAttribute('fill',regFill(C,r,i));const ow=regionOwner(C,r),changed=ow!==C.name&&!isMe(ow);e.setAttribute('stroke',changed?'#f5d889':'rgba(0,0,0,.38)');e.setAttribute('stroke-width',changed?'1.15':'.35')}});const o=WMAP.el.o[C.iso];if(o){const w=C.name&&S.wars.some(x=>x.n===C.name);o.setAttribute('stroke',w?'#ff5c66':'#0b1218');o.setAttribute('stroke-width',w?'1.6':'.7');o.setAttribute('class',w?'warpulse':'')}});
  updateEthnicOverlay(svg);drawOcc(svg);drawTerritoryLabels(svg);drawCityMarkers(svg)}
@@ -468,7 +486,7 @@ function drawOcc(svg){
  const NS='http://www.w3.org/2000/svg';
  const ids=[...new Set([].concat(...S.wars.map(w=>w.won?[].concat(w.occ||[],(regsOf(w.n)||[]).filter(x=>!taken()[x.id]).map(x=>x.id)):(w.occ||[]))))];
  /* Вражеская оккупация собственных областей должна отличаться от территорий противника, занятых игроком. */
- const enemyIds=enemyOccupationGeoIds();
+ const enemyIds=[...new Set(enemyOccupationGeoIds().concat(worldOccupationGeoIds()))];
  let defs=svg.querySelector('#occupation-patterns');
  if(!defs){defs=document.createElementNS(NS,'defs');defs.id='occupation-patterns';
   defs.innerHTML=`<pattern id="occhatch" width="2.4" height="2.4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="2.4" height="2.4" fill="${MYC}" opacity=".22"/><line x1="0" y1="0" x2="0" y2="2.4" stroke="${MYC}" stroke-width="1"/></pattern><pattern id="enemyocchatch" width="3.2" height="3.2" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="3.2" height="3.2" fill="#8e2638" opacity=".32"/><line x1="0" y1="0" x2="0" y2="3.2" stroke="#ff6475" stroke-width="1.35" opacity=".95"/></pattern>`;
@@ -4882,12 +4900,43 @@ function mmRegionAt(x,y){const g=mmGeom(x,y);if(!g)return null;const {C,r}=g;
  const owner=regionOwner(C,r),mine=isMe(owner),name=String(r.n||C.name).replace(/ \(.*\)$/,'');
  const war=(S.wars||[]).find(w=>!w.won&&(w.n===C.name||(C.name===myName()&&w.n===owner)));
  const homeOccupied=C.name===myName()&&!!((S.enemyOccupied&&S.enemyOccupied[name])||owner!==C.name);
- const occupied=!!(war&&(war.occ||[]).includes(r.id))||!!taken()[r.id]||homeOccupied;
+ const occupied=!!(war&&(war.occ||[]).includes(r.id))||!!taken()[r.id]||homeOccupied||owner!==C.name;
  const terrain=terrainTypeFor(C,r);
  return{id:r.id,name,x:Number.isFinite(r.cx)?r.cx:x,y:Number.isFinite(r.cy)?r.cy:y,country:C.name,owner:String(owner||C.name),mine,occupied,enemyWar:!!war&&!mine&&(war.n===C.name||war.n===owner),terrain}}
 window.NG.__mm={get WMAP(){return WMAP},get GEO(){return GEO},
  env(){return{GEO,WMAP,S:()=>S,playerCountry:()=>myName(),save,toast,play,pause,isRunning:()=>running,difficulty:()=>S.difficulty||'normal',regionAt:mmRegionAt,
   wars:()=>(S.wars||[]).filter(w=>!w.won),
+  worldWars:()=>(S.aiWorld&&Array.isArray(S.aiWorld.wars)?S.aiWorld.wars:[]).filter(w=>w&&w.a&&w.b),
+  areHostile(a,b){
+   const player=myName(),left=String(a==='me'?player:a||''),right=String(b==='me'?player:b||'');
+   if(!left||!right||left===right)return false;
+   if((left===player&&(S.wars||[]).some(w=>!w.won&&w.n===right))||(right===player&&(S.wars||[]).some(w=>!w.won&&w.n===left)))return true;
+   return !!(S.aiWorld&&Array.isArray(S.aiWorld.wars)&&(S.aiWorld.wars||[]).some(w=>w&&((w.a===left&&w.b===right)||(w.a===right&&w.b===left))));
+  },
+  worldWarTargets(w,attacker){
+   const defender=w.a===attacker?w.b:w.a,units=(window.MilMap&&MilMap.core&&MilMap.core.MM.units||[]).filter(u=>u.own===attacker&&u.hp>0&&u.sub!=='fighter'&&u.sub!=='bomber');
+   const sx=(Number(GEO.W)||1000)/1000,sy=(Number(GEO.H)||575)/575,source=units.map(u=>({x:u.x*sx,y:u.y*sy})),targets=[];
+   Object.values(GEO.c||{}).forEach(C=>(C.regs||[]).forEach(r=>{
+    if(!Number.isFinite(r.cx)||!Number.isFinite(r.cy)||regionOwner(C,r)!==defender)return;
+    targets.push({id:r.id,name:String(r.n||C.name).replace(/ \(.*\)$/,''),country:C.name,x:r.cx,y:r.cy});
+   }));
+   if(source.length)targets.sort((a,b)=>{
+    const distance=t=>Math.min(...source.map(p=>(p.x-t.x)**2+(p.y-t.y)**2));
+    return distance(a)-distance(b)
+   });
+   return targets.slice(0,32)
+  },
+  captureWorldRegion(ra,unit){
+   const W=S.aiWorld;if(!W||!ra||!unit||!this.areHostile(unit.own,ra.owner))return;
+   W.regionOccupation=W.regionOccupation||{};
+   const key=String(ra.country)+'|'+String(ra.name),previous=W.regionOccupation[key];
+   if(previous===unit.own)return;
+   W.regionOccupation[key]=unit.own;
+   W.regionDamage=W.regionDamage||{};W.regionDamage[ra.id]=Math.max(Number(W.regionDamage[ra.id])||0,8);
+   const war=(W.wars||[]).find(x=>(x.a===unit.own&&x.b===ra.owner)||(x.b===unit.own&&x.a===ra.owner));
+   if(war){if(war.a===unit.own)war.mapCapturesA=(Number(war.mapCapturesA)||0)+1;else war.mapCapturesB=(Number(war.mapCapturesB)||0)+1}
+   WMAP.usig='';try{updateWorld()}catch(e){}save();log('🚩 '+unit.own+' оккупировала область «'+ra.name+'» в стране '+ra.country+'.');
+  },
   warTargets(w){const rg=regsOf(w.n)||[],cm=normCmd(w),occ=new Set(w.occ||[]),tk=taken(),pri={};(cm.regions||[]).forEach((n,i)=>pri[n]=i+1);
    return rg.filter(x=>Number.isFinite(x.cx)&&Number.isFinite(x.cy)&&(!tk[x.id]||occ.has(x.id))).map(x=>({id:x.id,name:String(x.n).replace(/ \(.*\)$/,''),x:x.cx,y:x.cy,occ:occ.has(x.id),pri:pri[x.n]||0}))},
   enemyTargets(w){
