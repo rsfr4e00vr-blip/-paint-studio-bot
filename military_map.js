@@ -518,7 +518,7 @@ function worldWarThink(wars){
    const targets=(env.worldWarTargets(w,name)||[]).map(t=>({...t,...toSim({x:t.x,y:t.y})}));
    if(!targets.length)return;
    let budget=3;
-   land.sort((a,b)=>dist([a.x,a.y],[b.x,b.y])-dist([b.x,b.y],[b.x,b.y]));
+   land.sort((a,b)=>b.hp-a.hp);
    land.forEach(u=>{
     if(budget<=0||u.path.length||u.cap>0||u.hp<30||MM.t-(u.worldOrderT||-99)<5)return;
     const candidates=targets.slice().sort((a,b)=>dist([u.x,u.y],[a.x,a.y])-dist([u.x,u.y],[b.x,b.y]));
