@@ -503,10 +503,10 @@ function aiThink(){
  });
  const mine=MM.units.filter(u=>u.own===ME);
  wars.forEach(w=>{try{commander(w,mine)}catch(err){console.warn('MM commander',err)}});
- try{worldWarThink(worldWars)}catch(err){console.warn('MM world-war commander',err)}
+ try{worldWarThink(worldWars,new Set(wars.map(w=>String(w.n))))}catch(err){console.warn('MM world-war commander',err)}
  try{seedWorldGarrisons()}catch(e){console.warn('MM restore garrisons',e)}
 }
-function worldWarThink(wars){
+function worldWarThink(wars,playerWarNames=new Set()){
  if(!env||!env.worldWarTargets||!Array.isArray(wars)||!wars.length)return;
  MM.worldWarSpawned=MM.worldWarSpawned||{};
  MM.worldWarRecruitAt=MM.worldWarRecruitAt||{};
@@ -525,7 +525,7 @@ function worldWarThink(wars){
    if(!spawned.includes(name)&&activateWarForces(name)>0)spawned.push(name);
   });
   sides.forEach(name=>{
-   if(routeBudget<=0)return;
+   if(playerWarNames.has(String(name))||routeBudget<=0)return;
    let land=MM.units.filter(u=>u.own===name&&kindOf(u)==='land'&&!SPEC[u.sub].static&&u.hp>0);
    const nation=env.enemyNation?env.enemyNation(name):null;
    if(nation&&env.recruitWorldUnit&&MM.t-(Number(MM.worldWarRecruitAt[name])||-99)>=30){
