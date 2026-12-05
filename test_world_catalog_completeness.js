@@ -11,6 +11,7 @@ assert.match(ai,/mapCountries\.forEach\(country=>\{if\(!knownCountries\.has\(cou
  'older saves are migrated to include map countries that were previously omitted');
 assert.doesNotMatch(ai,/slice\(0,194\)/,'the fixed 194-country truncation is removed');
 assert.match(game,/worldCountries\(\)\{const W=S\.aiWorld\|\|\{\}/,
-assert.match(game,/n\.iso&&\(!WORLD\.BYISO\|\|WORLD\.BYISO\[n\.iso\]===n\.name\)/,'map military markers use the same ISO-backed country catalog as the AI world');
  'map military catalog reads from the same complete world country list');
+assert.match(game,/n\.iso&&\(!WORLD\.BYISO\|\|WORLD\.BYISO\[n\.iso\]===n\.name\)/,
+ 'map military markers use the same ISO-backed country catalog as the AI world');
 console.log('OK: every map-backed country exists in the shared AI world catalog, including legacy saves');
