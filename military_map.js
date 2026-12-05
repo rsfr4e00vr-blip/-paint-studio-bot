@@ -507,10 +507,16 @@ function aiThink(){
 }
 function worldWarThink(wars){
  if(!env||!env.worldWarTargets||!Array.isArray(wars)||!wars.length)return;
+ MM.worldWarSpawned=MM.worldWarSpawned||{};
+ const activeKeys=new Set(wars.map(w=>String(w.id||[w.a,w.b].sort().join('|'))));
+ Object.keys(MM.worldWarSpawned).forEach(key=>{if(!activeKeys.has(key))delete MM.worldWarSpawned[key]});
  wars.forEach(w=>{
+  const key=String(w.id||[w.a,w.b].sort().join('|')),spawned=MM.worldWarSpawned[key]||(MM.worldWarSpawned[key]=[]);
   const sides=[w.a,w.b];
   sides.forEach(name=>{
-   if(!MM.units.some(u=>u.own===name&&kindOf(u)==='land'&&!SPEC[u.sub].static))activateWarForces(name);
+   const hasLand=MM.units.some(u=>u.own===name&&kindOf(u)==='land'&&!SPEC[u.sub].static);
+   if(hasLand){if(!spawned.includes(name))spawned.push(name);return}
+   if(!spawned.includes(name)&&activateWarForces(name)>0)spawned.push(name);
   });
   sides.forEach(name=>{
    const land=MM.units.filter(u=>u.own===name&&kindOf(u)==='land'&&!SPEC[u.sub].static&&u.hp>0);
@@ -1105,9 +1111,9 @@ function paintHud(force){if(force)paintClock();
  <div class="mm-log">${MM.log.map(x=>'<div>'+x+'</div>').join('')}</div>`;p.scrollTop=sc0}
 
 /* ---------- сохранение ---------- */
-function snapshot(){return{v:1,fleetGiven:true,seq:MM.seq,speed:MM.speed,bases:MM.bases,units:MM.units.map(u=>({...u,base:u.base?(u.base.id?u.base.id:{...u.base}):null}))}}
+function snapshot(){return{v:1,fleetGiven:true,seq:MM.seq,speed:MM.speed,bases:MM.bases,worldWarSpawned:MM.worldWarSpawned||{},units:MM.units.map(u=>({...u,base:u.base?(u.base.id?u.base.id:{...u.base}):null}))}}
 function restore(o){
- MM.seq=o.seq||1;MM.speed=o.speed==null?1:o.speed;MM.bases=o.bases||[];
+ MM.seq=o.seq||1;MM.speed=o.speed==null?1:o.speed;MM.bases=o.bases||[];MM.worldWarSpawned=o.worldWarSpawned&&typeof o.worldWarSpawned==='object'?o.worldWarSpawned:{};
  MM.units=(o.units||[]).filter(u=>SPEC[u.sub]).map(u=>{let b=null;if(SPEC[u.sub].kind==='air'){b=typeof u.base==='string'?(MM.bases.find(x=>x.id===u.base)||MM.bases[0]||null):(u.base&&typeof u.base==='object'?u.base:(MM.bases[0]||null))}const legacyAuto=!!u.autoTgt;return{...u,base:b,path:u.path||[],autoRoute:!!(u.autoRoute||legacyAuto),autoTgt:u.autoTgt||null}})}
 function persist(){if(!env||!MM.dirty)return;MM.dirty=false;try{const st=env.S();st.milmap=snapshot();env.save()}catch(e){}}
 
