@@ -398,7 +398,8 @@ function capture(dt){
     u.cap=0;u.capId=null;
     const player=env.playerCountry?String(env.playerCountry()):'';
     if((ra.country===player||ra.mine)&&env.enemyRaid)env.enemyRaid(ra,u);
-    else if(env.captureWorldRegion)env.captureWorldRegion(ra,u);
+    else if(hostile&&env.captureWorldRegion)env.captureWorldRegion(ra,u);
+    else if(env.enemyRaid)env.enemyRaid(ra,u);
     MM.bases=MM.bases.filter(b=>b.id!==ra.id);addFx(u.x,u.y,'flag',1);say('⚠️ '+u.own+' заняла область: '+ra.name,true)
    }
   }
