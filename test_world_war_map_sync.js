@@ -17,6 +17,7 @@ assert.match(game,/gdp\*1\.5/,'wartime recruitment credit is capped at 150 perce
 assert.match(map,/worldWarRecruitAt/,'AI recruitment cooldown is persisted and bounded');
 assert.match(game,/n\.power=Math\.max\(1,/,'map losses reduce the same military power displayed on the world map');
 assert.match(game,/n\.manpower=Math\.max\(0,/,'map losses reduce the same manpower reserve displayed on the world map');
+assert.match(game,/n\.aa=Math\.max\(0,/,'destroyed air-defense units reduce the synchronized national air-defense rating');
 assert.match(game,/worldOccupationGeoIds\(\)/,'temporary AI occupations are resolved to map geometry for the striped overlay');
 assert.match(map,/function worldWarThink\(wars\)/,'military engine deploys and orders armies on AI-vs-AI fronts');
 assert.match(map,/playerWarNames\.has\(String\(name\)\)/,'AI world-war orders do not override a country already commanded in a player war');
