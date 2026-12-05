@@ -509,8 +509,11 @@ function aiThink(){
 function worldWarThink(wars){
  if(!env||!env.worldWarTargets||!Array.isArray(wars)||!wars.length)return;
  MM.worldWarSpawned=MM.worldWarSpawned||{};
+ MM.worldWarRecruitAt=MM.worldWarRecruitAt||{};
  const activeKeys=new Set(wars.map(w=>String(w.id||[w.a,w.b].sort().join('|'))));
+ const activeNations=new Set(wars.flatMap(w=>[String(w.a),String(w.b)]));
  Object.keys(MM.worldWarSpawned).forEach(key=>{if(!activeKeys.has(key))delete MM.worldWarSpawned[key]});
+ Object.keys(MM.worldWarRecruitAt).forEach(name=>{if(!activeNations.has(name))delete MM.worldWarRecruitAt[name]});
  let routeBudget=18;
  const start=Number(MM.worldWarCursor)||0;
  for(let offset=0;offset<wars.length&&routeBudget>0;offset++){
@@ -523,7 +526,28 @@ function worldWarThink(wars){
   });
   sides.forEach(name=>{
    if(routeBudget<=0)return;
-   const land=MM.units.filter(u=>u.own===name&&kindOf(u)==='land'&&!SPEC[u.sub].static&&u.hp>0);
+   let land=MM.units.filter(u=>u.own===name&&kindOf(u)==='land'&&!SPEC[u.sub].static&&u.hp>0);
+   const nation=env.enemyNation?env.enemyNation(name):null;
+   if(nation&&env.recruitWorldUnit&&MM.t-(Number(MM.worldWarRecruitAt[name])||-99)>=30){
+    const power=Math.max(1,Number(nation.power)||1);
+    const plan={inf:Math.min(4,1+Math.floor(power/55)),tank:Math.min(2,1+Math.floor(power/100))};
+    let recruited=false;
+    for(const sub of ['inf','tank']){
+     const have=MM.units.filter(u=>u.own===name&&u.sub===sub&&u.hp>0).length;
+     if(have>=plan[sub])continue;
+     const reference=MM.bases.find(b=>b.own===name)||land[0];
+     if(!reference)break;
+     const spawn=countryLandSpot(name,{x:reference.x,y:reference.y},32);
+     if(!spawn)break;
+     if(env.recruitWorldUnit(name,sub)){
+      const unit=mk(name,sub,spawn[0],spawn[1],{mission:'idle',name:(sub==='inf'?'Пехота ':'Танки ')+name});
+      if(unit){unit.worldReinforcement=true;recruited=true;MM.dirty=true}
+     }
+     MM.worldWarRecruitAt[name]=MM.t;
+     break;
+    }
+    if(recruited)land=MM.units.filter(u=>u.own===name&&kindOf(u)==='land'&&!SPEC[u.sub].static&&u.hp>0);
+   }
    if(!land.length)return;
    const targets=(env.worldWarTargets(w,name)||[]).map(t=>({...t,...toSim({x:t.x,y:t.y})}));
    if(!targets.length)return;
@@ -1132,9 +1156,9 @@ function paintHud(force){if(force)paintClock();
  <div class="mm-log">${MM.log.map(x=>'<div>'+x+'</div>').join('')}</div>`;p.scrollTop=sc0}
 
 /* ---------- сохранение ---------- */
-function snapshot(){return{v:1,fleetGiven:true,seq:MM.seq,speed:MM.speed,bases:MM.bases,worldWarSpawned:MM.worldWarSpawned||{},units:MM.units.map(u=>({...u,base:u.base?(u.base.id?u.base.id:{...u.base}):null}))}}
+function snapshot(){return{v:1,fleetGiven:true,seq:MM.seq,speed:MM.speed,bases:MM.bases,worldWarSpawned:MM.worldWarSpawned||{},worldWarRecruitAt:MM.worldWarRecruitAt||{},units:MM.units.map(u=>({...u,base:u.base?(u.base.id?u.base.id:{...u.base}):null}))}}
 function restore(o){
- MM.seq=o.seq||1;MM.speed=o.speed==null?1:o.speed;MM.bases=o.bases||[];MM.worldWarSpawned=o.worldWarSpawned&&typeof o.worldWarSpawned==='object'?o.worldWarSpawned:{};
+ MM.seq=o.seq||1;MM.speed=o.speed==null?1:o.speed;MM.bases=o.bases||[];MM.worldWarSpawned=o.worldWarSpawned&&typeof o.worldWarSpawned==='object'?o.worldWarSpawned:{};;MM.worldWarRecruitAt=o.worldWarRecruitAt&&typeof o.worldWarRecruitAt==='object'?o.worldWarRecruitAt:{}
  MM.units=(o.units||[]).filter(u=>SPEC[u.sub]).map(u=>{let b=null;if(SPEC[u.sub].kind==='air'){b=typeof u.base==='string'?(MM.bases.find(x=>x.id===u.base)||MM.bases[0]||null):(u.base&&typeof u.base==='object'?u.base:(MM.bases[0]||null))}const legacyAuto=!!u.autoTgt;return{...u,base:b,path:u.path||[],autoRoute:!!(u.autoRoute||legacyAuto),autoTgt:u.autoTgt||null}})}
 function persist(){if(!env||!MM.dirty)return;MM.dirty=false;try{const st=env.S();st.milmap=snapshot();env.save()}catch(e){}}
 
