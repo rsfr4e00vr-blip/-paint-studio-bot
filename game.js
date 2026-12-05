@@ -4967,6 +4967,24 @@ window.NG.__mm={get WMAP(){return WMAP},get GEO(){return GEO},
    if(w){w.dmg=w.dmg||{};const d=w.dmg[ra.name]=w.dmg[ra.name]||{infra:0,civ:0,mil:0};d.infra=Math.min(18,(d.infra||0)+applied.delta*.06);d.civ=Math.min(12,(d.civ||0)+applied.delta*.025);d.mil=Math.min(12,(d.mil||0)+applied.delta*.035)}
    if(applied.changed){WMAP.usig='';if(tab==='map'&&WMAP.node){try{updateWorld()}catch(e){}}}
   },
+  lostUnit(unit){
+   if(!unit||!unit.own||unit.own==='me'||unit.own===myName())return;
+   const W=S.aiWorld,n=W&&Array.isArray(W.nations)?W.nations.find(x=>x.name===unit.own):null;
+   if(!n)return;
+   const losses={
+    inf:[.18,.025],tank:[.3,.006],aabat:[.12,.002],fighter:[.24,.003],bomber:[.3,.003],
+    destroyer:[.35,.006],frigate:[.25,.004],carrier:[.55,.01],submarine:[.3,.004]
+   };
+   const loss=losses[unit.sub]||[.15,.002];
+   n.power=Math.max(1,(Number(n.power)||1)-loss[0]);
+   n.manpower=Math.max(0,(Number(n.manpower)||0)-loss[1]);
+   n.exhaustion=clamp((Number(n.exhaustion)||0)+.45,0,100);
+   n.morale=clamp((Number(n.morale)||75)-.35,15,100);
+   const war=(W.wars||[]).find(x=>(x.a===unit.own||x.b===unit.own));
+   if(war){if(war.a===unit.own)war.mapLossA=(Number(war.mapLossA)||0)+loss[0];else war.mapLossB=(Number(war.mapLossB)||0)+loss[0]}
+   const mm=window.MilMap&&MilMap.core&&MilMap.core.MM;
+   if(mm)mm.dirty=true;else save();
+  },
   takeRegion(ra){
    const w=(S.wars||[]).find(x=>!x.won&&(x.n===ra.country||x.n===ra.owner));if(!w)return;
    const recapturedHome=ra.country===myName()&&ra.owner===w.n;
