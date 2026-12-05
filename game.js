@@ -4998,6 +4998,7 @@ window.NG.__mm={get WMAP(){return WMAP},get GEO(){return GEO},
    const loss=losses[unit.sub]||[.15,.002];
    n.power=Math.max(1,(Number(n.power)||1)-loss[0]);
    n.manpower=Math.max(0,(Number(n.manpower)||0)-loss[1]);
+   if(unit.sub==='aabat')n.aa=Math.max(0,(Number(n.aa)||0)-.25);
    n.exhaustion=clamp((Number(n.exhaustion)||0)+.45,0,100);
    n.morale=clamp((Number(n.morale)||75)-.35,15,100);
    const war=(W.wars||[]).find(x=>(x.a===unit.own||x.b===unit.own));
