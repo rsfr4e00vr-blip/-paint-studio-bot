@@ -12,10 +12,15 @@ assert.match(game,/worldWars:\(\)=>/,'map adapter exposes active AI-vs-AI wars')
 assert.match(game,/areHostile\(a,b\)/,'map adapter provides one hostility source for both player and AI wars');
 assert.match(game,/captureWorldRegion\(ra,unit\)/,'captured AI provinces are persisted in the shared world state');
 assert.match(game,/lostUnit\(unit\)/,'destroyed map units feed back into the authoritative AI nation state');
+assert.match(game,/recruitWorldUnit\(name,sub\)/,'AI reinforcements are purchased from treasury and manpower');
+assert.match(game,/gdp\*1\.5/,'wartime recruitment credit is capped at 150 percent of GDP');
+assert.match(map,/worldWarRecruitAt/,'AI recruitment cooldown is persisted and bounded');
 assert.match(game,/n\.power=Math\.max\(1,/,'map losses reduce the same military power displayed on the world map');
 assert.match(game,/n\.manpower=Math\.max\(0,/,'map losses reduce the same manpower reserve displayed on the world map');
+assert.match(game,/n\.aa=Math\.max\(0,/,'destroyed air-defense units reduce the synchronized national air-defense rating');
 assert.match(game,/worldOccupationGeoIds\(\)/,'temporary AI occupations are resolved to map geometry for the striped overlay');
-assert.match(map,/function worldWarThink\(wars\)/,'military engine deploys and orders armies on AI-vs-AI fronts');
+assert.match(map,/function worldWarThink\(wars(?:,[^)]*)?\)/,'military engine deploys and orders armies on AI-vs-AI fronts');
+assert.match(map,/playerWarNames\.has\(String\(name\)\)/,'AI world-war orders do not override a country already commanded in a player war');
 assert.match(map,/env\.worldWarTargets\(w,name\)/,'AI armies receive actual provinces owned by their opponent as targets');
 assert.match(map,/env\.areHostile&&env\.areHostile\(a\.own,b\.own\)/,'AI armies from hostile countries can fight in the same combat engine');
 assert.match(map,/worldWarSpawned:MM\.worldWarSpawned/,'world-war deployment state survives save/load to prevent free respawns');

@@ -1,13 +1,21 @@
 /* Advanced single-player grand strategy AI: economy, alliances, fronts, logistics and exports. */
 (function(){'use strict';
 const C=(v,a,b)=>Math.max(a,Math.min(b,v)),R=(a,b)=>a+Math.random()*(b-a),P=a=>a[Math.floor(Math.random()*a.length)];
+function makeNation(c){
+ return{name:c.name,iso:c.iso||'',pop:Math.max(.02,+c.pop||1),gdp:Math.max(1,(+c.pop||1)*(+c.inc||1)*100),power:Math.max(5,+c.power||15),stability:R(48,78),treasury:R(500,2400),growth:R(.002,.009),relations:R(-18,35),allies:[],war:null,owner:null,annexed:false,trait:c.trait||'',manpower:Math.max(5,(+c.pop||1)*.035),morale:R(65,90),exhaustion:0,industry:R(.7,1.3),infrastructure:R(.7,1.3),research:R(.5,1.2),exports:0,imports:0,cooldown:0,tradePartners:[]};
+}
 function init(S){
  if(!window.WORLD||!Array.isArray(WORLD.list))return;
  const player=S.me||S.name||'Новария';
+ const mapCountries=WORLD.list.filter(c=>c&&c.name!==player&&c.iso&&(!WORLD.BYISO||WORLD.BYISO[c.iso]===c.name));
  if(!S.aiWorld||!Array.isArray(S.aiWorld.nations)){
-  S.aiWorld={version:3,month:0,nations:WORLD.list.filter(c=>c.name!==player).slice(0,194).map(c=>({name:c.name,iso:c.iso||'',pop:Math.max(.02,+c.pop||1),gdp:Math.max(1,(+c.pop||1)*(+c.inc||1)*100),power:Math.max(5,+c.power||15),stability:R(48,78),treasury:R(500,2400),growth:R(.002,.009),relations:R(-18,35),allies:[],war:null,owner:null,annexed:false,trait:c.trait||'',manpower:Math.max(5,(+c.pop||1)*.035),morale:R(65,90),exhaustion:0,industry:R(.7,1.3),infrastructure:R(.7,1.3),research:R(.5,1.2),exports:0,imports:0,cooldown:0,tradePartners:[]})),events:[],alliances:[],wars:[],owners:{},player};
+  S.aiWorld={version:3,month:0,nations:mapCountries.map(makeNation),events:[],alliances:[],wars:[],owners:{},player};
  }
- const W=S.aiWorld;W.version=3;W.player=player;W.events||=[];W.wars||=[];W.alliances||=[];W.owners||={};W.regionOwners||={};W.regionOccupation||={};
+ const W=S.aiWorld;
+ const knownCountries=new Set(W.nations.filter(n=>n&&n.name).map(n=>n.name));
+ mapCountries.forEach(country=>{if(!knownCountries.has(country.name)){const nation=makeNation(country);if(W.owners&&W.owners[country.name]){nation.annexed=true;nation.owner=W.owners[country.name]}W.nations.push(nation)}});
+ W.nations=W.nations.filter(n=>n&&n.name);
+ W.version=3;W.player=player;W.events||=[];W.wars||=[];W.alliances||=[];W.owners||={};W.regionOwners||={};W.regionOccupation||={};
  W.brain||={nn:null,steps:0,stat:{},mem:[],avg:0};
  /* gdp0 — ВВП на старте игры. Для старых сохранений восстанавливаем по той же формуле, по которой мир создавался. */
  W.nations.forEach(n=>{if(!(n.gdp0>0)){const c=window.WORLD&&WORLD.map&&WORLD.map[n.name];n.gdp0=c?Math.max(1,(+c.pop||1)*(+c.inc||1)*100):n.gdp}n.power0??=Math.max(1,Number(n.power)||1);n.gh||=[];n.gpeak??=n.gdp});

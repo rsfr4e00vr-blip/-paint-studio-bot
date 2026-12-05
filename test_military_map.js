@@ -121,11 +121,13 @@ assert.equal(recaptured,1,'player can recapture a home province occupied by the 
 
  // 12) Войны ИИ против ИИ используют общий боевой движок, маршруты и захват провинций.
  reset();
- const worldWar={id:'ww:Alpha:Beta',a:'Alpha',b:'Beta'};
+ const worldWar={id:'ww:Alpha:Beta',a:'Alpha',b:'Beta'};let worldRecruits=0;
  const hostile=(a,b)=>(a==='Alpha'&&b==='Beta')||(a==='Beta'&&b==='Alpha');
  setEnv({
   S:()=>({money:9999,army:40000}),save(){},toast(){},wars:()=>[],
   worldWars:()=>[worldWar],areHostile:hostile,
+  enemyNation:name=>({name,power:150,manpower:5,treasury:1000,gdp:10000}),
+  recruitWorldUnit:(name,sub)=>{worldRecruits++;return true},
   worldWarTargets:(w,attacker)=>attacker==='Alpha'?[{id:'Beta:1',x:120,y:20}]:[{id:'Alpha:1',x:40,y:20}],
   regionAt:(x,y)=>({id:x<60?'Alpha:1':'Beta:1',name:x<60?'Alpha province':'Beta province',country:x<60?'Alpha':'Beta',owner:x<60?'Alpha':'Beta',mine:false,occupied:false})
  });
@@ -133,6 +135,7 @@ assert.equal(recaptured,1,'player can recapture a home province occupied by the 
  M.aiThink();
  assert.ok(alpha.path.length>0,'Alpha army receives an offensive route into Beta territory');
  assert.ok(beta.path.length>0,'Beta army receives an offensive route into Alpha territory');
+ assert.ok(worldRecruits>0,'AI reinforcements are recruited through the economy and manpower adapter');
  reset();let worldCaptures=0;
  setEnv({
   S:()=>({money:9999,army:40000}),save(){},toast(){},wars:()=>[],

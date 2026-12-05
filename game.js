@@ -138,18 +138,15 @@ function applyCountry(){const n=NEWC;NEWC=null;if(!n||n==='Новария')retur
 function chList(){const q=CHS.q.trim().toLowerCase(),mapped=WORLD.BYISO||{};let a=WORLD.list.filter(c=>c&&c.iso&&mapped[c.iso]===c.name);if(q)a=a.filter(c=>c.name.toLowerCase().includes(q));if(CHS.c!=='all')a=a.filter(c=>c.cont===CHS.c);return a.sort((x,y)=>y.power-x.power||y.pop-x.pop)}
 function chRows(){const l=chList(),sh=l.slice(0,CHS.n);return (sh.map(c=>{const lv=c.power>=60?'🟢 сильная армия':c.power>=30?'🟡 средняя':'🔴 слабая армия';return `<div class="mini"><b>${c.name}</b> <span class="muted">${CONTN[c.cont]||''}</span><br>Население: ${c.pop>=1?c.pop.toFixed(c.pop>=10?0:1)+' млн':Math.round(c.pop*1000)+' тыс.'} · ${lv}<br>${resIcons(c.res)} <small class="muted">${c.trait}</small><div class="actions"><button class="primary" onclick="H.startAs('${c.name.replace(/'/g,"\\'")}')">Играть за ${c.name}</button></div></div>`}).join('')||'<p class="muted">Никого не найдено</p>')+(l.length>sh.length?`<div class="mini" style="display:flex;align-items:center;justify-content:center"><button onclick="H.chf('n',${CHS.n+30})">Показать ещё (${l.length-sh.length})</button></div>`:'')}
 function hchooser(){let m=document.getElementById('chm');if(!m){m=document.createElement('div');m.id='chm';m.className='ccm';document.body.appendChild(m)}
- m.innerHTML=`<div class="ccbox"><button class="ccx" onclick="document.getElementById('chm').remove()">✕</button><h3>🌍 Выбор государства</h3><p class="muted">Выберите страну, за которую будете играть. Новая игра начнётся с нуля (текущий прогресс удалится). Чем слабее страна, тем сложнее.</p><div class="mini" style="margin-bottom:8px"><b>🤖 ИИ-противники</b>${aiCfgSelects()}</div><div class="wlbar"><input type="search" placeholder="🔍 Поиск страны…" value="${CHS.q.replace(/"/g,'&quot;')}" oninput="H.chf('q',this.value)"><select onchange="H.chf('c',this.value)"><option value="all">Все части света</option>${Object.keys(CONTN).map(k=>`<option value="${k}" ${CHS.c===k?'selected':''}>${CONTN[k]}</option>`).join('')}</select></div><div class="mini" style="margin-bottom:8px"><b>Новария</b> <span class="muted">вымышленная</span><br>Стартовая страна игры.<div class="actions"><button onclick="H.startAs('Новария')">Играть за Новарию</button></div></div><div class="cards" id="chrows">${chRows()}</div></div>`}
+ m.innerHTML=`<div class="ccbox"><button class="ccx" onclick="document.getElementById('chm').remove()">✕</button><h3>🌍 Выбор государства</h3><p class="muted">Выберите страну, за которую будете играть. Новая игра начнётся с нуля (текущий прогресс удалится). Чем слабее страна, тем сложнее.</p><div class="mini" style="margin-bottom:8px"><b>🤖 ИИ-противники</b>${aiCfgSelects()}</div><div class="wlbar"><input type="search" placeholder="🔍 Поиск страны…" value="${CHS.q.replace(/"/g,'&quot;')}" oninput="H.chf('q',this.value)"><select onchange="H.chf('c',this.value)"><option value="all">Все части света</option>${Object.keys(CONTN).map(k=>`<option value="${k}" ${CHS.c===k?'selected':''}>${CONTN[k]}</option>`).join('')}</select></div><div class="cards" id="chrows">${chRows()}</div></div>`}
 const hchf=(k,v)=>{CHS[k]=v;if(k!=='n')CHS.n=30;const e=document.getElementById('chrows');if(e)e.innerHTML=chRows()};
 const hstartAs=n=>{
  const m=document.getElementById('chm');if(m)m.remove();
  const begin=ok=>{
-  if(n!=='Новария'){
-   const w=WM[n],mapped=!!(ok&&w&&w.iso&&WORLD.BYISO&&WORLD.BYISO[w.iso]===n&&GEO.c[w.iso]&&Array.isArray(GEO.c[w.iso].regs)&&GEO.c[w.iso].regs.length);
-   if(!mapped){toast('Эта страна отсутствует на игровой карте или карта не загрузилась. Выберите государство с доступной территорией.');return}
-  }
-  NEWC=n==='Новария'?null:n;doReset();
+  const w=WM[n],mapped=!!(ok&&w&&w.iso&&WORLD.BYISO&&WORLD.BYISO[w.iso]===n&&GEO.c[w.iso]&&Array.isArray(GEO.c[w.iso].regs)&&GEO.c[w.iso].regs.length);
+  if(!mapped){toast('Эта страна отсутствует на игровой карте или карта не загрузилась. Выберите государство с доступной территорией.');return}
+  NEWC=n;doReset();
  };
- if(n==='Новария'){begin(true);return}
  wmLoad(begin)
 };
 function wmLoad(cb){if(WMAP.st==='ready')return cb(true);if(WMAP.st==='fail')return cb(false);if(WMAP.st==='loading'){WMAP.q.push(cb);return}
@@ -4926,6 +4923,26 @@ window.NG.__mm={get WMAP(){return WMAP},get GEO(){return GEO},
    });
    return targets.slice(0,32)
   },
+  recruitWorldUnit(name,sub){
+   const W=S.aiWorld,n=W&&Array.isArray(W.nations)?W.nations.find(x=>x.name===name):null;
+   const costs={inf:{gdp:.0006,manpower:.035,power:.12},tank:{gdp:.0013,manpower:.012,power:.22}};
+   const cost=costs[sub];if(!n||n.annexed||!cost)return false;
+   const gdp=Math.max(1,Number(n.gdp)||1),price=Math.max(1,gdp*cost.gdp),reserve=Math.max(0,Number(n.manpower)||0);
+   let treasury=Number(n.treasury)||0;
+   if(treasury<price){
+    const activeWar=(W.wars||[]).some(w=>(w.a===name||w.b===name));
+    const debtRoom=Math.max(0,gdp*1.5-(Number(n.debt)||0)),loan=price-treasury;
+    if(!activeWar||debtRoom<loan)return false;
+    n.debt=(Number(n.debt)||0)+loan;treasury+=loan;
+   }
+   if(treasury<price||reserve<cost.manpower)return false;
+   n.treasury=treasury-price;n.manpower=reserve-cost.manpower;
+   n.power=Math.min(200,Math.max(1,Number(n.power)||1)+cost.power);
+   n.exhaustion=clamp((Number(n.exhaustion)||0)+.15,0,100);
+   const mm=window.MilMap&&MilMap.core&&MilMap.core.MM;
+   if(mm)mm.dirty=true;else save();
+   return true;
+  },
   captureWorldRegion(ra,unit){
    const W=S.aiWorld;if(!W||!ra||!unit||!this.areHostile(unit.own,ra.owner))return;
    W.regionOccupation=W.regionOccupation||{};
@@ -4978,6 +4995,7 @@ window.NG.__mm={get WMAP(){return WMAP},get GEO(){return GEO},
    const loss=losses[unit.sub]||[.15,.002];
    n.power=Math.max(1,(Number(n.power)||1)-loss[0]);
    n.manpower=Math.max(0,(Number(n.manpower)||0)-loss[1]);
+   if(unit.sub==='aabat')n.aa=Math.max(0,(Number(n.aa)||0)-.25);
    n.exhaustion=clamp((Number(n.exhaustion)||0)+.45,0,100);
    n.morale=clamp((Number(n.morale)||75)-.35,15,100);
    const war=(W.wars||[]).find(x=>(x.a===unit.own||x.b===unit.own));
@@ -5025,7 +5043,7 @@ window.NG.__mm={get WMAP(){return WMAP},get GEO(){return GEO},
    WMAP.usig='';try{updateWorld()}catch(e){}log(homeRegion?'🏴 Противник оккупировал область «'+ra.name+'».':'⚠️ Противник отбил область «'+ra.name+'» и вернул контроль.');save()
   },
   enemyNation(name){const W=S.aiWorld;return W&&Array.isArray(W.nations)?(W.nations.find(x=>x.name===name)||null):null},
-  worldCountries(){const W=S.aiWorld||{},nations=Array.isArray(W.nations)?W.nations:[];return(WORLD.list||[]).filter(n=>n&&n.name&&n.name!==myName()).map(n=>({name:n.name,iso:n.iso||'',geometry:GEO.c[n.iso]||GEO.c[n.name]||null})).filter(n=>{const state=nations.find(x=>x.name===n.name);return n.geometry&&Array.isArray(n.geometry.regs)&&n.geometry.regs.length&&!(state&&state.annexed)&&!W.owners?.[n.name]})},
+  worldCountries(){const W=S.aiWorld||{},nations=Array.isArray(W.nations)?W.nations:[];return(WORLD.list||[]).filter(n=>n&&n.name&&n.name!==myName()&&n.iso&&(!WORLD.BYISO||WORLD.BYISO[n.iso]===n.name)).map(n=>({name:n.name,iso:n.iso||'',geometry:GEO.c[n.iso]||GEO.c[n.name]||null})).filter(n=>{const state=nations.find(x=>x.name===n.name);return n.geometry&&Array.isArray(n.geometry.regs)&&n.geometry.regs.length&&!(state&&state.annexed)&&!W.owners?.[n.name]})},
   monthIndex(){const W=S.aiWorld||{};return Math.max(0,Number(W.month)||0)},
   countryPvoMarkers(){const out=[];try{(WORLD.list||[]).forEach(n=>{if(!n||n.name===myName())return;const C=GEO.c[n.iso];const rs=(C&&C.regs||[]).filter(r=>Number.isFinite(r.cx)&&Number.isFinite(r.cy)).sort((a,b)=>(b.s||0)-(a.s||0));if(!rs.length)return;const count=Math.max(1,Math.min(3,1+Math.floor((Number(n.power)||20)/65)));for(let i=0;i<count;i++){const r=rs[Math.min(rs.length-1,Math.floor(i*rs.length/count))];out.push({x:r.cx,y:r.cy,name:n.name})}})}catch(e){}return out},
   enemySpawn(name){
