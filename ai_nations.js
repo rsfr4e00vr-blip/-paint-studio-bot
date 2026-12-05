@@ -14,7 +14,6 @@ function init(S){
  const knownCountries=new Set(W.nations.filter(n=>n&&n.name).map(n=>n.name));
  mapCountries.forEach(country=>{if(!knownCountries.has(country.name))W.nations.push(makeNation(country))});
  W.nations=W.nations.filter(n=>n&&n.name);
- const W0=S.aiWorld;
  const W=S.aiWorld;W.version=3;W.player=player;W.events||=[];W.wars||=[];W.alliances||=[];W.owners||={};W.regionOwners||={};W.regionOccupation||={};
  W.brain||={nn:null,steps:0,stat:{},mem:[],avg:0};
  /* gdp0 — ВВП на старте игры. Для старых сохранений восстанавливаем по той же формуле, по которой мир создавался. */
