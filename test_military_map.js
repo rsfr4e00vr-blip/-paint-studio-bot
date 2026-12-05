@@ -144,7 +144,7 @@ assert.equal(recaptured,1,'player can recapture a home province occupied by the 
  assert.equal(worldCaptures,1,'AI ground units persist a province occupation through the world-state adapter');
  reset();
  setEnv({S:()=>({money:9999,army:40000}),save(){},toast(){},wars:()=>[],areHostile:hostile});
- const aiA=mk('Alpha','inf',80,80),aiB=mk('Beta','inf',82,80),oldRandom=Math.random;Math.random=()=>.5;M.combat(1);Math.random=oldRandom;
+ const aiA=mk('Alpha','inf',80,80),aiB=mk('Beta','inf',82,80),worldRandomBefore=Math.random;Math.random=()=>.5;M.combat(1);Math.random=worldRandomBefore;
  assert.ok(aiA.hp<100||aiB.hp<100,'hostile AI nations can engage each other in the shared combat engine');
 
 console.log('OK: пути суши/моря, управление, топливо, бои, перехват, захват, бомбардировка, сетевая карта, блокада и воздушная поддержка');
