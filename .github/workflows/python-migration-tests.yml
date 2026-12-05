@@ -1,0 +1,33 @@
+name: Python migration tests
+
+on:
+  push:
+    branches:
+      - python-migration
+  pull_request:
+    branches:
+      - main
+      - python-migration
+
+permissions:
+  contents: read
+
+jobs:
+  unit-tests:
+    name: Unit tests (run ${{ matrix.repeat }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        repeat: [1, 2]
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Run Python unit tests
+        run: python -m unittest discover -s tests -p 'test_python_*.py' -v
