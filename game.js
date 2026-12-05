@@ -135,12 +135,23 @@ function applyCountry(){const n=NEWC;NEWC=null;if(!n||n==='Новария')retur
   if(S.regions.length)S.regions[S.regions.length-1].pop+=S.pop-S.regions.reduce((a,r)=>a+r.pop,0);
  }
 }
-function chList(){const q=CHS.q.trim().toLowerCase();let a=WORLD.list.slice();if(q)a=a.filter(c=>c.name.toLowerCase().includes(q));if(CHS.c!=='all')a=a.filter(c=>c.cont===CHS.c);return a.sort((x,y)=>y.power-x.power||y.pop-x.pop)}
+function chList(){const q=CHS.q.trim().toLowerCase(),mapped=WORLD.BYISO||{};let a=WORLD.list.filter(c=>c&&c.iso&&mapped[c.iso]===c.name);if(q)a=a.filter(c=>c.name.toLowerCase().includes(q));if(CHS.c!=='all')a=a.filter(c=>c.cont===CHS.c);return a.sort((x,y)=>y.power-x.power||y.pop-x.pop)}
 function chRows(){const l=chList(),sh=l.slice(0,CHS.n);return (sh.map(c=>{const lv=c.power>=60?'🟢 сильная армия':c.power>=30?'🟡 средняя':'🔴 слабая армия';return `<div class="mini"><b>${c.name}</b> <span class="muted">${CONTN[c.cont]||''}</span><br>Население: ${c.pop>=1?c.pop.toFixed(c.pop>=10?0:1)+' млн':Math.round(c.pop*1000)+' тыс.'} · ${lv}<br>${resIcons(c.res)} <small class="muted">${c.trait}</small><div class="actions"><button class="primary" onclick="H.startAs('${c.name.replace(/'/g,"\\'")}')">Играть за ${c.name}</button></div></div>`}).join('')||'<p class="muted">Никого не найдено</p>')+(l.length>sh.length?`<div class="mini" style="display:flex;align-items:center;justify-content:center"><button onclick="H.chf('n',${CHS.n+30})">Показать ещё (${l.length-sh.length})</button></div>`:'')}
 function hchooser(){let m=document.getElementById('chm');if(!m){m=document.createElement('div');m.id='chm';m.className='ccm';document.body.appendChild(m)}
  m.innerHTML=`<div class="ccbox"><button class="ccx" onclick="document.getElementById('chm').remove()">✕</button><h3>🌍 Выбор государства</h3><p class="muted">Выберите страну, за которую будете играть. Новая игра начнётся с нуля (текущий прогресс удалится). Чем слабее страна, тем сложнее.</p><div class="mini" style="margin-bottom:8px"><b>🤖 ИИ-противники</b>${aiCfgSelects()}</div><div class="wlbar"><input type="search" placeholder="🔍 Поиск страны…" value="${CHS.q.replace(/"/g,'&quot;')}" oninput="H.chf('q',this.value)"><select onchange="H.chf('c',this.value)"><option value="all">Все части света</option>${Object.keys(CONTN).map(k=>`<option value="${k}" ${CHS.c===k?'selected':''}>${CONTN[k]}</option>`).join('')}</select></div><div class="mini" style="margin-bottom:8px"><b>Новария</b> <span class="muted">вымышленная</span><br>Стартовая страна игры.<div class="actions"><button onclick="H.startAs('Новария')">Играть за Новарию</button></div></div><div class="cards" id="chrows">${chRows()}</div></div>`}
 const hchf=(k,v)=>{CHS[k]=v;if(k!=='n')CHS.n=30;const e=document.getElementById('chrows');if(e)e.innerHTML=chRows()};
-const hstartAs=n=>{const m=document.getElementById('chm');if(m)m.remove();NEWC=n==='Новария'?null:n;doReset();if(NEWC===null&&n!=='Новария')return};
+const hstartAs=n=>{
+ const m=document.getElementById('chm');if(m)m.remove();
+ const begin=ok=>{
+  if(n!=='Новария'){
+   const w=WM[n],mapped=!!(ok&&w&&w.iso&&WORLD.BYISO&&WORLD.BYISO[w.iso]===n&&GEO.c[w.iso]&&Array.isArray(GEO.c[w.iso].regs)&&GEO.c[w.iso].regs.length);
+   if(!mapped){toast('Эта страна отсутствует на игровой карте или карта не загрузилась. Выберите государство с доступной территорией.');return}
+  }
+  NEWC=n==='Новария'?null:n;doReset();
+ };
+ if(n==='Новария'){begin(true);return}
+ wmLoad(begin)
+};
 function wmLoad(cb){if(WMAP.st==='ready')return cb(true);if(WMAP.st==='fail')return cb(false);if(WMAP.st==='loading'){WMAP.q.push(cb);return}
  WMAP.st='loading';WMAP.q=[cb];const urls=['https://cdnjs.cloudflare.com/ajax/libs/d3/3.5.3/d3.min.js','https://cdnjs.cloudflare.com/ajax/libs/topojson/1.6.9/topojson.min.js','https://cdn.jsdelivr.net/npm/datamaps@0.5.9/dist/datamaps.world.min.js'];
  const done=ok=>{if(ok){try{geoBuild()}catch(e){ok=false}}WMAP.st=ok?'ready':'fail';WMAP.q.forEach(f=>f(ok))},next=i=>{if(i>=urls.length)return done(!!(window.Datamap&&Datamap.prototype.worldTopo));const s=document.createElement('script');s.src=urls[i];s.onload=()=>next(i+1);s.onerror=()=>done(false);document.head.appendChild(s)};
