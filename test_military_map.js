@@ -98,4 +98,24 @@ setEnv({
 M.refreshWorldMilitary();
 assert.deepEqual(MM.garrisons.map(u=>u.own),['Alpha','Beta'],'a pre-war garrison is retained until the AI converts it into active forces');
 
+
+// 11) Вражеский отряд действительно оккупирует домашнюю область, а игрок может её освободить.
+reset();let enemyOccupation=0;
+setEnv({
+ S:()=>({money:9999,army:40000}),save(){},toast(){},wars:()=>[],
+ regionAt:()=>({id:'home:1',name:'Capital',country:'Home',owner:'Home',mine:true,occupied:false,enemyWar:true}),
+ enemyRaid:(ra,u)=>{assert.equal(u.own,'Enemy');enemyOccupation++}
+});
+mk('Enemy','inf',80,80);M.capture(14);
+assert.equal(enemyOccupation,1,'enemy infantry converts presence into a real occupation');
+
+reset();let recaptured=0;
+setEnv({
+ S:()=>({money:9999,army:40000}),save(){},toast(){},wars:()=>[],
+ regionAt:()=>({id:'home:1',name:'Capital',country:'Home',owner:'Enemy',mine:false,occupied:true,enemyWar:true}),
+ takeRegion:ra=>{assert.equal(ra.owner,'Enemy');recaptured++}
+});
+mk('me','inf',80,80);M.capture(7);
+assert.equal(recaptured,1,'player can recapture a home province occupied by the enemy');
+
 console.log('OK: пути суши/моря, управление, топливо, бои, перехват, захват, бомбардировка, сетевая карта, блокада и воздушная поддержка');

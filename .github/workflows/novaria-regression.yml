@@ -69,6 +69,8 @@ jobs:
         run: node test_map_province_economy.js
       - name: Military map movement and combat
         run: node test_military_map.js
+      - name: Map-backed playable country selection
+        run: node test_country_selection_map_only.js
       - name: Military map rendering smoke test
         run: node test_paint_smoke.js
       - name: Enemy recapture of occupied regions

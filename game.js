@@ -135,12 +135,23 @@ function applyCountry(){const n=NEWC;NEWC=null;if(!n||n==='Новария')retur
   if(S.regions.length)S.regions[S.regions.length-1].pop+=S.pop-S.regions.reduce((a,r)=>a+r.pop,0);
  }
 }
-function chList(){const q=CHS.q.trim().toLowerCase();let a=WORLD.list.slice();if(q)a=a.filter(c=>c.name.toLowerCase().includes(q));if(CHS.c!=='all')a=a.filter(c=>c.cont===CHS.c);return a.sort((x,y)=>y.power-x.power||y.pop-x.pop)}
+function chList(){const q=CHS.q.trim().toLowerCase(),mapped=WORLD.BYISO||{};let a=WORLD.list.filter(c=>c&&c.iso&&mapped[c.iso]===c.name);if(q)a=a.filter(c=>c.name.toLowerCase().includes(q));if(CHS.c!=='all')a=a.filter(c=>c.cont===CHS.c);return a.sort((x,y)=>y.power-x.power||y.pop-x.pop)}
 function chRows(){const l=chList(),sh=l.slice(0,CHS.n);return (sh.map(c=>{const lv=c.power>=60?'🟢 сильная армия':c.power>=30?'🟡 средняя':'🔴 слабая армия';return `<div class="mini"><b>${c.name}</b> <span class="muted">${CONTN[c.cont]||''}</span><br>Население: ${c.pop>=1?c.pop.toFixed(c.pop>=10?0:1)+' млн':Math.round(c.pop*1000)+' тыс.'} · ${lv}<br>${resIcons(c.res)} <small class="muted">${c.trait}</small><div class="actions"><button class="primary" onclick="H.startAs('${c.name.replace(/'/g,"\\'")}')">Играть за ${c.name}</button></div></div>`}).join('')||'<p class="muted">Никого не найдено</p>')+(l.length>sh.length?`<div class="mini" style="display:flex;align-items:center;justify-content:center"><button onclick="H.chf('n',${CHS.n+30})">Показать ещё (${l.length-sh.length})</button></div>`:'')}
 function hchooser(){let m=document.getElementById('chm');if(!m){m=document.createElement('div');m.id='chm';m.className='ccm';document.body.appendChild(m)}
  m.innerHTML=`<div class="ccbox"><button class="ccx" onclick="document.getElementById('chm').remove()">✕</button><h3>🌍 Выбор государства</h3><p class="muted">Выберите страну, за которую будете играть. Новая игра начнётся с нуля (текущий прогресс удалится). Чем слабее страна, тем сложнее.</p><div class="mini" style="margin-bottom:8px"><b>🤖 ИИ-противники</b>${aiCfgSelects()}</div><div class="wlbar"><input type="search" placeholder="🔍 Поиск страны…" value="${CHS.q.replace(/"/g,'&quot;')}" oninput="H.chf('q',this.value)"><select onchange="H.chf('c',this.value)"><option value="all">Все части света</option>${Object.keys(CONTN).map(k=>`<option value="${k}" ${CHS.c===k?'selected':''}>${CONTN[k]}</option>`).join('')}</select></div><div class="mini" style="margin-bottom:8px"><b>Новария</b> <span class="muted">вымышленная</span><br>Стартовая страна игры.<div class="actions"><button onclick="H.startAs('Новария')">Играть за Новарию</button></div></div><div class="cards" id="chrows">${chRows()}</div></div>`}
 const hchf=(k,v)=>{CHS[k]=v;if(k!=='n')CHS.n=30;const e=document.getElementById('chrows');if(e)e.innerHTML=chRows()};
-const hstartAs=n=>{const m=document.getElementById('chm');if(m)m.remove();NEWC=n==='Новария'?null:n;doReset();if(NEWC===null&&n!=='Новария')return};
+const hstartAs=n=>{
+ const m=document.getElementById('chm');if(m)m.remove();
+ const begin=ok=>{
+  if(n!=='Новария'){
+   const w=WM[n],mapped=!!(ok&&w&&w.iso&&WORLD.BYISO&&WORLD.BYISO[w.iso]===n&&GEO.c[w.iso]&&Array.isArray(GEO.c[w.iso].regs)&&GEO.c[w.iso].regs.length);
+   if(!mapped){toast('Эта страна отсутствует на игровой карте или карта не загрузилась. Выберите государство с доступной территорией.');return}
+  }
+  NEWC=n==='Новария'?null:n;doReset();
+ };
+ if(n==='Новария'){begin(true);return}
+ wmLoad(begin)
+};
 function wmLoad(cb){if(WMAP.st==='ready')return cb(true);if(WMAP.st==='fail')return cb(false);if(WMAP.st==='loading'){WMAP.q.push(cb);return}
  WMAP.st='loading';WMAP.q=[cb];const urls=['https://cdnjs.cloudflare.com/ajax/libs/d3/3.5.3/d3.min.js','https://cdnjs.cloudflare.com/ajax/libs/topojson/1.6.9/topojson.min.js','https://cdn.jsdelivr.net/npm/datamaps@0.5.9/dist/datamaps.world.min.js'];
  const done=ok=>{if(ok){try{geoBuild()}catch(e){ok=false}}WMAP.st=ok?'ready':'fail';WMAP.q.forEach(f=>f(ok))},next=i=>{if(i>=urls.length)return done(!!(window.Datamap&&Datamap.prototype.worldTopo));const s=document.createElement('script');s.src=urls[i];s.onload=()=>next(i+1);s.onerror=()=>done(false);document.head.appendChild(s)};
@@ -246,9 +257,18 @@ const isMe=o=>!!o&&o===myName();
 /* Единый источник правды: кто сейчас владеет областью. Им пользуются карта мира, «Моя держава» и окно страны.
    Порядок: общий список мультиплеера → моя страна → области, которые я захватил → ИИ-владелец → аннексия → вассал → исходная страна. */
 function regionOwner(C,r){const mp=mpRegionOwner(C,r);if(mp)return mp;const nm=C.name,me=myName(),rc=nm&&S.relations.find(x=>x.name===nm),aiOwner=S.aiWorld&&S.aiWorld.owners&&S.aiWorld.owners[nm];
- if(nm&&(nm===me||(rc&&rc.self))){const lt=S.lostTo&&(S.lostTo[String(r.n||'').replace(/ \(.*\)/,'')]||S.lostTo[String(r.parentName||r.baseName||'').replace(/ \(.*\)/,'')]);return lt||me}
+ if(nm&&(nm===me||(rc&&rc.self))){
+  const clean=v=>String(v||'').replace(/ \(.*\)$/,'').trim();
+  const regionName=clean(r.n||r.name);
+  const homeRegion=(S.regions||[]).find(q=>(q.geo!=null&&r.id!=null&&String(q.geo)===String(r.id))||clean(q.name)===regionName);
+  const enemyHolder=(S.enemyOccupied&&S.enemyOccupied[regionName])||(homeRegion&&homeRegion.enemyOccupiedBy);
+  if(enemyHolder)return enemyHolder;
+  const lt=S.lostTo&&(S.lostTo[regionName]||S.lostTo[clean(r.parentName||r.baseName)]);
+  return lt||me
+ }
  if(taken()[r.id])return me;
- const ro=S.aiWorld&&S.aiWorld.regionOwners&&S.aiWorld.regionOwners[nm+'|'+String(r.n||'').replace(/ \(.*\)/,'')];if(ro)return ro;
+ const regionName=String(r.n||'').replace(/ \(.*\)$/,'');
+ const ro=S.aiWorld&&S.aiWorld.regionOwners&&S.aiWorld.regionOwners[nm+'|'+regionName];if(ro)return ro;
  if(aiOwner)return aiOwner;
  const oc=S.aiWorld&&S.aiWorld.owners&&S.aiWorld.owners[nm+':occupied'];
  if(oc&&!(window.WORLD_SEEDS&&WORLD_SEEDS[nm])&&C.regs.length>1){let h=0;for(const ch of nm)h=(h*31+ch.charCodeAt(0))>>>0;if(h%C.regs.length===(+String(r.id).split(':')[1]||0))return oc}
@@ -3427,7 +3447,7 @@ function warTick(){
       if(!Number.isFinite(q.cx)||!Number.isFinite(q.cy))return;
       const p={x:q.cx*1000/Math.max(1,Number(geo.W)||1000),y:q.cy*575/Math.max(1,Number(geo.H)||575)};
       if(q.id!=null)byId.set(String(q.id),p);
-      const n=String(q.n||'').replace(/ \\(.*\\)$/,'');if(n&&!byName.has(n))byName.set(n,p);
+      const n=String(q.n||'').replace(/ \(.*\)$/,'');if(n&&!byName.has(n))byName.set(n,p);
     }));
     coordCache=window.__novariaWarRegionCoords={geo,byId,byName};
   }
@@ -4859,14 +4879,33 @@ function mmGeom(x,y){const key=Math.floor(y/2)*500+Math.floor(x/2);if(mmCache.ha
   if(r){hit={C,r};break}}
  if(mmCache.size>12000){let n=0;for(const k of mmCache.keys()){mmCache.delete(k);if(++n>=2000)break}}mmCache.set(key,hit);return hit}
 function mmRegionAt(x,y){const g=mmGeom(x,y);if(!g)return null;const {C,r}=g;
- const owner=regionOwner(C,r),mine=isMe(owner),war=(S.wars||[]).find(w=>w.n===C.name&&!w.won),occupied=!!(war&&(war.occ||[]).includes(r.id))||!!taken()[r.id];
+ const owner=regionOwner(C,r),mine=isMe(owner),name=String(r.n||C.name).replace(/ \(.*\)$/,'');
+ const war=(S.wars||[]).find(w=>!w.won&&(w.n===C.name||(C.name===myName()&&w.n===owner)));
+ const homeOccupied=C.name===myName()&&!!((S.enemyOccupied&&S.enemyOccupied[name])||owner!==C.name);
+ const occupied=!!(war&&(war.occ||[]).includes(r.id))||!!taken()[r.id]||homeOccupied;
  const terrain=terrainTypeFor(C,r);
- return{id:r.id,name:String(r.n||C.name).replace(/ \(.*\)$/,''),x:Number.isFinite(r.cx)?r.cx:x,y:Number.isFinite(r.cy)?r.cy:y,country:C.name,owner:String(owner||C.name),mine,occupied,enemyWar:!!war&&!mine&&!occupied,terrain}}
+ return{id:r.id,name,x:Number.isFinite(r.cx)?r.cx:x,y:Number.isFinite(r.cy)?r.cy:y,country:C.name,owner:String(owner||C.name),mine,occupied,enemyWar:!!war&&!mine&&(war.n===C.name||war.n===owner),terrain}}
 window.NG.__mm={get WMAP(){return WMAP},get GEO(){return GEO},
  env(){return{GEO,WMAP,S:()=>S,playerCountry:()=>myName(),save,toast,play,pause,isRunning:()=>running,difficulty:()=>S.difficulty||'normal',regionAt:mmRegionAt,
   wars:()=>(S.wars||[]).filter(w=>!w.won),
   warTargets(w){const rg=regsOf(w.n)||[],cm=normCmd(w),occ=new Set(w.occ||[]),tk=taken(),pri={};(cm.regions||[]).forEach((n,i)=>pri[n]=i+1);
    return rg.filter(x=>Number.isFinite(x.cx)&&Number.isFinite(x.cy)&&(!tk[x.id]||occ.has(x.id))).map(x=>({id:x.id,name:String(x.n).replace(/ \(.*\)$/,''),x:x.cx,y:x.cy,occ:occ.has(x.id),pri:pri[x.n]||0}))},
+  enemyTargets(w){
+   const units=(window.MilMap&&MilMap.core&&MilMap.core.MM.units||[]).filter(u=>u.own===w.n&&u.hp>0&&u.sub!=='fighter'&&u.sub!=='bomber');
+   const spawn=this.enemySpawn(w.n),sx=(Number(GEO.W)||1000)/1000,sy=(Number(GEO.H)||575)/575;
+   const source=units.length?units.map(u=>({x:u.x*sx,y:u.y*sy})):(spawn?[spawn]:[]);
+   const targets=[];
+   Object.values(GEO.c||{}).forEach(C=>(C.regs||[]).forEach(r=>{
+    if(!Number.isFinite(r.cx)||!Number.isFinite(r.cy)||regionOwner(C,r)!==myName())return;
+    const name=String(r.n||C.name).replace(/ \(.*\)$/,'');
+    targets.push({id:r.id,name,country:C.name,x:r.cx,y:r.cy,pri:0});
+   }));
+   if(source.length)targets.sort((a,b)=>{
+    const distance=t=>Math.min(...source.map(p=>(p.x-t.x)**2+(p.y-t.y)**2));
+    return distance(a)-distance(b)
+   });
+   return targets.slice(0,16)
+  },
   homeAnchor(){let C=null;try{C=GEO.c[wi(myName()).iso]}catch(e){}let r=C&&(C.regs||[]).find(q=>Number.isFinite(q.cx));
    if(!r){for(const c of Object.values(GEO.c)){const q=(c.regs||[]).find(z=>Number.isFinite(z.cx)&&isMe(regionOwner(c,z)));if(q){C=c;r=q;break}}}
    if(!r){C=Object.values(GEO.c).find(c=>(c.regs||[]).some(z=>Number.isFinite(z.cx)));r=C&&C.regs.find(z=>Number.isFinite(z.cx))}
@@ -4879,17 +4918,44 @@ window.NG.__mm={get WMAP(){return WMAP},get GEO(){return GEO},
    if(w){w.dmg=w.dmg||{};const d=w.dmg[ra.name]=w.dmg[ra.name]||{infra:0,civ:0,mil:0};d.infra=Math.min(18,(d.infra||0)+applied.delta*.06);d.civ=Math.min(12,(d.civ||0)+applied.delta*.025);d.mil=Math.min(12,(d.mil||0)+applied.delta*.035)}
    if(applied.changed){WMAP.usig='';if(tab==='map'&&WMAP.node){try{updateWorld()}catch(e){}}}
   },
-  takeRegion(ra){const w=(S.wars||[]).find(x=>x.n===ra.country&&!x.won);if(!w)return;S.taken=S.taken||{};S.taken[ra.id]=1;w.occ=w.occ||[];if(!w.occ.includes(ra.id))w.occ.push(ra.id);w.cityDestroyed=w.cityDestroyed||[];S.aiWorld=S.aiWorld||{};S.aiWorld.regionDamage=S.aiWorld.regionDamage||{};S.aiWorld.regionDamage[ra.id]=Math.max(Number(S.aiWorld.regionDamage[ra.id])||0,25);w.dmg=w.dmg||{};const d=w.dmg[ra.name]=w.dmg[ra.name]||{infra:0,civ:0,mil:0};d.infra=Math.max(d.infra||0,2.5);d.civ=Math.max(d.civ||0,1.5);d.mil=Math.max(d.mil||0,2);w.p=Math.min(100,(Number(w.p)||50)+3);w.frontLine=ra.name;log('🚩 Область «'+ra.name+'» ('+ra.country+') захвачена: городская инфраструктура повреждена в ходе боёв; восстановление возможно.');WMAP.usig='';try{updateWorld()}catch(e){}save()},
+  takeRegion(ra){
+   const w=(S.wars||[]).find(x=>!x.won&&(x.n===ra.country||x.n===ra.owner));if(!w)return;
+   const recapturedHome=ra.country===myName()&&ra.owner===w.n;
+   if(recapturedHome){
+    if(S.enemyOccupied)delete S.enemyOccupied[ra.name];
+    const home=(S.regions||[]).find(r=>(r.geo!=null&&String(r.geo)===String(ra.id))||r.name===ra.name);
+    if(home){home.enemyOccupied=false;delete home.enemyOccupiedBy;delete home.occGdpLoss}
+    w.p=Math.max(0,(Number(w.p)||0)-3);
+    log('🚩 Область «'+ra.name+'» освобождена: контроль восстановлен.');
+   }else{
+    S.taken=S.taken||{};S.taken[ra.id]=1;w.occ=w.occ||[];if(!w.occ.includes(ra.id))w.occ.push(ra.id);
+    w.cityDestroyed=w.cityDestroyed||[];S.aiWorld=S.aiWorld||{};S.aiWorld.regionDamage=S.aiWorld.regionDamage||{};S.aiWorld.regionDamage[ra.id]=Math.max(Number(S.aiWorld.regionDamage[ra.id])||0,25);
+    w.dmg=w.dmg||{};const d=w.dmg[ra.name]=w.dmg[ra.name]||{infra:0,civ:0,mil:0};d.infra=Math.max(d.infra||0,2.5);d.civ=Math.max(d.civ||0,1.5);d.mil=Math.max(d.mil||0,2);
+    w.p=Math.min(100,(Number(w.p)||50)+3);w.frontLine=ra.name;
+    log('🚩 Область «'+ra.name+'» ('+ra.country+') захвачена: городская инфраструктура повреждена в ходе боёв; восстановление возможно.');
+   }
+   WMAP.usig='';try{updateWorld()}catch(e){}save()
+  },
   bombRegion(ra){const w=(S.wars||[]).find(x=>x.n===ra.country&&!x.won);if(!w)return;w.dmg=w.dmg||{};const d=w.dmg[ra.name]=w.dmg[ra.name]||{infra:0,civ:0,mil:0};d.infra+=1;d.mil+=1;WMAP.usig=''},
   blockadeTarget(x,y){let best=null,bd=28*28;for(const C of Object.values(GEO.c)){const w=(S.wars||[]).find(z=>z.n===C.name&&!z.won);if(!w)continue;for(const r of C.regs||[]){if(!Number.isFinite(r.cx)||!Number.isFinite(r.cy))continue;const d=(r.cx-x)**2+(r.cy-y)**2;if(d<bd){bd=d;best={id:r.id,name:String(r.n||C.name).replace(/ \(.*\)$/,''),country:C.name,x:r.cx,y:r.cy,enemyWar:true}}}}return best},
   blockadeRegion(ra,u){const w=(S.wars||[]).find(x=>x.n===ra.country&&!x.won);if(!w)return;w.blockade=w.blockade||{};w.blockade[ra.id]=Math.min(100,(Number(w.blockade[ra.id])||0)+1);w.blockadePower=Math.min(100,(Number(w.blockadePower)||0)+.35);w.blockadeLast=ra.name;WMAP.usig=''},
-  enemyRaid(ra){
-   /* Отбивание области снимает её из временной оккупации игрока — иначе она навсегда оставалась бы занятой. */
-   const w=(S.wars||[]).find(x=>x.n===ra.country&&!x.won);
-   if(w){w.occ=(w.occ||[]).filter(id=>String(id)!==String(ra.id));w.p=Math.max(0,(Number(w.p)||0)-1.2);w.frontLine=ra.name}
-   if(S.taken&&S.taken[ra.id])delete S.taken[ra.id];
+  enemyRaid(ra,unit){
+   /* Вражеское наступление на родную территорию создаёт реальную оккупацию;
+      возврат ранее занятой области снимает только временную оккупацию игрока. */
+   const attacker=String(unit&&unit.own||'');
+   const w=(S.wars||[]).find(x=>!x.won&&(x.n===attacker||x.n===ra.country||x.n===ra.owner));
+   const homeRegion=ra.country===myName();
+   if(homeRegion&&w){
+    S.enemyOccupied=S.enemyOccupied||{};S.enemyOccupied[ra.name]=attacker||w.n;
+    const region=(S.regions||[]).find(r=>(r.geo!=null&&String(r.geo)===String(ra.id))||r.name===ra.name);
+    if(region){region.enemyOccupied=true;region.enemyOccupiedBy=attacker||w.n}
+    w.p=Math.min(100,(Number(w.p)||0)+1.2);w.frontLine=ra.name;
+   }else{
+    if(w){w.occ=(w.occ||[]).filter(id=>String(id)!==String(ra.id));w.p=Math.max(0,(Number(w.p)||0)-1.2);w.frontLine=ra.name}
+    if(S.taken&&S.taken[ra.id])delete S.taken[ra.id];
+   }
    S.stability=clamp(S.stability-1.5);S.approval=clamp(S.approval-1);
-   WMAP.usig='';try{updateWorld()}catch(e){}log('⚠️ Противник отбил область «'+ra.name+'» и вернул контроль.');save()
+   WMAP.usig='';try{updateWorld()}catch(e){}log(homeRegion?'🏴 Противник оккупировал область «'+ra.name+'».':'⚠️ Противник отбил область «'+ra.name+'» и вернул контроль.');save()
   },
   enemyNation(name){const W=S.aiWorld;return W&&Array.isArray(W.nations)?(W.nations.find(x=>x.name===name)||null):null},
   worldCountries(){const W=S.aiWorld||{},nations=Array.isArray(W.nations)?W.nations:[];return(WORLD.list||[]).filter(n=>n&&n.name&&n.name!==myName()).map(n=>({name:n.name,iso:n.iso||'',geometry:GEO.c[n.iso]||GEO.c[n.name]||null})).filter(n=>{const state=nations.find(x=>x.name===n.name);return n.geometry&&Array.isArray(n.geometry.regs)&&n.geometry.regs.length&&!(state&&state.annexed)&&!W.owners?.[n.name]})},
