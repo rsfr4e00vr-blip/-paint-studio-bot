@@ -97,6 +97,6 @@ setEnv({
  regionAt:(x,y)=>({id:'world:'+x+':'+y,name:'World',x,y,country:x<70?'Alpha':'Beta',owner:x<70?'Alpha':'Beta',mine:false})
 });
 M.refreshWorldMilitary();
-assert.deepEqual(MM.garrisons.map(u=>u.own),['Alpha'],'countries at war are represented by active forces, not duplicate peacetime garrisons');
+assert.deepEqual(MM.garrisons.map(u=>u.own),['Alpha','Beta'],'a pre-war garrison is retained until the AI converts it into active forces');
 
 console.log('OK: пути суши/моря, управление, топливо, бои, перехват, захват, бомбардировка, сетевая карта, блокада и воздушная поддержка');
