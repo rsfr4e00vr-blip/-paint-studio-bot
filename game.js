@@ -4930,9 +4930,16 @@ window.NG.__mm={get WMAP(){return WMAP},get GEO(){return GEO},
    const W=S.aiWorld,n=W&&Array.isArray(W.nations)?W.nations.find(x=>x.name===name):null;
    const costs={inf:{gdp:.0006,manpower:.035,power:.12},tank:{gdp:.0013,manpower:.012,power:.22}};
    const cost=costs[sub];if(!n||n.annexed||!cost)return false;
-   const price=Math.max(1,(Number(n.gdp)||1)*cost.gdp),reserve=Math.max(0,Number(n.manpower)||0);
-   if((Number(n.treasury)||0)<price||reserve<cost.manpower)return false;
-   n.treasury=Number(n.treasury)-price;n.manpower=reserve-cost.manpower;
+   const gdp=Math.max(1,Number(n.gdp)||1),price=Math.max(1,gdp*cost.gdp),reserve=Math.max(0,Number(n.manpower)||0);
+   let treasury=Number(n.treasury)||0;
+   if(treasury<price){
+    const activeWar=(W.wars||[]).some(w=>(w.a===name||w.b===name));
+    const debtRoom=Math.max(0,gdp*1.5-(Number(n.debt)||0)),loan=price-treasury;
+    if(!activeWar||debtRoom<loan)return false;
+    n.debt=(Number(n.debt)||0)+loan;treasury+=loan;
+   }
+   if(treasury<price||reserve<cost.manpower)return false;
+   n.treasury=treasury-price;n.manpower=reserve-cost.manpower;
    n.power=Math.min(200,Math.max(1,Number(n.power)||1)+cost.power);
    n.exhaustion=clamp((Number(n.exhaustion)||0)+.15,0,100);
    const mm=window.MilMap&&MilMap.core&&MilMap.core.MM;
