@@ -511,8 +511,10 @@ function worldWarThink(wars){
  MM.worldWarSpawned=MM.worldWarSpawned||{};
  const activeKeys=new Set(wars.map(w=>String(w.id||[w.a,w.b].sort().join('|'))));
  Object.keys(MM.worldWarSpawned).forEach(key=>{if(!activeKeys.has(key))delete MM.worldWarSpawned[key]});
- wars.forEach(w=>{
-  const key=String(w.id||[w.a,w.b].sort().join('|')),spawned=MM.worldWarSpawned[key]||(MM.worldWarSpawned[key]=[]);
+ let routeBudget=18;
+ const start=Number(MM.worldWarCursor)||0;
+ for(let offset=0;offset<wars.length&&routeBudget>0;offset++){
+  const w=wars[(start+offset)%wars.length],key=String(w.id||[w.a,w.b].sort().join('|')),spawned=MM.worldWarSpawned[key]||(MM.worldWarSpawned[key]=[]);
   const sides=[w.a,w.b];
   sides.forEach(name=>{
    const hasLand=MM.units.some(u=>u.own===name&&kindOf(u)==='land'&&!SPEC[u.sub].static);
@@ -520,25 +522,28 @@ function worldWarThink(wars){
    if(!spawned.includes(name)&&activateWarForces(name)>0)spawned.push(name);
   });
   sides.forEach(name=>{
+   if(routeBudget<=0)return;
    const land=MM.units.filter(u=>u.own===name&&kindOf(u)==='land'&&!SPEC[u.sub].static&&u.hp>0);
    if(!land.length)return;
    const targets=(env.worldWarTargets(w,name)||[]).map(t=>({...t,...toSim({x:t.x,y:t.y})}));
    if(!targets.length)return;
-   let budget=3;
+   let budget=2;
    land.sort((a,b)=>b.hp-a.hp);
    land.forEach(u=>{
-    if(budget<=0||u.path.length||u.cap>0||u.hp<30||MM.t-(u.worldOrderT||-99)<5)return;
+    if(routeBudget<=0||budget<=0||u.path.length||u.cap>0||u.hp<30||MM.t-(u.worldOrderT||-99)<5)return;
     const candidates=targets.slice().sort((a,b)=>dist([u.x,u.y],[a.x,a.y])-dist([u.x,u.y],[b.x,b.y]));
-    for(const target of candidates.slice(0,4)){
+    for(const target of candidates.slice(0,3)){
+     if(routeBudget<=0)break;
+     routeBudget--;
      if(orderMove(u,target.x,target.y,{ai:true})){
       u.worldOrderT=MM.t;u.worldTarget=target.id||null;budget--;MM.dirty=true;break;
      }
     }
    });
   });
- });
+ }
+ MM.worldWarCursor=(start+1)%wars.length;
 }
-
 /* ---------- ИИ-командир: оборона, концентрация сил, засады, отступление и самообучение тактики ---------- */
 function addEnemyBase(n,sp){
  const bs=MM.bases.filter(b=>b.own===n);
