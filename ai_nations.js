@@ -7,7 +7,7 @@ function makeNation(c){
 function init(S){
  if(!window.WORLD||!Array.isArray(WORLD.list))return;
  const player=S.me||S.name||'Новария';
- const mapCountries=WORLD.list.filter(c=>c&&c.name!==player&&c.iso&&WORLD.BYISO&&WORLD.BYISO[c.iso]===c.name);
+ const mapCountries=WORLD.list.filter(c=>c&&c.name!==player&&c.iso&&(!WORLD.BYISO||WORLD.BYISO[c.iso]===c.name));
  if(!S.aiWorld||!Array.isArray(S.aiWorld.nations)){
   S.aiWorld={version:3,month:0,nations:mapCountries.map(makeNation),events:[],alliances:[],wars:[],owners:{},player};
  }
