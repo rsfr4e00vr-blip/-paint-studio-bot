@@ -19,6 +19,7 @@ check(map.includes("sub='aabat';nm='Батарея ПВО противника'"
 check(map.includes("side=u.own===ME?'m':'e:'+String(u.own)"),'enemy nations are clustered separately on the map');
 check(map.includes('mm-enemy-card')&&map.includes('Силы противника на карте'),'enemy force composition and read-only unit inspection are displayed');
 check(map.includes('function worldStatsFor(name)')&&map.includes('activeUnits:units.length')&&map.includes('garrisonMarkers:garrisons.length')&&map.includes('На карте: <b>'),'enemy inspection shows live map unit counts and composition');
+check(map.includes('stats.morale')&&map.includes('stats.exhaustion'),'enemy inspection displays synchronized morale and exhaustion');
 check(map.includes('function seedWorldGarrisons()'),'2D garrisons are seeded for countries outside active wars');
 check(map.includes("add('inf'"),'peacetime map uses compact infantry garrisons');
 check(!map.slice(map.indexOf('function seedWorldGarrisons()'),map.indexOf('function activateWarForces(name)')).includes("add('aabat'"),'peace map does not flood the world with anti-air icons');
