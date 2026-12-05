@@ -12,7 +12,7 @@ function init(S){
   S.aiWorld={version:3,month:0,nations:mapCountries.map(makeNation),events:[],alliances:[],wars:[],owners:{},player};
  }
  const knownCountries=new Set(W.nations.filter(n=>n&&n.name).map(n=>n.name));
- mapCountries.forEach(country=>{if(!knownCountries.has(country.name))W.nations.push(makeNation(country))});
+ mapCountries.forEach(country=>{if(!knownCountries.has(country.name)){const nation=makeNation(country);if(W.owners&&W.owners[country.name]){nation.annexed=true;nation.owner=W.owners[country.name]}W.nations.push(nation)}});
  W.nations=W.nations.filter(n=>n&&n.name);
  const W=S.aiWorld;W.version=3;W.player=player;W.events||=[];W.wars||=[];W.alliances||=[];W.owners||={};W.regionOwners||={};W.regionOccupation||={};
  W.brain||={nn:null,steps:0,stat:{},mem:[],avg:0};
