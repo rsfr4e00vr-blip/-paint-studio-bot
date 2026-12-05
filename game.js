@@ -4892,6 +4892,8 @@ window.NG.__mm={get WMAP(){return WMAP},get GEO(){return GEO},
    WMAP.usig='';try{updateWorld()}catch(e){}log('⚠️ Противник отбил область «'+ra.name+'» и вернул контроль.');save()
   },
   enemyNation(name){const W=S.aiWorld;return W&&Array.isArray(W.nations)?(W.nations.find(x=>x.name===name)||null):null},
+  worldCountries(){const W=S.aiWorld||{},nations=Array.isArray(W.nations)?W.nations:[];return(WORLD.list||[]).filter(n=>n&&n.name&&n.name!==myName()).map(n=>({name:n.name,iso:n.iso||'',geometry:GEO.c[n.iso]||GEO.c[n.name]||null})).filter(n=>{const state=nations.find(x=>x.name===n.name);return n.geometry&&Array.isArray(n.geometry.regs)&&n.geometry.regs.length&&!(state&&state.annexed)&&!W.owners?.[n.name]})},
+  monthIndex(){const W=S.aiWorld||{};return Math.max(0,Number(W.month)||0)},
   countryPvoMarkers(){const out=[];try{(WORLD.list||[]).forEach(n=>{if(!n||n.name===myName())return;const C=GEO.c[n.iso];const rs=(C&&C.regs||[]).filter(r=>Number.isFinite(r.cx)&&Number.isFinite(r.cy)).sort((a,b)=>(b.s||0)-(a.s||0));if(!rs.length)return;const count=Math.max(1,Math.min(3,1+Math.floor((Number(n.power)||20)/65)));for(let i=0;i<count;i++){const r=rs[Math.min(rs.length-1,Math.floor(i*rs.length/count))];out.push({x:r.cx,y:r.cy,name:n.name})}})}catch(e){}return out},
   enemySpawn(name){
    /* Ищем страну устойчиво: GEO может быть индексирован ISO-кодом, а не названием. */
