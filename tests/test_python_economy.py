@@ -16,7 +16,7 @@ class EconomyPortTests(unittest.TestCase):
         self.assertLess(state["debt"], 1000)
 
     def test_settlement_caps_peacetime_growth(self):
-        state = {"gdp": 50000}
+        state = {"gdp": 52000}
         result = settle_gdp(state, 50000)
         self.assertAlmostEqual(result["final"], 0.012)
         self.assertAlmostEqual(state["gdp"], 50600)
