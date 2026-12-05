@@ -1158,7 +1158,7 @@ function paintHud(force){if(force)paintClock();
 /* ---------- сохранение ---------- */
 function snapshot(){return{v:1,fleetGiven:true,seq:MM.seq,speed:MM.speed,bases:MM.bases,worldWarSpawned:MM.worldWarSpawned||{},worldWarRecruitAt:MM.worldWarRecruitAt||{},units:MM.units.map(u=>({...u,base:u.base?(u.base.id?u.base.id:{...u.base}):null}))}}
 function restore(o){
- MM.seq=o.seq||1;MM.speed=o.speed==null?1:o.speed;MM.bases=o.bases||[];MM.worldWarSpawned=o.worldWarSpawned&&typeof o.worldWarSpawned==='object'?o.worldWarSpawned:{};;MM.worldWarRecruitAt=o.worldWarRecruitAt&&typeof o.worldWarRecruitAt==='object'?o.worldWarRecruitAt:{}
+ MM.seq=o.seq||1;MM.speed=o.speed==null?1:o.speed;MM.bases=o.bases||[];MM.worldWarSpawned=o.worldWarSpawned&&typeof o.worldWarSpawned==='object'?o.worldWarSpawned:{};MM.worldWarRecruitAt=o.worldWarRecruitAt&&typeof o.worldWarRecruitAt==='object'?o.worldWarRecruitAt:{}
  MM.units=(o.units||[]).filter(u=>SPEC[u.sub]).map(u=>{let b=null;if(SPEC[u.sub].kind==='air'){b=typeof u.base==='string'?(MM.bases.find(x=>x.id===u.base)||MM.bases[0]||null):(u.base&&typeof u.base==='object'?u.base:(MM.bases[0]||null))}const legacyAuto=!!u.autoTgt;return{...u,base:b,path:u.path||[],autoRoute:!!(u.autoRoute||legacyAuto),autoTgt:u.autoTgt||null}})}
 function persist(){if(!env||!MM.dirty)return;MM.dirty=false;try{const st=env.S();st.milmap=snapshot();env.save()}catch(e){}}
 
