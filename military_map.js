@@ -214,14 +214,14 @@ function mk(own,sub,x,y,extra){
  const S=SPEC[sub],u={id:'mu'+(MM.seq++),own,sub,x,y,ang:0,hp:100,path:[],mission:'idle',base:null,fuel:S.range||0,cd:0,cap:0,name:''};
  if(extra)Object.assign(u,extra);MM.units.push(u);return u}
 const kindOf=u=>SPEC[u.sub].kind;
-const isEnemy=(a,b)=>a.own!==b.own&&(a.own===ME||b.own===ME);
+const isEnemy=(a,b)=>a.own!==b.own&&(a.own===ME||b.own===ME||!!(env&&env.areHostile&&env.areHostile(a.own,b.own)));
 function nearestBase(u){let best=null,bd=1e9;MM.bases.forEach(b=>{if(b.own&&b.own!==u.own)return;const d=dist([u.x,u.y],[b.x,b.y]);if(d<bd){bd=d;best=b}});return best}
 
 /* ---------- приказы ---------- */
 function say(t,own){MM.log.unshift(t);MM.log=MM.log.slice(0,6);if(own&&env&&env.toast)env.toast(t);MM.dirty=true}
 function aiPathAllowed(u,path){
  if(!u||u.own===ME||!Array.isArray(path)||!env||!env.regionAt)return true;
- const allowed=(x,y)=>{const r=regionAtSim(x,y);return !r||r.owner===u.own||r.country===u.own||r.mine===true};
+ const allowed=(x,y)=>{const r=regionAtSim(x,y);return !r||r.owner===u.own||r.country===u.own||r.mine===true||!!(env.areHostile&&env.areHostile(u.own,r.owner))};
  for(let i=1;i<path.length;i++){const a=path[i-1],b=path[i],length=dist(a,b),steps=Math.max(1,Math.ceil(length/3));for(let s=0;s<=steps;s++){const t=s/steps;if(!allowed(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t))return false}}
  return path.length===0||allowed(path[0][0],path[0][1]);
 }
@@ -390,10 +390,17 @@ function capture(dt){
    u.cap+=dd;
    if(u.cap>=7){u.cap=0;u.capId=null;env.takeRegion(ra);addBase(ra);say('🚩 Захвачена область: '+ra.name,true);addFx(u.x,u.y,'flag',1)}
   }else{
-   if(!(ra.mine||ra.occupied)||ra.owner===u.own||contested)return;
+   const hostile=!!(env.areHostile&&env.areHostile(u.own,ra.owner));
+   if(!(ra.mine||ra.occupied||hostile)||ra.owner===u.own||contested)return;
    if(u.capId!==ra.id){u.capId=ra.id;u.cap=0}
    u.cap+=dd;
-   if(u.cap>=14){u.cap=0;u.capId=null;if(env.enemyRaid)env.enemyRaid(ra,u);MM.bases=MM.bases.filter(b=>b.id!==ra.id);addFx(u.x,u.y,'flag',1);say('⚠️ Противник занял область: '+ra.name,true)}
+   if(u.cap>=14){
+    u.cap=0;u.capId=null;
+    const player=env.playerCountry?String(env.playerCountry()):'';
+    if((ra.country===player||ra.mine)&&env.enemyRaid)env.enemyRaid(ra,u);
+    else if(env.captureWorldRegion)env.captureWorldRegion(ra,u);
+    MM.bases=MM.bases.filter(b=>b.id!==ra.id);addFx(u.x,u.y,'flag',1);say('⚠️ '+u.own+' заняла область: '+ra.name,true)
+   }
   }
  })}
 function addBase(ra){if(MM.bases.some(b=>b.id===ra.id))return;const w=snap('sea',ra.x,ra.y,120,true),p=w>=0?cellPt(w):[ra.x,ra.y];MM.bases.push({id:ra.id,name:ra.name,x:ra.x,y:ra.y,px:p[0],py:p[1],own:ME})}
@@ -430,10 +437,12 @@ function aiThink(){
  const difficulty=env.difficulty?env.difficulty():'normal';
  const aiScale=difficulty==='hard'?1.22:difficulty==='easy'?.78:1;
  const wars=env.wars().filter(w=>!w.won&&!w.dead&&!w.lost);
- const alive=new Set(wars.map(w=>String(w.n||'').trim().toLowerCase()));
+ const worldWars=(env.worldWars?env.worldWars():[]).filter(w=>w&&w.a&&w.b&&!w.ended);
+ const worldNames=new Set(worldWars.flatMap(w=>[String(w.a).trim().toLowerCase(),String(w.b).trim().toLowerCase()]));
+ const alive=new Set([...wars.map(w=>String(w.n||'').trim().toLowerCase()),...worldNames]);
  /* Не удаляем уже развёрнутые части из-за временного флага lost/dead:
     страна остаётся участником войны, пока война явно не завершена (won). */
- const declared=new Set((env.wars()||[]).filter(w=>!w.won).map(w=>String(w.n||'').trim().toLowerCase()));
+ const declared=new Set([...(env.wars()||[]).filter(w=>!w.won).map(w=>String(w.n||'').trim().toLowerCase()),...worldNames]);
  wars.forEach(w=>{
   const stationed=(MM.garrisons||[]).filter(u=>u.own===w.n);
   if(stationed.length){
@@ -493,7 +502,34 @@ function aiThink(){
  });
  const mine=MM.units.filter(u=>u.own===ME);
  wars.forEach(w=>{try{commander(w,mine)}catch(err){console.warn('MM commander',err)}});
+ try{worldWarThink(worldWars)}catch(err){console.warn('MM world-war commander',err)}
  try{seedWorldGarrisons()}catch(e){console.warn('MM restore garrisons',e)}
+}
+function worldWarThink(wars){
+ if(!env||!env.worldWarTargets||!Array.isArray(wars)||!wars.length)return;
+ wars.forEach(w=>{
+  const sides=[w.a,w.b];
+  sides.forEach(name=>{
+   if(!MM.units.some(u=>u.own===name&&kindOf(u)==='land'&&!SPEC[u.sub].static))activateWarForces(name);
+  });
+  sides.forEach(name=>{
+   const land=MM.units.filter(u=>u.own===name&&kindOf(u)==='land'&&!SPEC[u.sub].static&&u.hp>0);
+   if(!land.length)return;
+   const targets=(env.worldWarTargets(w,name)||[]).map(t=>({...t,...toSim({x:t.x,y:t.y})}));
+   if(!targets.length)return;
+   let budget=3;
+   land.sort((a,b)=>dist([a.x,a.y],[b.x,b.y])-dist([b.x,b.y],[b.x,b.y]));
+   land.forEach(u=>{
+    if(budget<=0||u.path.length||u.cap>0||u.hp<30||MM.t-(u.worldOrderT||-99)<5)return;
+    const candidates=targets.slice().sort((a,b)=>dist([u.x,u.y],[a.x,a.y])-dist([u.x,u.y],[b.x,b.y]));
+    for(const target of candidates.slice(0,4)){
+     if(orderMove(u,target.x,target.y,{ai:true})){
+      u.worldOrderT=MM.t;u.worldTarget=target.id||null;budget--;MM.dirty=true;break;
+     }
+    }
+   });
+  });
+ });
 }
 
 /* ---------- ИИ-командир: оборона, концентрация сил, засады, отступление и самообучение тактики ---------- */
@@ -709,7 +745,7 @@ function syncWorldMilitaryStats(unit,name){
 }
 function seedWorldGarrisons(){
  MM.garrisons=MM.garrisons||[];
- const active=new Set((env&&env.wars?env.wars():[]).filter(w=>!w.won&&!w.dead&&!w.lost).map(w=>String(w.n)));
+ const active=new Set([...(env&&env.wars?env.wars():[]).filter(w=>!w.won&&!w.dead&&!w.lost).map(w=>String(w.n)),...((env&&env.worldWars?env.worldWars():[]).flatMap(w=>[String(w.a),String(w.b)]))]);
  const player=env&&env.playerCountry?String(env.playerCountry()):'';
  const countries=worldCountryEntries();
  const seen=new Set();
@@ -1082,7 +1118,7 @@ function frame(ts){
  const dt=Math.min(.12,(ts-last)/1000||0);last=ts;if(!MM.ready)return;
  if(ts-lastWorldSync>=4000){lastWorldSync=ts;try{refreshWorldMilitary()}catch(e){console.warn('MM world sync',e)}}
  const running=!(env&&typeof env.isRunning==='function')||env.isRunning();
- const warCount=env&&typeof env.wars==='function'?env.wars().filter(w=>!w.won&&!w.dead&&!w.lost).length:0;
+ const warCount=(env&&typeof env.wars==='function'?env.wars().filter(w=>!w.won&&!w.dead&&!w.lost).length:0)+(env&&typeof env.worldWars==='function'?env.worldWars().length:0);
  /* Мирные гарнизоны скрыты и не участвуют в симуляции — считаем только активные части. */
  const forceLoad=MM.units.length+(MM.remoteUnits||[]).length;
  if(running){
