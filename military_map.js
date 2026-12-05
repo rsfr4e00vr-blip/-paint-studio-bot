@@ -531,21 +531,21 @@ function worldWarThink(wars,playerWarNames=new Set()){
    if(nation&&env.recruitWorldUnit&&MM.t-(Number(MM.worldWarRecruitAt[name])||-99)>=30){
     const power=Math.max(1,Number(nation.power)||1);
     const plan={inf:Math.min(4,1+Math.floor(power/55)),tank:Math.min(2,1+Math.floor(power/100))};
-    let recruited=false;
+    let recruited=false,attempted=false;
     for(const sub of ['inf','tank']){
      const have=MM.units.filter(u=>u.own===name&&u.sub===sub&&u.hp>0).length;
      if(have>=plan[sub])continue;
      const reference=MM.bases.find(b=>b.own===name)||land[0];
-     if(!reference)break;
+     if(!reference){attempted=true;break}
      const spawn=countryLandSpot(name,{x:reference.x,y:reference.y},32);
-     if(!spawn)break;
-     if(env.recruitWorldUnit(name,sub)){
-      const unit=mk(name,sub,spawn[0],spawn[1],{mission:'idle',name:(sub==='inf'?'Пехота ':'Танки ')+name});
-      if(unit){unit.worldReinforcement=true;recruited=true;MM.dirty=true}
-     }
-     MM.worldWarRecruitAt[name]=MM.t;
+     if(!spawn){attempted=true;break}
+     attempted=true;
+     if(!env.recruitWorldUnit(name,sub))continue;
+     const unit=mk(name,sub,spawn[0],spawn[1],{mission:'idle',name:(sub==='inf'?'Пехота ':'Танки ')+name});
+     if(unit){unit.worldReinforcement=true;recruited=true;MM.dirty=true}
      break;
     }
+    if(attempted)MM.worldWarRecruitAt[name]=MM.t;
     if(recruited)land=MM.units.filter(u=>u.own===name&&kindOf(u)==='land'&&!SPEC[u.sub].static&&u.hp>0);
    }
    if(!land.length)return;
