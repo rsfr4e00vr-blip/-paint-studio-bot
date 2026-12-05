@@ -742,17 +742,29 @@ function worldCountryEntries(){
  }
  return entries;
 }
-function syncWorldMilitaryStats(unit,name){
+function worldStatsFor(name){
  const nation=env&&env.enemyNation?env.enemyNation(name):null;
- if(!nation)return;
- unit.worldStats={
-  power:Math.max(0,Number(nation.power)||0),
-  manpower:Math.max(0,Number(nation.manpower)||0),
-  aa:Math.max(0,Number(nation.aa)||0),
-  morale:clampN(Number(nation.morale)||0,0,100),
-  exhaustion:clampN(Number(nation.exhaustion)||0,0,100),
+ const units=(MM.units||[]).filter(u=>u&&u.own===name&&u.hp>0).concat((MM.garrisons||[]).filter(u=>u&&u.own===name&&u.garrison&&SPEC[u.sub]));
+ if(!nation&&!units.length)return null;
+ const count=predicate=>units.filter(u=>predicate(u)).length;
+ return{
+  power:Math.max(0,Number(nation&&nation.power)||0),
+  manpower:Math.max(0,Number(nation&&nation.manpower)||0),
+  aa:Math.max(0,Number(nation&&nation.aa)||0),
+  morale:clampN(Number(nation&&nation.morale)||0,0,100),
+  exhaustion:clampN(Number(nation&&nation.exhaustion)||0,0,100),
+  mapUnits:units.length,
+  infantry:count(u=>u.sub==='inf'),
+  tanks:count(u=>u.sub==='tank'),
+  aircraft:count(u=>SPEC[u.sub].kind==='air'&&!SPEC[u.sub].static),
+  navy:count(u=>SPEC[u.sub].kind==='sea'),
+  antiAir:count(u=>u.sub==='aabat'),
   updatedAt:Number(env&&env.monthIndex?env.monthIndex():0)
  };
+}
+function syncWorldMilitaryStats(unit,name){
+ const stats=worldStatsFor(name);if(!stats)return;
+ unit.worldStats=stats;
  unit.name='Гарнизон '+name;
 }
 function seedWorldGarrisons(){
@@ -1103,7 +1115,7 @@ function paintHud(force){if(force)paintClock();
  p.hidden=!MM.open;if(!MM.open)return;
  const chips=mine.map(x=>`<button class="mm-chip${x.id===MM.sel?' on':''}" onclick="H.mmSel('${x.id}')">${SPEC[x.sub].icon}<small>${Math.round(x.hp)}%</small></button>`).join('');
  let card=MM.mode==='placeAA'?'<p class="mm-hint">🛡️ Режим размещения ПВО: нажмите на любую сушу, чтобы установить батарею за 500 млн.</p>':'<p class="mm-hint">Нажмите на свою часть на карте (или значок ниже), затем нажмите точку на карте — отряд пойдёт туда сам.</p>';
- if(inspected&&inspected.own!==ME&&!u){const S=SPEC[inspected.sub],stats=inspected.worldStats;card=`<div class="mm-card mm-enemy-card"><b>🔎 ${S.icon} ${inspected.name||S.name}</b><small>${inspected.own} · ${S.kind==='land'?'суша':S.kind==='sea'?'море':'воздух'} · ${MISS[inspected.mission]||'на позиции'}</small><div>Состояние ${bar(inspected.hp,100,'#e0443e')}</div>${stats?`<small>Сила государства: <b>${Math.round(stats.power)}</b> · людской резерв: <b>${Math.round(stats.manpower)}</b> · ПВО: <b>${stats.aa.toFixed(1)}</b></small>`:''}<small>Это подразделение противника. Его приказы доступны только ИИ.</small></div>`}
+ if(inspected&&inspected.own!==ME&&!u){const S=SPEC[inspected.sub],stats=worldStatsFor(inspected.own);card=`<div class="mm-card mm-enemy-card"><b>🔎 ${S.icon} ${inspected.name||S.name}</b><small>${inspected.own} · ${S.kind==='land'?'суша':S.kind==='sea'?'море':'воздух'} · ${MISS[inspected.mission]||'на позиции'}</small><div>Состояние ${bar(inspected.hp,100,'#e0443e')}</div>${stats?`<small>Сила государства: <b>${Math.round(stats.power)}</b> · людской резерв: <b>${Math.round(stats.manpower)}</b> · ПВО: <b>${stats.aa.toFixed(1)}</b></small><small>На карте: <b>${stats.mapUnits}</b> отрядов · пехота ${stats.infantry} · танки ${stats.tanks} · авиация ${stats.aircraft} · флот ${stats.navy} · ПВО-батареи ${stats.antiAir}</small>`:''}<small>Это подразделение противника. Его приказы доступны только ИИ.</small></div>`}
  if(u&&u.own===ME){const S=SPEC[u.sub],air=S.kind==='air';
   card=`<div class="mm-card"><b>${S.icon} ${u.name}</b><small>${MISS[u.mission]||''} · ${S.kind==='land'?'суша':S.kind==='sea'?'море':'воздух'}</small>
   <div>Состояние ${bar(u.hp,100,'#4ad66d')}</div>${air?`<div>Топливо ${bar(u.fuel,S.range,'#5aa9ff')} <small>радиус ${Math.round(S.range/2)}</small></div>`:''}
