@@ -676,23 +676,76 @@ function visibleArmyUnits(){
   .concat((MM.garrisons||[]).filter(u=>u&&u.garrison&&SPEC[u.sub]))
   .concat((MM.remoteUnits||[]).filter(u=>u&&u.remote));
 }
+function worldCountryEntries(){
+ const entries=[];
+ if(env&&typeof env.worldCountries==='function'){
+  try{const rows=env.worldCountries();if(Array.isArray(rows))rows.forEach(row=>{if(row&&row.name&&row.geometry)entries.push({name:String(row.name),iso:String(row.iso||''),geometry:row.geometry})})}catch(e){console.warn('MM world countries',e)}
+ }
+ if(!entries.length){
+  Object.values(env&&env.GEO&&env.GEO.c||{}).forEach(C=>{
+   const name=C&&(C.name||C.country);if(name&&C.regs)entries.push({name:String(name),iso:String(C.iso||''),geometry:C});
+  });
+ }
+ return entries;
+}
+function syncWorldMilitaryStats(unit,name){
+ const nation=env&&env.enemyNation?env.enemyNation(name):null;
+ if(!nation)return;
+ unit.worldStats={
+  power:Math.max(0,Number(nation.power)||0),
+  manpower:Math.max(0,Number(nation.manpower)||0),
+  aa:Math.max(0,Number(nation.aa)||0),
+  morale:clampN(Number(nation.morale)||0,0,100),
+  exhaustion:clampN(Number(nation.exhaustion)||0,0,100),
+  updatedAt:Number(env&&env.monthIndex?env.monthIndex():0)
+ };
+ unit.name='Гарнизон '+name;
+}
 function seedWorldGarrisons(){
  MM.garrisons=MM.garrisons||[];
- const active=new Set((env&&env.wars?env.wars():[]).filter(w=>!w.won&&!w.dead&&!w.lost).map(w=>w.n));
- const countries=Object.values(env&&env.GEO&&env.GEO.c||{});
- countries.forEach(C=>{
-  if(!C||!C.name||C.name===ME||(env.playerCountry&&C.name===env.playerCountry())||active.has(C.name))return;
-  if(MM.garrisons.some(u=>u.own===C.name)||MM.units.some(u=>u.own===C.name))return;
-  const regs=(C.regs||[]).filter(r=>Number.isFinite(r.cx)&&Number.isFinite(r.cy));
+ const active=new Set((env&&env.wars?env.wars():[]).filter(w=>!w.won&&!w.dead&&!w.lost).map(w=>String(w.n)));
+ const player=env&&env.playerCountry?String(env.playerCountry()):'';
+ const countries=worldCountryEntries();
+ const seen=new Set();
+ countries.forEach(({name,geometry})=>{
+  if(!name||name===ME||name===player||active.has(name)||seen.has(name))return;
+  seen.add(name);
+  const existing=MM.garrisons.find(u=>u.own===name&&u.garrison);
+  if(existing){syncWorldMilitaryStats(existing,name);return}
+  if(MM.units.some(u=>u.own===name))return;
+  const regs=(geometry.regs||[]).filter(r=>Number.isFinite(r.cx)&&Number.isFinite(r.cy)).sort((a,b)=>(b.s||0)-(a.s||0));
   if(!regs.length)return;
-  const pts=regs.slice().sort((a,b)=>(b.s||0)-(a.s||0));
-  const base=toSim({x:pts[0].cx,y:pts[0].cy});
-  if(!base)return;
-  const add=(sub,x,y,label)=>{MM.garrisons.push({id:'g:'+String(C.name)+':'+sub,own:C.name,sub,x,y,ang:0,hp:100,path:[],mission:'idle',fuel:SPEC[sub].range||0,name:label,garrison:true})};
-  /* Один резервный гарнизон на страну; полный состав появляется при объявлении войны. */
-  const p1=snap('land',base.x,base.y,14);
-  if(p1>=0){const q=cellPt(p1);add('inf',q[0],q[1],'Гарнизон '+C.name)}
+  const candidates=regs.slice(0,Math.min(24,regs.length));
+  let point=null;
+  for(const region of candidates){
+   const preferred=toSim({x:region.cx,y:region.cy});
+   point=countryLandSpot(name,preferred,24);
+   if(point)break;
+  }
+  if(!point){
+   const preferred=toSim({x:regs[0].cx,y:regs[0].cy});
+   const cell=snap('land',preferred.x,preferred.y,14);
+   if(cell>=0){
+    const candidate=cellPt(cell),actual=regionAtSim(candidate[0],candidate[1]);
+    if(!actual||actual.country===name)point=candidate;
+   }
+  }
+  if(!point)return;
+  const unit={id:'g:'+name+':inf',own:name,sub:'inf',x:point[0],y:point[1],ang:0,hp:100,path:[],mission:'idle',fuel:0,name:'Гарнизон '+name,garrison:true};
+  syncWorldMilitaryStats(unit,name);
+  MM.garrisons.push(unit);
  });
+ MM.garrisons=MM.garrisons.filter(u=>u&&u.garrison&&!active.has(String(u.own))&&u.own!==player&&seen.has(String(u.own)));
+}
+function refreshWorldMilitary(){
+ seedWorldGarrisons();
+ if(env&&typeof env.countryPvoMarkers==='function'){
+  try{
+   const markers=env.countryPvoMarkers();
+   MM.pvoMarkers=(Array.isArray(markers)?markers:[]).filter(p=>Number.isFinite(Number(p.x))&&Number.isFinite(Number(p.y))).map(p=>({...p,...fromSim(Number(p.x)/scaleX,Number(p.y)/scaleY)}));
+   MM.pvoSig=MM.pvoMarkers.map(p=>p.name+':'+Math.round(p.x)+':'+Math.round(p.y)).join('|');
+  }catch(e){console.warn('MM PVO sync',e)}
+ }
 }
 /* Находим клетку суши строго внутри территории указанной страны.
    snap() ищет ближайшую сушу глобально, поэтому его результат обязательно перепроверяется
