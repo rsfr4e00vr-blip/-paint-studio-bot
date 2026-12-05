@@ -708,8 +708,9 @@ function seedWorldGarrisons(){
  const countries=worldCountryEntries();
  const seen=new Set();
  countries.forEach(({name,geometry})=>{
-  if(!name||name===ME||name===player||active.has(name)||seen.has(name))return;
+  if(!name||name===ME||name===player||seen.has(name))return;
   seen.add(name);
+  if(active.has(name))return;
   const existing=MM.garrisons.find(u=>u.own===name&&u.garrison);
   if(existing){syncWorldMilitaryStats(existing,name);return}
   if(MM.units.some(u=>u.own===name))return;
@@ -738,7 +739,7 @@ function seedWorldGarrisons(){
   };
   add('inf',point[0],point[1],'Гарнизон '+name);
  });
- MM.garrisons=MM.garrisons.filter(u=>u&&u.garrison&&!active.has(String(u.own))&&u.own!==player&&seen.has(String(u.own)));
+ MM.garrisons=MM.garrisons.filter(u=>u&&u.garrison&&u.own!==player&&seen.has(String(u.own)));
 }
 function refreshWorldMilitary(){
  seedWorldGarrisons();
