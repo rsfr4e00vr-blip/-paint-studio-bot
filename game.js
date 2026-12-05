@@ -4926,6 +4926,19 @@ window.NG.__mm={get WMAP(){return WMAP},get GEO(){return GEO},
    });
    return targets.slice(0,32)
   },
+  recruitWorldUnit(name,sub){
+   const W=S.aiWorld,n=W&&Array.isArray(W.nations)?W.nations.find(x=>x.name===name):null;
+   const costs={inf:{gdp:.0006,manpower:.035,power:.12},tank:{gdp:.0013,manpower:.012,power:.22}};
+   const cost=costs[sub];if(!n||n.annexed||!cost)return false;
+   const price=Math.max(1,(Number(n.gdp)||1)*cost.gdp),reserve=Math.max(0,Number(n.manpower)||0);
+   if((Number(n.treasury)||0)<price||reserve<cost.manpower)return false;
+   n.treasury=Number(n.treasury)-price;n.manpower=reserve-cost.manpower;
+   n.power=Math.min(200,Math.max(1,Number(n.power)||1)+cost.power);
+   n.exhaustion=clamp((Number(n.exhaustion)||0)+.15,0,100);
+   const mm=window.MilMap&&MilMap.core&&MilMap.core.MM;
+   if(mm)mm.dirty=true;else save();
+   return true;
+  },
   captureWorldRegion(ra,unit){
    const W=S.aiWorld;if(!W||!ra||!unit||!this.areHostile(unit.own,ra.owner))return;
    W.regionOccupation=W.regionOccupation||{};
