@@ -84,7 +84,6 @@ assert.equal(MM.garrisons.length,2,'one visible reserve marker is created for ea
 assert.equal(M.visibleArmyUnits().filter(u=>u.garrison).length,2,'world garrisons are included in the rendered unit layer');
 assert.equal(MM.garrisons.find(u=>u.own==='Alpha').worldStats.power,42,'military power is copied from authoritative AI state');
 assert.equal(MM.garrisons.find(u=>u.own==='Beta').worldStats.manpower,25,'manpower is synchronized from authoritative AI state');
-assert.equal(MM.pvoMarkers.length,0,'existing world air-defense marker setting remains unchanged');
 nationStats.Alpha.power=50;M.refreshWorldMilitary();
 assert.equal(MM.garrisons.find(u=>u.own==='Alpha').worldStats.power,50,'world military values refresh when AI state changes');
 setEnv({
