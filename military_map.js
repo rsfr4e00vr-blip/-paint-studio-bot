@@ -676,23 +676,73 @@ function visibleArmyUnits(){
   .concat((MM.garrisons||[]).filter(u=>u&&u.garrison&&SPEC[u.sub]))
   .concat((MM.remoteUnits||[]).filter(u=>u&&u.remote));
 }
+function worldCountryEntries(){
+ const entries=[];
+ if(env&&typeof env.worldCountries==='function'){
+  try{const rows=env.worldCountries();if(Array.isArray(rows))rows.forEach(row=>{if(row&&row.name&&row.geometry)entries.push({name:String(row.name),iso:String(row.iso||''),geometry:row.geometry})})}catch(e){console.warn('MM world countries',e)}
+ }
+ if(!entries.length){
+  Object.values(env&&env.GEO&&env.GEO.c||{}).forEach(C=>{
+   const name=C&&(C.name||C.country);if(name&&C.regs)entries.push({name:String(name),iso:String(C.iso||''),geometry:C});
+  });
+ }
+ return entries;
+}
+function syncWorldMilitaryStats(unit,name){
+ const nation=env&&env.enemyNation?env.enemyNation(name):null;
+ if(!nation)return;
+ unit.worldStats={
+  power:Math.max(0,Number(nation.power)||0),
+  manpower:Math.max(0,Number(nation.manpower)||0),
+  aa:Math.max(0,Number(nation.aa)||0),
+  morale:clampN(Number(nation.morale)||0,0,100),
+  exhaustion:clampN(Number(nation.exhaustion)||0,0,100),
+  updatedAt:Number(env&&env.monthIndex?env.monthIndex():0)
+ };
+ unit.name='Гарнизон '+name;
+}
 function seedWorldGarrisons(){
  MM.garrisons=MM.garrisons||[];
- const active=new Set((env&&env.wars?env.wars():[]).filter(w=>!w.won&&!w.dead&&!w.lost).map(w=>w.n));
- const countries=Object.values(env&&env.GEO&&env.GEO.c||{});
- countries.forEach(C=>{
-  if(!C||!C.name||C.name===ME||(env.playerCountry&&C.name===env.playerCountry())||active.has(C.name))return;
-  if(MM.garrisons.some(u=>u.own===C.name)||MM.units.some(u=>u.own===C.name))return;
-  const regs=(C.regs||[]).filter(r=>Number.isFinite(r.cx)&&Number.isFinite(r.cy));
+ const active=new Set((env&&env.wars?env.wars():[]).filter(w=>!w.won&&!w.dead&&!w.lost).map(w=>String(w.n)));
+ const player=env&&env.playerCountry?String(env.playerCountry()):'';
+ const countries=worldCountryEntries();
+ const seen=new Set();
+ countries.forEach(({name,geometry})=>{
+  if(!name||name===ME||name===player||seen.has(name))return;
+  seen.add(name);
+  if(active.has(name))return;
+  const existing=MM.garrisons.find(u=>u.own===name&&u.garrison);
+  if(existing){syncWorldMilitaryStats(existing,name);return}
+  if(MM.units.some(u=>u.own===name))return;
+  const regs=(geometry.regs||[]).filter(r=>Number.isFinite(r.cx)&&Number.isFinite(r.cy)).sort((a,b)=>(b.s||0)-(a.s||0));
   if(!regs.length)return;
-  const pts=regs.slice().sort((a,b)=>(b.s||0)-(a.s||0));
-  const base=toSim({x:pts[0].cx,y:pts[0].cy});
-  if(!base)return;
-  const add=(sub,x,y,label)=>{MM.garrisons.push({id:'g:'+String(C.name)+':'+sub,own:C.name,sub,x,y,ang:0,hp:100,path:[],mission:'idle',fuel:SPEC[sub].range||0,name:label,garrison:true})};
-  /* Один резервный гарнизон на страну; полный состав появляется при объявлении войны. */
-  const p1=snap('land',base.x,base.y,14);
-  if(p1>=0){const q=cellPt(p1);add('inf',q[0],q[1],'Гарнизон '+C.name)}
+  const candidates=regs.slice(0,Math.min(24,regs.length));
+  let point=null;
+  for(const region of candidates){
+   const preferred=toSim({x:region.cx,y:region.cy});
+   point=countryLandSpot(name,preferred,24);
+   if(point)break;
+  }
+  if(!point){
+   const preferred=toSim({x:regs[0].cx,y:regs[0].cy});
+   const cell=snap('land',preferred.x,preferred.y,14);
+   if(cell>=0){
+    const candidate=cellPt(cell),actual=regionAtSim(candidate[0],candidate[1]);
+    if(!actual||actual.country===name)point=candidate;
+   }
+  }
+  if(!point)return;
+  const add=(sub,x,y,label)=>{
+   const unit={id:'g:'+name+':'+sub,own:name,sub,x,y,ang:0,hp:100,path:[],mission:'idle',fuel:SPEC[sub].range||0,name:label,garrison:true};
+   syncWorldMilitaryStats(unit,name);
+   MM.garrisons.push(unit);
+  };
+  add('inf',point[0],point[1],'Гарнизон '+name);
  });
+ MM.garrisons=MM.garrisons.filter(u=>u&&u.garrison&&u.own!==player&&seen.has(String(u.own)));
+}
+function refreshWorldMilitary(){
+ seedWorldGarrisons();
 }
 /* Находим клетку суши строго внутри территории указанной страны.
    snap() ищет ближайшую сушу глобально, поэтому его результат обязательно перепроверяется
@@ -703,12 +753,13 @@ function countryLandSpot(name,preferred,radius){
  /* Запасной поиск нужен не только когда GEO отсутствует, но и когда GEO.c частично загружен
     или не содержит запись страны. При наличии regionAt точка принимается только после
     проверки владельца: это не позволяет спавнить подкрепления на нейтральной/чужой земле. */
+ const belongsToCountry=ra=>!!ra&&String(ra.owner||ra.country||'')===String(name);
  const fallback=()=>{
   if(!p)return null;
   const q=snap('land',p.x,p.y,Math.max(18,Number(radius)||30));
   if(q<0)return null;
   const pt=cellPt(q),ra=regionAtSim(pt[0],pt[1]);
-  return env.GEO?(ra&&ra.country===name?pt:null):(!ra||ra.country===name?pt:null);
+  return env.GEO?(belongsToCountry(ra)?pt:null):(!ra||belongsToCountry(ra)?pt:null);
  };
  if(!env.GEO)return fallback();
  const countries=Object.values(env.GEO.c||{});
@@ -726,11 +777,11 @@ function countryLandSpot(name,preferred,radius){
  const rad=Math.max(18,Number(radius)||30);
  for(const c of candidates){
   const direct=regionAtSim(c.x,c.y);
-  if(direct&&direct.country===name&&okCell('land',cellOf(c.x,c.y)))return[c.x,c.y];
+  if(belongsToCountry(direct)&&okCell('land',cellOf(c.x,c.y)))return[c.x,c.y];
   const q=snap('land',c.x,c.y,rad);
   if(q<0)continue;
   const pt=cellPt(q),ra=regionAtSim(pt[0],pt[1]);
-  if(ra&&ra.country===name)return[pt[0],pt[1]];
+  if(belongsToCountry(ra))return[pt[0],pt[1]];
  }
  return fallback();
 }
@@ -998,7 +1049,7 @@ function paintHud(force){if(force)paintClock();
  p.hidden=!MM.open;if(!MM.open)return;
  const chips=mine.map(x=>`<button class="mm-chip${x.id===MM.sel?' on':''}" onclick="H.mmSel('${x.id}')">${SPEC[x.sub].icon}<small>${Math.round(x.hp)}%</small></button>`).join('');
  let card=MM.mode==='placeAA'?'<p class="mm-hint">🛡️ Режим размещения ПВО: нажмите на любую сушу, чтобы установить батарею за 500 млн.</p>':'<p class="mm-hint">Нажмите на свою часть на карте (или значок ниже), затем нажмите точку на карте — отряд пойдёт туда сам.</p>';
- if(inspected&&inspected.own!==ME&&!u){const S=SPEC[inspected.sub];card=`<div class="mm-card mm-enemy-card"><b>🔎 ${S.icon} ${inspected.name||S.name}</b><small>${inspected.own} · ${S.kind==='land'?'суша':S.kind==='sea'?'море':'воздух'} · ${MISS[inspected.mission]||'на позиции'}</small><div>Состояние ${bar(inspected.hp,100,'#e0443e')}</div><small>Это подразделение противника. Его приказы доступны только ИИ.</small></div>`}
+ if(inspected&&inspected.own!==ME&&!u){const S=SPEC[inspected.sub],stats=inspected.worldStats;card=`<div class="mm-card mm-enemy-card"><b>🔎 ${S.icon} ${inspected.name||S.name}</b><small>${inspected.own} · ${S.kind==='land'?'суша':S.kind==='sea'?'море':'воздух'} · ${MISS[inspected.mission]||'на позиции'}</small><div>Состояние ${bar(inspected.hp,100,'#e0443e')}</div>${stats?`<small>Сила государства: <b>${Math.round(stats.power)}</b> · людской резерв: <b>${Math.round(stats.manpower)}</b> · ПВО: <b>${stats.aa.toFixed(1)}</b></small>`:''}<small>Это подразделение противника. Его приказы доступны только ИИ.</small></div>`}
  if(u&&u.own===ME){const S=SPEC[u.sub],air=S.kind==='air';
   card=`<div class="mm-card"><b>${S.icon} ${u.name}</b><small>${MISS[u.mission]||''} · ${S.kind==='land'?'суша':S.kind==='sea'?'море':'воздух'}</small>
   <div>Состояние ${bar(u.hp,100,'#4ad66d')}</div>${air?`<div>Топливо ${bar(u.fuel,S.range,'#5aa9ff')} <small>радиус ${Math.round(S.range/2)}</small></div>`:''}
@@ -1019,10 +1070,11 @@ function restore(o){
 function persist(){if(!env||!MM.dirty)return;MM.dirty=false;try{const st=env.S();st.milmap=snapshot();env.save()}catch(e){}}
 
 /* ---------- запуск ---------- */
-let raf=0,last=0,lastPaint=0,lastHud=0,acc=0,simAcc=0,saveT=0;const IS_MOBILE=!!(root.navigator&&/Android|iPhone|iPad|Mobile/i.test(root.navigator.userAgent||''));
+let raf=0,last=0,lastPaint=0,lastHud=0,acc=0,simAcc=0,saveT=0,lastWorldSync=0;const IS_MOBILE=!!(root.navigator&&/Android|iPhone|iPad|Mobile/i.test(root.navigator.userAgent||''));
 function frame(ts){
  if(!document.hidden)raf=requestAnimationFrame(frame);else{raf=0;return}
  const dt=Math.min(.12,(ts-last)/1000||0);last=ts;if(!MM.ready)return;
+ if(ts-lastWorldSync>=4000){lastWorldSync=ts;try{refreshWorldMilitary()}catch(e){console.warn('MM world sync',e)}}
  const running=!(env&&typeof env.isRunning==='function')||env.isRunning();
  const warCount=env&&typeof env.wars==='function'?env.wars().filter(w=>!w.won&&!w.dead&&!w.lost).length:0;
  /* Мирные гарнизоны скрыты и не участвуют в симуляции — считаем только активные части. */
@@ -1057,7 +1109,7 @@ function attach(){
   const home=toSim(env.homeAnchor&&env.homeAnchor());
   MM.bases=[];if(home){const w=snap('sea',home.x,home.y,260,true),p=w>=0?cellPt(w):[home.x,home.y];MM.bases.push({id:'home',name:home.name,x:home.x,y:home.y,px:p[0],py:p[1],own:ME})}
   MM.pvoMarkers=[];MM.pvoSig='';
-  try{seedWorldGarrisons()}catch(e){console.warn('MM world garrisons',e)}
+  try{refreshWorldMilitary()}catch(e){console.warn('MM world garrisons',e)}
   if(st.milmap&&st.milmap.units&&st.milmap.units.length)restore(st.milmap);
   else{seedPlayer();MM.dirty=true}
   /* Удаляем только устаревшие иностранные части из старых сохранений; игрока и текущих участников войн сохраняем. */
@@ -1081,7 +1133,7 @@ const API={
  speed(s){MM.speed=s;MM.dirty=true;paintHud(true)},
  deploy(sub){if(sub==='aabat'){MM.mode='placeAA';say('🛡️ Выберите точку на суше для размещения батареи ПВО · 500 млн',true);paintHud(true);return}deploy(sub)},deployProd:deployProduced
 };
-const core={MM,SPEC,DM,ECOST,ePay,buyOrder,landInfChance,countryLandSpot,seaPassages:SEA_PASSAGES,seaPassageCellPaths,carveSeaPassages,isWaterCell(i){buildMask();return Number.isInteger(i)&&i>=0&&i<CW*CH&&mask[i]===0},autoCommand,paint,fixSea,setMask,findPath,step,combat,mk,orderMove,orderStop,orderRtb,aiThink,activateWar:activateWarForces,aiPathAllowed,canAdvance:e=>!(e&&typeof e.isRunning==='function')||!!e.isRunning(),setEnv:e=>{env=e},cellOf,snap,addBase,nearestBase,capture,setNetworkState(player,units,country){if(!player)return;const owner='mp:'+String(player);const keep=(MM.remoteUnits||[]).filter(u=>u.own!==owner);(Array.isArray(units)?units:[]).forEach((u,i)=>{if(!SPEC[u.sub]||!Number.isFinite(+u.x)||!Number.isFinite(+u.y))return;keep.push({id:owner+':'+String(u.id||i),own:owner,sub:u.sub,x:clampN(+u.x,0,GW),y:clampN(+u.y,0,GH),ang:Number(u.ang)||0,hp:clampN(Number(u.hp)||0,0,100),path:[],mission:String(u.mission||'idle'),fuel:Number(u.fuel)||0,name:String(u.name||country||'Игрок').slice(0,32),remote:true})});MM.remoteUnits=keep;},clearNetworkState(){MM.remoteUnits=[];MM.sel=null;paint();paintHud(true)}};
+const core={MM,SPEC,DM,ECOST,ePay,buyOrder,landInfChance,countryLandSpot,seedWorldGarrisons,refreshWorldMilitary,visibleArmyUnits,seaPassages:SEA_PASSAGES,seaPassageCellPaths,carveSeaPassages,isWaterCell(i){buildMask();return Number.isInteger(i)&&i>=0&&i<CW*CH&&mask[i]===0},autoCommand,paint,fixSea,setMask,findPath,step,combat,mk,orderMove,orderStop,orderRtb,aiThink,activateWar:activateWarForces,aiPathAllowed,canAdvance:e=>!(e&&typeof e.isRunning==='function')||!!e.isRunning(),setEnv:e=>{env=e},cellOf,snap,addBase,nearestBase,capture,setNetworkState(player,units,country){if(!player)return;const owner='mp:'+String(player);const keep=(MM.remoteUnits||[]).filter(u=>u.own!==owner);(Array.isArray(units)?units:[]).forEach((u,i)=>{if(!SPEC[u.sub]||!Number.isFinite(+u.x)||!Number.isFinite(+u.y))return;keep.push({id:owner+':'+String(u.id||i),own:owner,sub:u.sub,x:clampN(+u.x,0,GW),y:clampN(+u.y,0,GH),ang:Number(u.ang)||0,hp:clampN(Number(u.hp)||0,0,100),path:[],mission:String(u.mission||'idle'),fuel:Number(u.fuel)||0,name:String(u.name||country||'Игрок').slice(0,32),remote:true})});MM.remoteUnits=keep;},clearNetworkState(){MM.remoteUnits=[];MM.sel=null;paint();paintHud(true)}};
 if(typeof module!=='undefined'&&module.exports){module.exports=core}
 if(typeof window!=='undefined'&&root===window){
  window.MilMap={depToggle(o){MM.depOpen=!!o},handleTap,attach,core,setNetworkState:core.setNetworkState,clearNetworkState:core.clearNetworkState};

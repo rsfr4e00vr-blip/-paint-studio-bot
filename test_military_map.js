@@ -59,4 +59,43 @@ reset();let blockades=0;setEnv({S:()=>({money:9999,army:40000}),save(){},toast()
 const ship=mk('me','destroyer',500,50,{mission:'blockade'});run(2.5);assert.ok(blockades>=1,'корабль выполняет приказ блокады');
 // 9) воздушная поддержка усиливает ближайшее дружественное сухопутное соединение.
 reset();const ground=mk('me','inf',80,80),enemy=mk('Враг','inf',82,80);mk('me','fighter',80,82,{mission:'support'});const hpBefore=enemy.hp;const oldRandom=Math.random;Math.random=()=>.5;run(.1);Math.random=oldRandom;assert.ok(hpBefore-enemy.hp>.75,'воздушная поддержка даёт боевой бонус');
+
+// 10) Мирные гарнизоны отображаются для всех стран, а их показатели берутся из общего состояния ИИ.
+reset();
+const countryGeometry={
+ Alpha:{name:'Alpha',regs:[{cx:40,cy:40,s:10}]},
+ Beta:{name:'Beta',regs:[{cx:100,cy:100,s:10}]}
+};
+const nationStats={
+ Alpha:{power:42,manpower:12.5,aa:2.5,morale:71,exhaustion:4},
+ Beta:{power:88,manpower:25,aa:4,morale:64,exhaustion:12}
+};
+setEnv({
+ S:()=>({money:9999,army:40000}),save(){},toast(){},
+ GEO:{W:1000,H:575,c:countryGeometry},
+ playerCountry:()=> 'Home',
+ worldCountries:()=>Object.keys(countryGeometry).map(name=>({name,geometry:countryGeometry[name]})),
+ enemyNation:name=>nationStats[name],
+ wars:()=>[],
+ regionAt:(x,y)=>({id:'world:'+x+':'+y,name:'World',x,y,country:x<70?'Alpha':'Beta',owner:x<70?'Alpha':'Beta',mine:false})
+});
+M.refreshWorldMilitary();
+assert.equal(MM.garrisons.length,2,'one visible reserve marker is created for each non-player country');
+assert.equal(M.visibleArmyUnits().filter(u=>u.garrison).length,2,'world garrisons are included in the rendered unit layer');
+assert.equal(MM.garrisons.find(u=>u.own==='Alpha').worldStats.power,42,'military power is copied from authoritative AI state');
+assert.equal(MM.garrisons.find(u=>u.own==='Beta').worldStats.manpower,25,'manpower is synchronized from authoritative AI state');
+nationStats.Alpha.power=50;M.refreshWorldMilitary();
+assert.equal(MM.garrisons.find(u=>u.own==='Alpha').worldStats.power,50,'world military values refresh when AI state changes');
+setEnv({
+ S:()=>({money:9999,army:40000}),save(){},toast(){},
+ GEO:{W:1000,H:575,c:countryGeometry},
+ playerCountry:()=> 'Home',
+ worldCountries:()=>Object.keys(countryGeometry).map(name=>({name,geometry:countryGeometry[name]})),
+ enemyNation:name=>nationStats[name],
+ wars:()=>[{n:'Beta',won:false}],
+ regionAt:(x,y)=>({id:'world:'+x+':'+y,name:'World',x,y,country:x<70?'Alpha':'Beta',owner:x<70?'Alpha':'Beta',mine:false})
+});
+M.refreshWorldMilitary();
+assert.deepEqual(MM.garrisons.map(u=>u.own),['Alpha','Beta'],'a pre-war garrison is retained until the AI converts it into active forces');
+
 console.log('OK: пути суши/моря, управление, топливо, бои, перехват, захват, бомбардировка, сетевая карта, блокада и воздушная поддержка');
