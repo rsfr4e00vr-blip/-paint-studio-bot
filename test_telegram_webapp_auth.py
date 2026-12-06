@@ -4,7 +4,7 @@ import hmac
 import json
 import time
 import unittest
-from urllib.parse import urlencode
+from urllib.parse import parse_qs, urlencode
 from unittest.mock import patch
 
 import app
@@ -31,7 +31,9 @@ class TelegramWebAppAuthTests(unittest.TestCase):
             self.assertEqual(app.verified_webapp_user_id(make_init_data()), "42")
 
     def test_rejects_modified_user_payload(self):
-        data = make_init_data().replace('"id":42', '"id":43')
+        fields = parse_qs(make_init_data())
+        fields["user"] = [json.dumps({"id": 43, "first_name": "Test"}, separators=(",", ":"))]
+        data = urlencode({key: values[0] for key, values in fields.items()})
         with patch.object(app, "BOT_TOKEN", BOT_TOKEN):
             self.assertIsNone(app.verified_webapp_user_id(data))
 
