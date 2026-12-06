@@ -188,7 +188,7 @@ def tick_player(state: MutableMapping[str, Any], war: bool = False) -> dict[str,
     if low["fuel"]: sector["h"]["transport"] = _clamp(sector["h"]["transport"] - .3, 2, 100)
     if low["steel"]: sector["h"]["defense"] = _clamp(sector["h"]["defense"] - .25, 2, 100)
     if low["food"]: sector["h"]["industry"] = _clamp(sector["h"]["industry"] - .2, 2, 100)
-    if _number(state.get("debt")) > _number(state.get("gdp", 100) * 2:
+    if _number(state.get("debt")) > _number(state.get("gdp"), 100) * 2:
         sector["h"]["finance"] = _clamp(sector["h"]["finance"] - .3, 2, 100)
     if factors["arms"] < .9:
         state["equipment"] = _clamp(_number(state.get("equipment"), 50) - (1 - factors["arms"]) * .25, 0, 100)
