@@ -111,6 +111,30 @@ jobs:
           node test_war_goals_ai.js
       - name: Historical user fixes regression
         run: node test_user_fixes_2026_11_18.js
+      - name: Additional legacy military, map and economy regressions
+        run: |
+          node test_auto_army.js
+          node test_city_declutter.js
+          node test_city_scale_with_zoom.js
+          node test_defense_anim.js
+          node test_economy_core.js
+          node test_economy_diplomacy.js
+          node test_enemy_spawn_costs.js
+          node test_front_no_random_drift.js
+          node test_front_tracks_regions.js
+          node test_grand_diplomacy.js
+          node test_interdep.js
+          node test_military_industry_ai.js
+          node test_military_ops_ethnic.js
+          node test_military_pause.js
+          node test_mp_country_fx.js
+          node test_multi_claim.js
+          node test_novaria_worldsystems.js
+          node test_pvo_balance.js
+          node test_pvo_game.js
+          node test_sea_straits.js
+          node test_world_map_dimensions.js
+          node test_world_map_military_coordinates.js
 
   server-regressions:
     runs-on: ubuntu-latest
