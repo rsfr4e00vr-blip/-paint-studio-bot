@@ -114,12 +114,13 @@ def verified_webapp_user_id(init_data: str):
         if not received_hash:
             return None
         check_string = "\n".join(f"{k}={v}" for k, v in sorted(fields.items()))
-        secret = hmac.new(b"WebAppData", BOT_TOKEN.encode(), hashlib.sha256).digest()
+        secret = hmac.new(BOT_TOKEN.encode(), b"WebAppData", hashlib.sha256).digest()
         calculated = hmac.new(secret, check_string.encode(), hashlib.sha256).hexdigest()
         if not hmac.compare_digest(calculated, received_hash):
             return None
         auth_date = int(fields.get("auth_date", "0"))
-        if abs(time.time() - auth_date) > 86400:
+        now = time.time()
+        if auth_date > now + 60 or now - auth_date > 86400:
             return None
         import json
         user = json.loads(fields.get("user", "{}"))
