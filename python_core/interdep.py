@@ -64,7 +64,7 @@ def of(owner: MutableMapping[str, Any]) -> MutableMapping[str, Any]:
     for key in KEYS:
         if not isfinite(_number(health.get(key), float("nan"))):
             health[key] = 100.0
-    if not istance(sector.get("e"), dict):
+    if not isinstance(sector.get("e"), dict):
         sector["e"] = dict(health)
     return sector
 
