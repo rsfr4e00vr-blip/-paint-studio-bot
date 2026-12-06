@@ -69,6 +69,8 @@ jobs:
         run: node test_map_province_economy.js
       - name: Military map movement and combat
         run: node test_military_map.js
+      - name: Accurate military province geometry lookup
+        run: node test_military_region_geometry.js
       - name: Map-backed playable country selection
         run: node test_country_selection_map_only.js
       - name: AI-vs-AI live map war synchronization
