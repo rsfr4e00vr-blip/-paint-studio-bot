@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """Генерирует world.json и world_data.js (195 стран) из world_src.py + ISO-списков + CLDR-названий.
-Запуск из корня репозитория: python build_world.py (нужен пакет babel; исходные данные лежат в world_src.py)."""
+Запуск из корня репозитория: python -m pip install -r requirements-build.txt && python build_world.py. Исходные данные лежат в world_src.py."""
 import json, math, os, sys
 sys.path.insert(0, os.path.dirname(__file__))
 import world_src as W
