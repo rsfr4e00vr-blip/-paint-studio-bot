@@ -4895,7 +4895,7 @@ window.NG={
 const mmCache=new Map();
 function mmGeom(x,y){const key=Math.floor(y/2)*500+Math.floor(x/2);if(mmCache.has(key))return mmCache.get(key);let hit=null;
  for(const C of Object.values(GEO.c)){if(!C||!C.bb||!C.rings||x<C.bb[0]||x>C.bb[2]||y<C.bb[1]||y>C.bb[3])continue;if(!inside(x,y,C.rings))continue;
-  let r=null,bd=1e18;for(const rg of C.regs||[]){let q=null;try{q=regClip(C,rg)}catch(e){}if(q&&q.polys&&inside(x,y,q.polys)){r=rg;break}if(Number.isFinite(rg.cx)){const d=(rg.cx-x)**2+(rg.cy-y)**2;if(d<bd){bd=d;r=rg}}}
+  let r=null;for(const rg of C.regs||[]){let q=null;try{q=regClip(C,rg)}catch(e){}if(!q||q.fb||!Array.isArray(q.polys)||!q.polys.length)continue;if(inside(x,y,q.polys)){r=rg;break}}
   if(r){hit={C,r};break}}
  if(mmCache.size>12000){let n=0;for(const k of mmCache.keys()){mmCache.delete(k);if(++n>=2000)break}}mmCache.set(key,hit);return hit}
 function mmRegionAt(x,y){const g=mmGeom(x,y);if(!g)return null;const {C,r}=g;
