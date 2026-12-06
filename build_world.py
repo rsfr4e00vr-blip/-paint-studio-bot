@@ -1,12 +1,12 @@
 # -*- coding: utf-8 -*-
 """Генерирует world.json и world_data.js (195 стран) из world_src.py + ISO-списков + CLDR-названий.
-Запуск: python tools/build_world.py   (нужен пакет babel; исходные данные лежат в world_src.py)"""
+Запуск из корня репозитория: python build_world.py (нужен пакет babel; исходные данные лежат в world_src.py)."""
 import json, math, os, sys
 sys.path.insert(0, os.path.dirname(__file__))
 import world_src as W
 from babel import Locale
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.dirname(os.path.abspath(__file__))
 ISO = json.load(open('/usr/share/iso-codes/json/iso_3166-1.json', encoding='utf-8'))['3166-1'] if os.path.exists('/usr/share/iso-codes/json/iso_3166-1.json') else []
 NUM = {x['alpha_2']: int(x['numeric']) for x in ISO}
 A3 = {x['alpha_2']: x['alpha_3'] for x in ISO}
