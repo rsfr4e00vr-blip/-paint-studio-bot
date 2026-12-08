@@ -1247,6 +1247,46 @@ function restore(o){
  MM.units=(o.units||[]).filter(u=>SPEC[u.sub]).map(u=>{let b=null;if(SPEC[u.sub].kind==='air'){b=typeof u.base==='string'?(MM.bases.find(x=>x.id===u.base)||MM.bases[0]||null):(u.base&&typeof u.base==='object'?u.base:(MM.bases[0]||null))}const legacyAuto=!!u.autoTgt;return normalizeLegion({...u,base:b,path:u.path||[],autoRoute:!!(u.autoRoute||legacyAuto),autoTgt:u.autoTgt||null})})}
 function persist(){if(!env||!MM.dirty)return;MM.dirty=false;try{const st=env.S();st.milmap=snapshot();env.save()}catch(e){}}
 
+function repairRestoredPlacements(){
+ const player=String(env&&env.playerCountry?env.playerCountry():'');
+ let home=MM.bases.find(b=>b&&b.id==='home')||null;
+ let anchor=null;
+ try{anchor=toSim(env&&env.homeAnchor&&env.homeAnchor())}catch(e){}
+ if(player&&anchor){
+  const land=countryLandSpot(player,{x:anchor.x,y:anchor.y},64);
+  if(land){
+   const port=nearestSeaPoint(land[0],land[1],120);
+   if(!home){home={id:'home',name:'Столица',own:ME};MM.bases.unshift(home)}
+   Object.assign(home,{x:land[0],y:land[1],px:port?port[0]:null,py:port?port[1]:null,own:ME});
+  }
+ }
+ if(home){MM.bases=MM.bases.filter(b=>b!==home);MM.bases.unshift(home)}
+ const invalidSea=[];
+ MM.units.forEach(u=>{
+  const kind=kindOf(u);
+  if(kind==='sea'){
+   if(!isSeaPoint(u.x,u.y)){
+    let port=nearestSeaPoint(u.x,u.y,120);
+    if(!port&&home&&isSeaPoint(home.px,home.py))port=[home.px,home.py];
+    if(port){u.x=port[0];u.y=port[1];u.path=[];u.tgt=null;u.mission='idle'}
+    else invalidSea.push(u);
+   }
+   return;
+  }
+  if(kind!=='land')return;
+  const ra=regionAtSim(u.x,u.y);
+  const valid=!!(ra&&(ra.owner===u.own||ra.country===u.own||(env&&env.areHostile&&env.areHostile(u.own,ra.owner))));
+  if(valid)return;
+  const spot=countryLandSpot(u.own,{x:u.x,y:u.y},64)||(u.own===ME&&home?[home.x,home.y]:null);
+  if(spot){u.x=spot[0];u.y=spot[1];u.path=[];u.tgt=null;u.cap=0;u.capId=null;u.mission='idle'}
+ });
+ if(invalidSea.length){
+  const ids=new Set(invalidSea);
+  MM.units=MM.units.filter(u=>!ids.has(u));
+  if(invalidSea.some(u=>u.own===ME))say('⚠️ Часть флота не восстановлена: в доступной области не найдено море.',true);
+ }
+ MM.units.filter(u=>kindOf(u)==='air'&&u.own===ME).forEach(u=>{if(home)u.base=home});
+}
 /* ---------- запуск ---------- */
 let raf=0,last=0,lastPaint=0,lastHud=0,acc=0,simAcc=0,saveT=0,lastWorldSync=0;const IS_MOBILE=!!(root.navigator&&/Android|iPhone|iPad|Mobile/i.test(root.navigator.userAgent||''));
 function frame(ts){
@@ -1285,11 +1325,12 @@ function attach(){
  const st=env.S();
  if(!MM.ready){
   const home=toSim(env.homeAnchor&&env.homeAnchor());
-  MM.bases=[];if(home){const w=snap('sea',home.x,home.y,260,true),p=w>=0?cellPt(w):[home.x,home.y];MM.bases.push({id:'home',name:home.name,x:home.x,y:home.y,px:p[0],py:p[1],own:ME})}
+  MM.bases=[];if(home){const land=countryLandSpot(String(env.playerCountry?env.playerCountry():''),home,64);if(land){const port=nearestSeaPoint(land[0],land[1],120);MM.bases.push({id:'home',name:home.name,x:land[0],y:land[1],px:port?port[0]:null,py:port?port[1]:null,own:ME})}}
   MM.pvoMarkers=[];MM.pvoSig='';
   try{refreshWorldMilitary()}catch(e){console.warn('MM world garrisons',e)}
   if(st.milmap&&st.milmap.units&&st.milmap.units.length)restore(st.milmap);
   else{seedPlayer();MM.dirty=true}
+  repairRestoredPlacements();
   /* Удаляем только устаревшие иностранные части из старых сохранений; игрока и текущих участников войн сохраняем. */
   const activeOwners=new Set((env.wars?env.wars():[]).filter(w=>!w.won&&!w.dead&&!w.lost).map(w=>w.n));
   MM.units=MM.units.filter(u=>u.own===ME||activeOwners.has(u.own));
