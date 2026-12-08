@@ -1,8 +1,8 @@
-"""Validated military-map snapshots shared by the multiplayer server.
+"""Python-owned military state boundaries for the Novaria simulation.
 
-The browser still owns local rendering and movement for now. This module is the
-first Python-owned boundary for networked army state; it never trusts a client
-to assign its country or change war/economy outcomes.
+This module validates client army snapshots and applies canonical multiplayer
+territory transfers. The browser still owns local rendering and movement; a
+client cannot assign its country or directly change war/economy outcomes.
 """
 from __future__ import annotations
 
