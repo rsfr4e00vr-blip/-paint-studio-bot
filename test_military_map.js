@@ -54,6 +54,35 @@ reset();addBase({id:'b',name:'Б',x:100,y:100,own:'me'});const bm=mk('me','bombe
 M.setNetworkState('player-2',[{id:'u7',sub:'tank',x:222,y:111,hp:80,ang:1,name:'Танк соперника'}],'Бета');
 assert.equal(MM.remoteUnits.length,1);assert.equal(MM.remoteUnits[0].own,'mp:player-2');
 M.setNetworkState('player-2',[],'Бета');assert.equal(MM.remoteUnits.length,0);
+assert.ok(MM.remoteUnits.length===0,'network enemy cleanup leaves no stale remote units');
+M.setNetworkState('player-2',[{id:'u8',sub:'inf',x:222,y:111,hp:80,name:'Пехота соперника'}],'Бета');
+const remoteLegion=MM.remoteUnits[0];
+assert.ok(remoteLegion.legionId&&remoteLegion.legionName.includes('Легион'),'remote enemy army is normalized into a named legion');
+assert.equal(remoteLegion.country,'Бета','remote army keeps its real country name');
+assert.ok(remoteLegion.legionName.includes('Бета'),'remote legion label uses the country name, not the network player id');
+assert.equal(M.getUnitById(remoteLegion.id),remoteLegion,'remote enemy unit can be resolved for inspection');
+assert.ok(M.visibleArmyUnits().includes(remoteLegion),'remote enemy unit is part of the visible map layer');
+M.setNetworkState('player-2',[],'Бета');
+
+
+// 13) 2D figurines are actual multi-member formations, not one abstract badge.
+reset();
+const infantryLegion=mk('me','inf',80,80);
+const tankLegion=mk('Enemy','tank',120,80);
+assert.equal(infantryLegion.formationCount,8,'infantry legion contains eight visible soldier figures');
+assert.ok(infantryLegion.legionName.includes('Легион'),'infantry army is explicitly organized as a legion');
+assert.equal(tankLegion.formationCount,3,'tank legion contains three vehicle models');
+const infantrySvg=M.renderLegionSprite('inf','me');
+assert.equal((infantrySvg.match(/class="mm-soldier"/g)||[]).length,8,'infantry sprite draws eight separate soldiers');
+const tankSvg=M.renderLegionSprite('tank','Enemy');
+assert.equal((tankSvg.match(/class="mm-vehicle"/g)||[]).length,3,'tank sprite draws three separate tanks');
+assert.ok(tankSvg.includes('#d33a45'),'enemy formation uses enemy color');
+const clusterSvg=M.renderClusterSprite([infantryLegion,mk('me','inf',82,80)]);
+assert.equal((clusterSvg.match(/class="mm-soldier"/g)||[]).length,16,'clustered armies still show each legion formation');
+const legacy= M.normalizeLegion({id:'legacy-unit',own:'Enemy',sub:'inf'});
+assert.equal(legacy.formationCount,8,'legacy saves are upgraded to a full infantry formation');
+assert.ok(legacy.legionId&&legacy.legionName.includes('Легион'),'legacy units receive stable legion identity');
+
 // 8) отдельный приказ морской блокады фиксирует воздействие у вражеского берега.
 reset();let blockades=0;setEnv({S:()=>({money:9999,army:40000}),save(){},toast(){},wars:()=>[],blockadeTarget:()=>({id:'P:1',name:'Порт',country:'Враг',enemyWar:true}),blockadeRegion(){blockades++}});
 const ship=mk('me','destroyer',500,50,{mission:'blockade'});run(2.5);assert.ok(blockades>=1,'корабль выполняет приказ блокады');
