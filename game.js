@@ -1795,7 +1795,7 @@ function missionCard(){
  const options=Object.entries(NATIONAL_MISSIONS).map(([id,D])=>`<div class="mini"><b>${D.icon} ${D.title}</b><small>${D.desc}</small><small class="muted">Награда: ${D.reward}</small><div class="actions"><button class="primary" ${wait?'disabled':''} onclick="H.missionStart('${id}')">${wait?'⏳ Через '+wait+' мес.':'Принять задание'}</button></div></div>`).join('');
  return card('📋 Национальные задания',`<p>Выберите одну государственную цель. На выполнение даётся 12 игровых месяцев. Задания и награды работают в одиночной игре и в мультиплеере отдельно для каждой страны.</p><div class="cards">${options}</div><p class="muted">Выполнено: ${S.missionCompleted||0} · Провалено: ${S.missionFailed||0} · После каждого задания действует пауза 6 месяцев.</p>`);
 }
-function addonTick(){const T=(l,f)=>{try{return EconCore.track(S,l,f)}catch(e){return f()}};ensure();cdTick();T('Протесты в стране',()=>politicalSystemTick());spySystemTick();T('Мировой кризис',()=>globalCrisisTick());T('Национальные проекты',()=>nationalProjectTick());relationProgramTick();embassyTick();missionTick();aiTick();if(window.NationsAI)NationsAI.tick(S);people();if(window.PopAI)try{T('Население',()=>PopAI.tick(S,{atWar:atWar(),aa:(S.aa||0)+bcount('aabat')*1.5,bunkers:bcount('bunker')}))}catch(e){console.warn('PopAI',e)}if(!S.out){econTick();T('Решения и законы',()=>polTick());parlTick();hoiTick();mfgTick()}else{mkTick();autoPurchaseTick()}S.deps.forEach(d=>{d.l=clamp(d.l+(S.approval-50)*.03+(55-d.l)*.03+rnd(-1.5,1.5));if(d.l<20&&Math.random()<.1)log(`Депутат ${d.n} интригует против правительства`)});
+function addonTick(){const T=(l,f)=>{try{return EconCore.track(S,l,f)}catch(e){return f()}};ensure();cdTick();T('Протесты в стране',()=>politicalSystemTick());spySystemTick();T('Мировой кризис',()=>globalCrisisTick());T('Национальные проекты',()=>nationalProjectTick());relationProgramTick();embassyTick();missionTick();aiTick();if(window.NationsAI)NationsAI.tick(S);people();if(window.PopAI)try{T('Население',()=>PopAI.tick(S,{atWar:atWar(),aa:(S.aa||0)+bcount('aabat')*1.5,bunkers:bcount('bunker')}))}catch(e){console.warn('PopAI',e)}if(!S.out){econTick();T('Решения и законы',()=>polTick());parlTick();hoiTick();mfgTick()}mkTick();autoPurchaseTick();S.deps.forEach(d=>{d.l=clamp(d.l+(S.approval-50)*.03+(55-d.l)*.03+rnd(-1.5,1.5));if(d.l<20&&Math.random()<.1)log(`Депутат ${d.n} интригует против правительства`)});
 if(S.out){S.out.months++;let my=S.parties.find(p=>p.name===S.playerParty);S.fund+=Math.round((my?my.support:0)*2);if(S.out.months>=72){S.campaignOver=true;log('Вы не вернулись к власти за 6 лет.')}return}
 if(S.grace>0)S.grace--;
 if(S.martialLaw){S.crisis=0;return}
@@ -4444,7 +4444,7 @@ function hoiTick(){
  S.approval=clamp(S.approval+(C.app||0)+(L.app||0));S.stability=clamp(S.stability+(L.stab||0));
  const cap=C.cap*(1+(DOCS[S.doc]?DOCS[S.doc].cap||0:0))*S.pop;
  if(S.army<cap)S.army+=Math.round(Math.min(cap-S.army,S.pop*.0005));
- budTick();taxTick();billsTick();grTick();mkTick();autoPurchaseTick();prodTick();buildTick();factoryTick();focusTick();researchTick();justTick();warTick();puppetTick();regimeTick();worldTick();if(window.NGRES)NGRES.tick();rsvTick();
+ budTick();taxTick();billsTick();grTick();prodTick();buildTick();factoryTick();focusTick();researchTick();justTick();warTick();puppetTick();regimeTick();worldTick();if(window.NGRES)NGRES.tick();rsvTick();
  S.war=S.wars.length>0||!!S.martial;
  if(!S.war)S.threat=clamp(S.threat+(20-S.threat)*.03);
  clampFix();
