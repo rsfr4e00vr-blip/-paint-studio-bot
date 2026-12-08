@@ -2,6 +2,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const s=fs.readFileSync('./military_map.js','utf8');
 const html=fs.readFileSync('./game.html','utf8');
+const game=fs.readFileSync('./game.js','utf8');
 assert.match(s,/const showAtZoom=true;/,'own and enemy units are not hidden by zoom threshold');
 assert.match(s,/const zf=clampN\(\.72\+\.20\*Math\.log2\(zoom\),\.72,1\.35\)/,'legion models keep a readable minimum size at strategic zoom');
 assert.match(s,/function sprite\(sub,own\)/,'original 2D unit sprites remain');
@@ -14,5 +15,9 @@ assert.ok(s.includes('class="mm-legion-unit"'),'clustered units preserve separat
 assert.match(s,/function normalizeLegion\(unit\)/,'legacy armies receive legion identity');
 assert.match(s,/MM\.remoteUnits\|\|\[\]/,'multiplayer enemy units are included in hit testing');
 assert.match(s,/requestAnimationFrame/,'animation loop remains present');
-assert.ok(html.includes('/military_map.js?v=37'),'browser loads the updated legion renderer instead of a cached old script');
+assert.ok(html.includes('/military_map.js?v=38'),'browser loads the updated legion renderer instead of a cached old script');
 console.log('OK: all army sprites remain visible at every zoom; original 2D sprites and animation loop preserved');
+
+assert.match(game,/homeAnchor\(\)[\s\S]*?isMe\(regionOwner\(c,r\)\)/,'home anchor is selected only from player-owned provinces');
+assert.ok(!/if\(!r\)\{C=Object\.values\(GEO\.c\)\.find/.test(game),'no fallback to an arbitrary first country');
+assert.match(game,/countryISO:name=>/,'military engine receives the selected country ISO mapping');

@@ -163,6 +163,8 @@ function buildMask(){
 const cellOf=(x,y)=>{const cx=clampN(Math.floor(x/CELL),0,CW-1),cy=clampN(Math.floor(y/CELL),0,CH-1);return cy*CW+cx};
 const okCell=(kind,i)=>kind==='air'?true:kind==='land'?mask[i]===1:mask[i]===0;
 const cellPt=i=>[(i%CW)*CELL+CELL/2,Math.floor(i/CW)*CELL+CELL/2];
+function isSeaPoint(x,y){return Number.isFinite(x)&&Number.isFinite(y)&&okCell('sea',cellOf(x,y))}
+function nearestSeaPoint(x,y,maxR){const q=snap('sea',x,y,maxR||120,true);return q>=0?cellPt(q):null}
 function snap(kind,x,y,maxR,main){
  if(main&&kind==='sea'&&SEA){const r=snapMain(x,y,maxR);if(r>=0)return r}
  const c0=cellOf(x,y);if(okCell(kind,c0))return c0;
@@ -233,7 +235,16 @@ function mk(own,sub,x,y,extra){
  if(extra)Object.assign(u,extra);normalizeLegion(u);MM.units.push(u);return u}
 const kindOf=u=>SPEC[u.sub].kind;
 const isEnemy=(a,b)=>a.own!==b.own&&(a.own===ME||b.own===ME||!!(env&&env.areHostile&&env.areHostile(a.own,b.own)));
-function nearestBase(u){let best=null,bd=1e9;MM.bases.forEach(b=>{if(b.own&&b.own!==u.own)return;const d=dist([u.x,u.y],[b.x,b.y]);if(d<bd){bd=d;best=b}});return best}
+function nearestBase(u){
+ let best=null,bd=1e9;const sea=kindOf(u)==='sea';
+ MM.bases.forEach(b=>{
+  if(b.own&&b.own!==u.own)return;
+  const x=sea?b.px:b.x,y=sea?b.py:b.y;
+  if(!Number.isFinite(x)||!Number.isFinite(y)||(sea&&!isSeaPoint(x,y)))return;
+  const d=dist([u.x,u.y],[x,y]);if(d<bd){bd=d;best=b}
+ });
+ return best;
+}
 
 /* ---------- приказы ---------- */
 function say(t,own){MM.log.unshift(t);MM.log=MM.log.slice(0,6);if(own&&env&&env.toast)env.toast(t);MM.dirty=true}
@@ -428,7 +439,11 @@ function capture(dt){
    }
   }
  })}
-function addBase(ra){if(MM.bases.some(b=>b.id===ra.id))return;const w=snap('sea',ra.x,ra.y,120,true),p=w>=0?cellPt(w):[ra.x,ra.y];MM.bases.push({id:ra.id,name:ra.name,x:ra.x,y:ra.y,px:p[0],py:p[1],own:ME})}
+function addBase(ra){
+ if(!ra||!ra.id||MM.bases.some(b=>b.id===ra.id))return;
+ const port=nearestSeaPoint(ra.x,ra.y,120);
+ MM.bases.push({id:ra.id,name:ra.name,x:ra.x,y:ra.y,px:port?port[0]:null,py:port?port[1]:null,own:ME});
+}
 
 /* ---------- автоплан: реальные отряды сами идут к целям войны ---------- */
 function autoCommand(){
@@ -598,8 +613,8 @@ function addEnemyBase(n,sp){
  let near=null,nd=1e9;bs.forEach(b=>{const d=dist([b.x,b.y],[sp.x,sp.y]);if(d<nd){nd=d;near=b}});
  if(near&&nd<14)return near;
  if(bs.length>=4)return near;
- const w=snap('sea',sp.x,sp.y,60,true),q=w>=0?cellPt(w):[sp.x,sp.y];
- const b={id:'eb:'+n+':'+bs.length,name:'Оборона: '+n,x:sp.x,y:sp.y,px:q[0],py:q[1],own:n};MM.bases.push(b);return b}
+ const port=nearestSeaPoint(sp.x,sp.y,60);
+ const b={id:'eb:'+n+':'+bs.length,name:'Оборона: '+n,x:sp.x,y:sp.y,px:port?port[0]:null,py:port?port[1]:null,own:n};MM.bases.push(b);return b}
 const TACT=['defend','attack','raid','turtle'];
 const VAL={inf:1,tank:1.6,destroyer:1.8,frigate:1.3,carrier:3,submarine:1.9,fighter:1.5,bomber:1.7,fort:1.3,aabat:.8};
 const pwr=u=>(VAL[u.sub]||1)*Math.max(0,u.hp)/100;
@@ -759,15 +774,29 @@ function commander(w,mine){
 
 /* ---------- старт и состав игрока ---------- */
 function seedPlayer(){
- const home=MM.bases[0];if(!home)return;
- const pl=(sub,i,name)=>{const kind=SPEC[sub].kind;let x=home.x,y=home.y;
-  if(kind==='sea'){x=home.px;y=home.py;const q=snap('sea',x+i*4,y+i*3,120,true);if(q<0)return null;const c=cellPt(q);x=c[0];y=c[1]}
-  else if(kind==='land'){const q=snap('land',x+rnd(-9,9),y+rnd(-9,9),8);if(q>=0){const c=cellPt(q);x=c[0];y=c[1]}}
-  else{x=home.x+i*2.2;y=home.y+(i%2?1.6:-1.6)}
-  return mk(ME,sub,x,y,{name,base:kind==='air'?home:null})};
+ const home=MM.bases[0],player=String(env&&env.playerCountry?env.playerCountry():'');
+ if(!home||!player)return;
+ const landHome=countryLandSpot(player,{x:home.x,y:home.y},64);
+ if(!landHome){say('⚠️ Не найдена территория игрока на карте. Стартовые войска не размещены.',true);return}
+ home.x=landHome[0];home.y=landHome[1];
+ const port=nearestSeaPoint(home.x,home.y,120);
+ home.px=port?port[0]:null;home.py=port?port[1]:null;
+ const pl=(sub,i,name)=>{
+  const kind=SPEC[sub].kind;let x=home.x,y=home.y;
+  if(kind==='sea'){
+   if(!port)return null;
+   const q=snap('sea',port[0]+i*3,port[1]+i*2,12,true);if(q<0)return null;
+   const c=cellPt(q);x=c[0];y=c[1];
+  }else if(kind==='land'){
+   const spot=countryLandSpot(player,{x:home.x+rnd(-8,8),y:home.y+rnd(-8,8)},20)||landHome;
+   x=spot[0];y=spot[1];
+  }else{x=home.x+i*2.2;y=home.y+(i%2?1.6:-1.6)}
+  return mk(ME,sub,x,y,{name,base:kind==='air'?home:null});
+ };
  pl('inf',0,'1-я армия');pl('inf',1,'2-я армия');pl('tank',2,'1-я танковая армия');
  pl('destroyer',0,'Эсминец Флота');pl('frigate',1,'Фрегат Флота');
- pl('fighter',0,'Истребители 1');pl('fighter',1,'Истребители 2');pl('bomber',2,'Бомбардировщики 1')}
+ pl('fighter',0,'Истребители 1');pl('fighter',1,'Истребители 2');pl('bomber',2,'Бомбардировщики 1');
+}
 /* На глобальной карте показываем только армию игрока и страны, с которыми идёт активная война.
    Мирные гарнизоны остаются в памяти движка и автоматически разворачиваются при объявлении войны,
    но не засоряют карту маркерами всех государств. Сетевые игроки сохраняют отдельный режим отображения. */
@@ -861,7 +890,7 @@ function seedWorldGarrisons(){
    const cell=snap('land',preferred.x,preferred.y,14);
    if(cell>=0){
     const candidate=cellPt(cell),actual=regionAtSim(candidate[0],candidate[1]);
-    if(!actual||actual.country===name)point=candidate;
+    if(actual&&String(actual.owner||actual.country||'')===String(name))point=candidate;
    }
   }
   if(!point)return;
@@ -895,8 +924,8 @@ function countryLandSpot(name,preferred,radius){
   return env.GEO?(belongsToCountry(ra)?pt:null):(!ra||belongsToCountry(ra)?pt:null);
  };
  if(!env.GEO)return fallback();
- const countries=Object.values(env.GEO.c||{});
- const C=(env.GEO.c&&env.GEO.c[name])||countries.find(c=>c&&(c.name===name||c.iso===name));
+ const countries=Object.values(env.GEO.c||{}),iso=env.countryISO?String(env.countryISO(name)||''):String(name);
+ const C=(env.GEO.c&&(env.GEO.c[name]||env.GEO.c[iso]))||countries.find(c=>c&&(c.name===name||c.iso===iso));
  const regs=(C&&C.regs||[]).filter(r=>Number.isFinite(r.cx)&&Number.isFinite(r.cy));
  if(!regs.length)return fallback();
  const ranked=regs.slice().sort((a,b)=>{
@@ -924,7 +953,10 @@ function activateWarForces(name){
  const garrison=(MM.garrisons||[]).filter(u=>u.own===name);
  if(garrison.length){
   const first=garrison[0],base=addEnemyBase(name,{x:first.x,y:first.y});
-  garrison.forEach(u=>mk(name,u.sub,u.x,u.y,{name:u.name,base:SPEC[u.sub].kind==='air'?base:null}));
+  garrison.forEach(u=>{
+   const spot=SPEC[u.sub].kind==='land'?countryLandSpot(name,{x:u.x,y:u.y},32):[u.x,u.y];
+   if(spot)mk(name,u.sub,spot[0],spot[1],{name:u.name,base:SPEC[u.sub].kind==='air'?base:null});
+  });
   MM.garrisons=MM.garrisons.filter(u=>u.own!==name);
  }
  /* GEO.c в разных наборах карты индексируется то названием, то ISO-кодом. */
@@ -967,8 +999,8 @@ function ensureFleet(){
  const st=env.S();if(!st.milmap)st.milmap={};
  if(st.milmap.fleetGiven)return;
  if(MM.units.some(u=>u.own===ME&&SPEC[u.sub].kind==='sea'))return;
- const home=MM.bases[0];if(!home)return;
- const fleet=[['destroyer','Эсминец Флота',0],['frigate','Фрегат Флота',1]].map(([sub,name,i])=>{const q=snap('sea',home.px+i*4,home.py+i*3,120,true);if(q<0)return null;const c=cellPt(q);return mk(ME,sub,c[0],c[1],{name})}).filter(Boolean);
+ const home=MM.bases[0];if(!home||!isSeaPoint(home.px,home.py))return say('⚓ Нет подтверждённой морской базы: флот не размещён на суше',true);
+ const fleet=[['destroyer','Эсминец Флота',0],['frigate','Фрегат Флота',1]].map(([sub,name,i])=>{const q=snap('sea',home.px+i*3,home.py+i*2,12,true);if(q<0)return null;const c=cellPt(q);return mk(ME,sub,c[0],c[1],{name})}).filter(Boolean);
  if(!fleet.length)return;st.milmap.fleetGiven=true;
  MM.dirty=true;say('⚓ Выдан стартовый флот: эсминец и фрегат',true)}
 function deploy(sub){
@@ -978,8 +1010,8 @@ function deploy(sub){
  const home=MM.bases[0];if(!home)return;
  const kind=S.kind,n=MM.units.filter(u=>u.own===ME&&u.sub===sub).length+1;
  let x=home.x,y=home.y;
- if(kind==='sea'){const q=snap('sea',home.px,home.py,120,true);if(q<0)return say('⚓ Нет доступной морской клетки для размещения флота',true);const c0=cellPt(q);x=c0[0];y=c0[1]}
- else if(kind==='land'){const q=snap('land',x+rnd(-4,4),y+rnd(-4,4),6);if(q<0)return say('Нет доступной суши для размещения',true);const p=cellPt(q);x=p[0];y=p[1]}
+ if(kind==='sea'){if(!isSeaPoint(home.px,home.py))return say('⚓ У страны нет подтверждённой морской базы',true);const q=snap('sea',home.px,home.py,12,true);if(q<0)return say('⚓ Нет доступной морской клетки для размещения флота',true);const c0=cellPt(q);x=c0[0];y=c0[1]}
+ else if(kind==='land'){const player=String(env.playerCountry?env.playerCountry():'');const p=countryLandSpot(player,{x:x+rnd(-4,4),y:y+rnd(-4,4)},20);if(!p)return say('Нет свободной провинции на вашей территории для размещения',true);x=p[0];y=p[1]}
  if(c.money)st.money-=c.money;if(c.army)st.army-=c.army;
  const u=mk(ME,sub,x,y,{name:S.name+' '+n,base:kind==='air'?home:null});
  MM.sel=u.id;MM.dirty=true;env.save();say('➕ Сформировано: '+u.name,true)}
@@ -987,7 +1019,9 @@ function deployProduced(uid){
  const st=env.S(),pu=(st.militaryUnits||[]).find(x=>x.id===uid);if(!pu||pu.onMap)return;
  const sub=SPEC[pu.type]?pu.type:null;if(!sub)return;
  const home=MM.bases[0];if(!home)return;const S=SPEC[sub],kind=S.kind;
- let x=home.x,y=home.y;if(kind==='sea'){const q=snap('sea',home.px,home.py,120,true);if(q<0)return say('⚓ Нет доступной морской клетки для размещения флота',true);const c0=cellPt(q);x=c0[0];y=c0[1]}
+ let x=home.x,y=home.y;
+ if(kind==='sea'){if(!isSeaPoint(home.px,home.py))return say('⚓ У страны нет подтверждённой морской базы',true);const q=snap('sea',home.px,home.py,12,true);if(q<0)return say('⚓ Нет доступной морской клетки для размещения флота',true);const c0=cellPt(q);x=c0[0];y=c0[1]}
+ else if(kind==='land'){const player=String(env.playerCountry?env.playerCountry():'');const p=countryLandSpot(player,{x,y},20);if(!p)return say('Нет свободной провинции на вашей территории для размещения',true);x=p[0];y=p[1]}
  const u=mk(ME,sub,x,y,{name:pu.name,base:kind==='air'?home:null,pid:uid});pu.onMap=u.id;MM.sel=u.id;MM.dirty=true;env.save();say('🚀 На карте: '+pu.name,true)}
 
 /* ---------- тап по карте ---------- */
@@ -1247,6 +1281,49 @@ function restore(o){
  MM.units=(o.units||[]).filter(u=>SPEC[u.sub]).map(u=>{let b=null;if(SPEC[u.sub].kind==='air'){b=typeof u.base==='string'?(MM.bases.find(x=>x.id===u.base)||MM.bases[0]||null):(u.base&&typeof u.base==='object'?u.base:(MM.bases[0]||null))}const legacyAuto=!!u.autoTgt;return normalizeLegion({...u,base:b,path:u.path||[],autoRoute:!!(u.autoRoute||legacyAuto),autoTgt:u.autoTgt||null})})}
 function persist(){if(!env||!MM.dirty)return;MM.dirty=false;try{const st=env.S();st.milmap=snapshot();env.save()}catch(e){}}
 
+function repairRestoredPlacements(){
+ const player=String(env&&env.playerCountry?env.playerCountry():'');
+ let home=MM.bases.find(b=>b&&b.id==='home')||null,validHome=false,anchor=null;
+ try{anchor=toSim(env&&env.homeAnchor&&env.homeAnchor())}catch(e){}
+ if(player&&anchor){
+  const land=countryLandSpot(player,{x:anchor.x,y:anchor.y},64);
+  if(land){
+   const port=nearestSeaPoint(land[0],land[1],120);
+   if(!home){home={id:'home',name:'Столица',own:ME};MM.bases.unshift(home)}
+   Object.assign(home,{x:land[0],y:land[1],px:port?port[0]:null,py:port?port[1]:null,own:ME});
+   validHome=true;
+  }
+ }
+ if(!validHome){MM.bases=MM.bases.filter(b=>b&&b.id!=='home');home=null}
+ if(home){MM.bases=MM.bases.filter(b=>b!==home);MM.bases.unshift(home)}
+ const invalidSea=[],invalidLand=[];
+ MM.units.forEach(u=>{
+  const kind=kindOf(u);
+  if(kind==='sea'){
+   if(!isSeaPoint(u.x,u.y)){
+    let port=nearestSeaPoint(u.x,u.y,120);
+    if(!port&&home&&isSeaPoint(home.px,home.py))port=[home.px,home.py];
+    if(port){u.x=port[0];u.y=port[1];u.path=[];u.tgt=null;u.mission='idle'}
+    else invalidSea.push(u);
+   }
+   return;
+  }
+  if(kind!=='land')return;
+  const ra=regionAtSim(u.x,u.y),owner=u.own===ME?player:u.own;
+  const valid=!!(ra&&(ra.owner===owner||(env&&env.areHostile&&env.areHostile(u.own,ra.owner))));
+  if(valid)return;
+  const spot=countryLandSpot(owner,{x:u.x,y:u.y},64)||(u.own===ME&&home?[home.x,home.y]:null);
+  if(spot){u.x=spot[0];u.y=spot[1];u.path=[];u.tgt=null;u.cap=0;u.capId=null;u.mission='idle'}
+  else invalidLand.push(u);
+ });
+ if(invalidSea.length||invalidLand.length){
+  const invalid=new Set([...invalidSea,...invalidLand]);
+  MM.units=MM.units.filter(u=>!invalid.has(u));
+  if(invalidSea.some(u=>u.own===ME))say('⚠️ Часть флота не восстановлена: в доступной области не найдено море.',true);
+  if(invalidLand.some(u=>u.own===ME))say('⚠️ Часть армии не восстановлена: у страны не найдено принадлежащей ей территории.',true);
+ }
+ MM.units.filter(u=>kindOf(u)==='air'&&u.own===ME).forEach(u=>{if(home)u.base=home});
+}
 /* ---------- запуск ---------- */
 let raf=0,last=0,lastPaint=0,lastHud=0,acc=0,simAcc=0,saveT=0,lastWorldSync=0;const IS_MOBILE=!!(root.navigator&&/Android|iPhone|iPad|Mobile/i.test(root.navigator.userAgent||''));
 function frame(ts){
@@ -1285,11 +1362,12 @@ function attach(){
  const st=env.S();
  if(!MM.ready){
   const home=toSim(env.homeAnchor&&env.homeAnchor());
-  MM.bases=[];if(home){const w=snap('sea',home.x,home.y,260,true),p=w>=0?cellPt(w):[home.x,home.y];MM.bases.push({id:'home',name:home.name,x:home.x,y:home.y,px:p[0],py:p[1],own:ME})}
+  MM.bases=[];if(home){const land=countryLandSpot(String(env.playerCountry?env.playerCountry():''),home,64);if(land){const port=nearestSeaPoint(land[0],land[1],120);MM.bases.push({id:'home',name:home.name,x:land[0],y:land[1],px:port?port[0]:null,py:port?port[1]:null,own:ME})}}
   MM.pvoMarkers=[];MM.pvoSig='';
   try{refreshWorldMilitary()}catch(e){console.warn('MM world garrisons',e)}
   if(st.milmap&&st.milmap.units&&st.milmap.units.length)restore(st.milmap);
   else{seedPlayer();MM.dirty=true}
+  repairRestoredPlacements();
   /* Удаляем только устаревшие иностранные части из старых сохранений; игрока и текущих участников войн сохраняем. */
   const activeOwners=new Set((env.wars?env.wars():[]).filter(w=>!w.won&&!w.dead&&!w.lost).map(w=>w.n));
   MM.units=MM.units.filter(u=>u.own===ME||activeOwners.has(u.own));
@@ -1311,7 +1389,7 @@ const API={
  speed(s){MM.speed=s;MM.dirty=true;paintHud(true)},
  deploy(sub){if(sub==='aabat'){MM.mode='placeAA';say('🛡️ Выберите точку на суше для размещения батареи ПВО · 500 млн',true);paintHud(true);return}deploy(sub)},deployProd:deployProduced
 };
-const core={MM,SPEC,DM,ECOST,ePay,buyOrder,landInfChance,legionLabel,formationCount,normalizeLegion,getUnitById:byId,renderLegionSprite:sprite,renderClusterSprite:clusterSprite,canJoinCluster,countryLandSpot,seedWorldGarrisons,refreshWorldMilitary,visibleArmyUnits,seaPassages:SEA_PASSAGES,seaPassageCellPaths,carveSeaPassages,isWaterCell(i){buildMask();return Number.isInteger(i)&&i>=0&&i<CW*CH&&mask[i]===0},autoCommand,paint,fixSea,setMask,findPath,step,combat,mk,orderMove,orderStop,orderRtb,aiThink,activateWar:activateWarForces,aiPathAllowed,canAdvance:e=>!(e&&typeof e.isRunning==='function')||!!e.isRunning(),setEnv:e=>{env=e},cellOf,snap,addBase,nearestBase,capture,setNetworkState(player,units,country){if(!player)return;const owner='mp:'+String(player);const keep=(MM.remoteUnits||[]).filter(u=>u.own!==owner);(Array.isArray(units)?units:[]).forEach((u,i)=>{if(!SPEC[u.sub]||!Number.isFinite(+u.x)||!Number.isFinite(+u.y))return;const remote=normalizeLegion({id:owner+':'+String(u.id||i),own:owner,country:String(country||'Игрок').slice(0,48),sub:u.sub,x:clampN(+u.x,0,GW),y:clampN(+u.y,0,GH),ang:Number(u.ang)||0,hp:clampN(Number(u.hp)||0,0,100),path:[],mission:String(u.mission||'idle'),fuel:Number(u.fuel)||0,name:String(u.name||country||'Игрок').slice(0,32),remote:true,legionNo:i+1});remote.legionName=legionLabel(u.sub,i+1,remote.country);keep.push(remote)});MM.remoteUnits=keep;},clearNetworkState(){MM.remoteUnits=[];MM.sel=null;paint();paintHud(true)}};
+const core={MM,SPEC,DM,ECOST,ePay,buyOrder,landInfChance,legionLabel,formationCount,normalizeLegion,getUnitById:byId,renderLegionSprite:sprite,renderClusterSprite:clusterSprite,canJoinCluster,countryLandSpot,seedPlayer,repairRestoredPlacements,nearestSeaPoint,isSeaPoint,seedWorldGarrisons,refreshWorldMilitary,visibleArmyUnits,seaPassages:SEA_PASSAGES,seaPassageCellPaths,carveSeaPassages,isWaterCell(i){buildMask();return Number.isInteger(i)&&i>=0&&i<CW*CH&&mask[i]===0},autoCommand,paint,fixSea,setMask,findPath,step,combat,mk,orderMove,orderStop,orderRtb,aiThink,activateWar:activateWarForces,aiPathAllowed,canAdvance:e=>!(e&&typeof e.isRunning==='function')||!!e.isRunning(),setEnv:e=>{env=e},cellOf,snap,addBase,nearestBase,capture,setNetworkState(player,units,country){if(!player)return;const owner='mp:'+String(player);const keep=(MM.remoteUnits||[]).filter(u=>u.own!==owner);(Array.isArray(units)?units:[]).forEach((u,i)=>{if(!SPEC[u.sub]||!Number.isFinite(+u.x)||!Number.isFinite(+u.y))return;const remote=normalizeLegion({id:owner+':'+String(u.id||i),own:owner,country:String(country||'Игрок').slice(0,48),sub:u.sub,x:clampN(+u.x,0,GW),y:clampN(+u.y,0,GH),ang:Number(u.ang)||0,hp:clampN(Number(u.hp)||0,0,100),path:[],mission:String(u.mission||'idle'),fuel:Number(u.fuel)||0,name:String(u.name||country||'Игрок').slice(0,32),remote:true,legionNo:i+1});remote.legionName=legionLabel(u.sub,i+1,remote.country);keep.push(remote)});MM.remoteUnits=keep;},clearNetworkState(){MM.remoteUnits=[];MM.sel=null;paint();paintHud(true)}};
 if(typeof module!=='undefined'&&module.exports){module.exports=core}
 if(typeof window!=='undefined'&&root===window){
  window.MilMap={depToggle(o){MM.depOpen=!!o},handleTap,attach,core,setNetworkState:core.setNetworkState,clearNetworkState:core.clearNetworkState};
