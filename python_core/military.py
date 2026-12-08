@@ -93,3 +93,55 @@ def normalize_unit_snapshot(raw_units: Any) -> list[dict[str, Any]] | None:
         })
 
     return clean
+
+
+def _territory_component(value: Any) -> str | None:
+    if not isinstance(value, str):
+        return None
+    cleaned = "".join(char for char in value if char.isprintable()).strip()
+    if not cleaned or "|" in cleaned or len(cleaned) > 80:
+        return None
+    return cleaned
+
+
+def set_region_owner(
+    territories: Any,
+    source_country: Any,
+    region_name: Any,
+    owner_country: Any,
+) -> bool:
+    """Set the canonical owner of one source-country region.
+
+    The source-country prefix is retained in the key for compatibility with
+    existing map saves and the browser's territory synchronization contract.
+    """
+    if not isinstance(territories, dict):
+        return False
+    source = _territory_component(source_country)
+    region = _territory_component(region_name)
+    owner = _territory_component(owner_country)
+    if not source or not region or not owner or source == owner:
+        return False
+    territories[f"{source}|{region}"] = owner
+    return True
+
+
+def transfer_country_regions(
+    territories: Any,
+    source_country: Any,
+    owner_country: Any,
+    region_names: Any,
+) -> int:
+    """Transfer all valid regions in an annexation without replacing the map."""
+    if not isinstance(region_names, (list, tuple, set, frozenset)):
+        return 0
+    transferred = 0
+    seen: set[str] = set()
+    for region_name in region_names:
+        region = _territory_component(region_name)
+        if not region or region in seen:
+            continue
+        seen.add(region)
+        if set_region_owner(territories, source_country, region, owner_country):
+            transferred += 1
+    return transferred
