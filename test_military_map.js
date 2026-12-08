@@ -134,6 +134,15 @@ MM.bases=[{id:'home',name:'Wrong',x:340,y:40,px:400,py:40,own:'me'}];
 M.seedPlayer();
 assert.equal(MM.units.length,0,'player units are not spawned on a foreign country when home territory is missing');
 
+
+// Naval return-to-base must use a real water port, never the land base coordinates.
+reset();
+setEnv({...homeEnv,areHostile:()=>false});
+MM.bases=[{id:'home',name:'Home',x:340,y:40,px:361,py:40,own:'me'},{id:'inland',name:'Inland',x:80,y:40,px:null,py:null,own:'me'}];
+const returnShip=mk('me','destroyer',390,40);
+const navalBase=M.nearestBase(returnShip);
+assert.equal(navalBase.id,'home','ships select a base with a valid sea port');
+
 // 13) 2D figurines are actual multi-member formations, not one abstract badge.
 reset();
 const infantryLegion=mk('me','inf',80,80);
