@@ -72,18 +72,21 @@ setEnv({
  S:()=>({money:9999,army:40000}),save(){},toast(){},
  playerCountry:()=> 'Home',
  wars:()=>[{n:'Enemy',won:false},{n:'FormerEnemy',won:true}],
- worldWars:()=>[{a:'Alpha',b:'Beta'}]
+ worldWars:()=>[{a:'Alpha',b:'Beta'},{a:'Home',b:'WorldEnemy'}]
 });
 const ownVisible=mk('me','inf',20,20);
 const enemyVisible=mk('Enemy','inf',30,20);
 const unrelatedAiA=mk('Alpha','inf',40,20);
 const unrelatedAiB=mk('Beta','inf',50,20);
 const peacefulNation=mk('Neutral','inf',60,20);
+const worldWarEnemy=mk('WorldEnemy','inf',65,20);
 const visibleOwners=new Set(M.visibleArmyUnits().map(u=>u.own));
 assert.ok(visibleOwners.has('me'),'player army remains visible');
 assert.ok(visibleOwners.has('Enemy'),'active player war opponent remains visible');
+assert.ok(visibleOwners.has('WorldEnemy'),'active world-war opponent of the player remains visible');
 assert.ok(!visibleOwners.has('Alpha')&&!visibleOwners.has('Beta'),'unrelated AI-vs-AI war armies stay hidden');
 assert.ok(!visibleOwners.has('Neutral'),'peaceful foreign army stays hidden');
+assert.ok(!visibleOwners.has('Alpha')&&!visibleOwners.has('Beta'),'AI-only war participants remain hidden even when a player war is also active');
 M.setNetworkState('remote-visible',[{id:'remote-1',sub:'inf',x:70,y:20}],'Remote');
 assert.ok(M.visibleArmyUnits().some(u=>u.remote),'remote multiplayer units remain visible');
 
