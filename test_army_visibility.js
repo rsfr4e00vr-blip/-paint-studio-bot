@@ -13,5 +13,5 @@ assert.ok(s.includes('class="mm-legion-unit"'),'clustered units preserve separat
 assert.match(s,/function normalizeLegion\(unit\)/,'legacy armies receive legion identity');
 assert.match(s,/MM\.remoteUnits\|\|\[\]/,'multiplayer enemy units are included in hit testing');
 assert.match(s,/requestAnimationFrame/,'animation loop remains present');
-assert.match(html,/military_map\\.js\\?v=37/,'browser loads the updated legion renderer instead of a cached old script');
+assert.ok(html.includes('/military_map.js?v=37'),'browser loads the updated legion renderer instead of a cached old script');
 console.log('OK: all army sprites remain visible at every zoom; original 2D sprites and animation loop preserved');
