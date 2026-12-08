@@ -1054,10 +1054,12 @@ function sprite(sub,own){
   case'fighter':return `<g class="mm-air-formation">${[[-7,0],[7,0],[0,7]].map(([x,y])=>planeFigure(x,y,c)).join('')}</g>`;
   case'bomber':return `<g class="mm-air-formation">${[[-5,0],[5,0]].map(([x,y])=>planeFigure(x,y,c)).join('')}</g>`;
  }return''}
+const MAX_CLUSTER_LEGIONS=8;
+function canJoinCluster(group){return Array.isArray(group)&&group.length<MAX_CLUSTER_LEGIONS;}
 function clusterSprite(group){
  if(!group||group.length<=1)return sprite(group&&group[0]?group[0].sub:'inf',group&&group[0]?group[0].own:ME);
  const slots=[[-15,-10],[15,-10],[-15,10],[15,10],[-30,0],[30,0],[-30,-18],[30,18]];
- return group.slice(0,8).map((u,i)=>{const p=slots[i]||[0,0];return `<g class="mm-legion-unit" transform="translate(${p[0]} ${p[1]}) scale(.48)">${sprite(u.sub,u.own)}</g>`}).join('');
+ return group.slice(0,MAX_CLUSTER_LEGIONS).map((u,i)=>{const p=slots[i]||[0,0];return `<g class="mm-legion-unit" transform="translate(${p[0]} ${p[1]}) scale(.48)">${sprite(u.sub,u.own)}</g>`}).join('');
 }
 
 const NS='http://www.w3.org/2000/svg';
@@ -1108,7 +1110,7 @@ function paint(){
  order.forEach(u=>{const ux=u.x/up,uy=u.y/up,bx=Math.floor(ux/thr),by=Math.floor(uy/thr),side=u.own===ME?'m':'e:'+String(u.own);let g=null;
   for(let dy=-1;dy<=1&&!g;dy++)for(let dx=-1;dx<=1&&!g;dx++){
    const a=buckets.get(side+':'+(bx+dx)+':'+(by+dy));if(!a)continue;
-   for(const l of a)if(Math.hypot(l.x/up-ux,l.y/up-uy)<thr){g=l;break}
+   for(const l of a)if(canJoinCluster(cl[l.id])&&Math.hypot(l.x/up-ux,l.y/up-uy)<thr){g=l;break}
   }
   if(g){lead[u.id]=g.id;cl[g.id].push(u)}
   else{lead[u.id]=u.id;cl[u.id]=[u];const key=side+':'+bx+':'+by,a=buckets.get(key)||[];a.push(u);buckets.set(key,a)}
@@ -1298,7 +1300,7 @@ const API={
  speed(s){MM.speed=s;MM.dirty=true;paintHud(true)},
  deploy(sub){if(sub==='aabat'){MM.mode='placeAA';say('🛡️ Выберите точку на суше для размещения батареи ПВО · 500 млн',true);paintHud(true);return}deploy(sub)},deployProd:deployProduced
 };
-const core={MM,SPEC,DM,ECOST,ePay,buyOrder,landInfChance,legionLabel,formationCount,normalizeLegion,getUnitById:byId,renderLegionSprite:sprite,renderClusterSprite:clusterSprite,countryLandSpot,seedWorldGarrisons,refreshWorldMilitary,visibleArmyUnits,seaPassages:SEA_PASSAGES,seaPassageCellPaths,carveSeaPassages,isWaterCell(i){buildMask();return Number.isInteger(i)&&i>=0&&i<CW*CH&&mask[i]===0},autoCommand,paint,fixSea,setMask,findPath,step,combat,mk,orderMove,orderStop,orderRtb,aiThink,activateWar:activateWarForces,aiPathAllowed,canAdvance:e=>!(e&&typeof e.isRunning==='function')||!!e.isRunning(),setEnv:e=>{env=e},cellOf,snap,addBase,nearestBase,capture,setNetworkState(player,units,country){if(!player)return;const owner='mp:'+String(player);const keep=(MM.remoteUnits||[]).filter(u=>u.own!==owner);(Array.isArray(units)?units:[]).forEach((u,i)=>{if(!SPEC[u.sub]||!Number.isFinite(+u.x)||!Number.isFinite(+u.y))return;const remote=normalizeLegion({id:owner+':'+String(u.id||i),own:owner,country:String(country||'Игрок').slice(0,48),sub:u.sub,x:clampN(+u.x,0,GW),y:clampN(+u.y,0,GH),ang:Number(u.ang)||0,hp:clampN(Number(u.hp)||0,0,100),path:[],mission:String(u.mission||'idle'),fuel:Number(u.fuel)||0,name:String(u.name||country||'Игрок').slice(0,32),remote:true,legionNo:i+1});remote.legionName=legionLabel(u.sub,i+1,remote.country);keep.push(remote)});MM.remoteUnits=keep;},clearNetworkState(){MM.remoteUnits=[];MM.sel=null;paint();paintHud(true)}};
+const core={MM,SPEC,DM,ECOST,ePay,buyOrder,landInfChance,legionLabel,formationCount,normalizeLegion,getUnitById:byId,renderLegionSprite:sprite,renderClusterSprite:clusterSprite,canJoinCluster,countryLandSpot,seedWorldGarrisons,refreshWorldMilitary,visibleArmyUnits,seaPassages:SEA_PASSAGES,seaPassageCellPaths,carveSeaPassages,isWaterCell(i){buildMask();return Number.isInteger(i)&&i>=0&&i<CW*CH&&mask[i]===0},autoCommand,paint,fixSea,setMask,findPath,step,combat,mk,orderMove,orderStop,orderRtb,aiThink,activateWar:activateWarForces,aiPathAllowed,canAdvance:e=>!(e&&typeof e.isRunning==='function')||!!e.isRunning(),setEnv:e=>{env=e},cellOf,snap,addBase,nearestBase,capture,setNetworkState(player,units,country){if(!player)return;const owner='mp:'+String(player);const keep=(MM.remoteUnits||[]).filter(u=>u.own!==owner);(Array.isArray(units)?units:[]).forEach((u,i)=>{if(!SPEC[u.sub]||!Number.isFinite(+u.x)||!Number.isFinite(+u.y))return;const remote=normalizeLegion({id:owner+':'+String(u.id||i),own:owner,country:String(country||'Игрок').slice(0,48),sub:u.sub,x:clampN(+u.x,0,GW),y:clampN(+u.y,0,GH),ang:Number(u.ang)||0,hp:clampN(Number(u.hp)||0,0,100),path:[],mission:String(u.mission||'idle'),fuel:Number(u.fuel)||0,name:String(u.name||country||'Игрок').slice(0,32),remote:true,legionNo:i+1});remote.legionName=legionLabel(u.sub,i+1,remote.country);keep.push(remote)});MM.remoteUnits=keep;},clearNetworkState(){MM.remoteUnits=[];MM.sel=null;paint();paintHud(true)}};
 if(typeof module!=='undefined'&&module.exports){module.exports=core}
 if(typeof window!=='undefined'&&root===window){
  window.MilMap={depToggle(o){MM.depOpen=!!o},handleTap,attach,core,setNetworkState:core.setNetworkState,clearNetworkState:core.clearNetworkState};
