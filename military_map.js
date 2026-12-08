@@ -598,8 +598,8 @@ function addEnemyBase(n,sp){
  let near=null,nd=1e9;bs.forEach(b=>{const d=dist([b.x,b.y],[sp.x,sp.y]);if(d<nd){nd=d;near=b}});
  if(near&&nd<14)return near;
  if(bs.length>=4)return near;
- const w=snap('sea',sp.x,sp.y,60,true),q=w>=0?cellPt(w):[sp.x,sp.y];
- const b={id:'eb:'+n+':'+bs.length,name:'Оборона: '+n,x:sp.x,y:sp.y,px:q[0],py:q[1],own:n};MM.bases.push(b);return b}
+ const port=nearestSeaPoint(sp.x,sp.y,60);
+ const b={id:'eb:'+n+':'+bs.length,name:'Оборона: '+n,x:sp.x,y:sp.y,px:port?port[0]:null,py:port?port[1]:null,own:n};MM.bases.push(b);return b}
 const TACT=['defend','attack','raid','turtle'];
 const VAL={inf:1,tank:1.6,destroyer:1.8,frigate:1.3,carrier:3,submarine:1.9,fighter:1.5,bomber:1.7,fort:1.3,aabat:.8};
 const pwr=u=>(VAL[u.sub]||1)*Math.max(0,u.hp)/100;
@@ -861,7 +861,7 @@ function seedWorldGarrisons(){
    const cell=snap('land',preferred.x,preferred.y,14);
    if(cell>=0){
     const candidate=cellPt(cell),actual=regionAtSim(candidate[0],candidate[1]);
-    if(!actual||actual.country===name)point=candidate;
+    if(actual&&String(actual.owner||actual.country||'')===String(name))point=candidate;
    }
   }
   if(!point)return;
@@ -924,7 +924,10 @@ function activateWarForces(name){
  const garrison=(MM.garrisons||[]).filter(u=>u.own===name);
  if(garrison.length){
   const first=garrison[0],base=addEnemyBase(name,{x:first.x,y:first.y});
-  garrison.forEach(u=>mk(name,u.sub,u.x,u.y,{name:u.name,base:SPEC[u.sub].kind==='air'?base:null}));
+  garrison.forEach(u=>{
+   const spot=SPEC[u.sub].kind==='land'?countryLandSpot(name,{x:u.x,y:u.y},32):[u.x,u.y];
+   if(spot)mk(name,u.sub,spot[0],spot[1],{name:u.name,base:SPEC[u.sub].kind==='air'?base:null});
+  });
   MM.garrisons=MM.garrisons.filter(u=>u.own!==name);
  }
  /* GEO.c в разных наборах карты индексируется то названием, то ISO-кодом. */
@@ -1260,7 +1263,7 @@ function repairRestoredPlacements(){
    Object.assign(home,{x:land[0],y:land[1],px:port?port[0]:null,py:port?port[1]:null,own:ME});
   }
  }
- if(home){MM.bases=MM.bases.filter(b=>b!==home);MM.bases.unshift(home)}
+ if(!anchor||!home){MM.bases=MM.bases.filter(b=>b&&b.id!=='home');home=null}\n if(home){MM.bases=MM.bases.filter(b=>b!==home);MM.bases.unshift(home)}
  const invalidSea=[];
  MM.units.forEach(u=>{
   const kind=kindOf(u);
@@ -1275,7 +1278,7 @@ function repairRestoredPlacements(){
   }
   if(kind!=='land')return;
   const ra=regionAtSim(u.x,u.y);
-  const valid=!!(ra&&(ra.owner===u.own||ra.country===u.own||(env&&env.areHostile&&env.areHostile(u.own,ra.owner))));
+  const valid=!!(ra&&(ra.owner===u.own||(env&&env.areHostile&&env.areHostile(u.own,ra.owner))));
   if(valid)return;
   const spot=countryLandSpot(u.own,{x:u.x,y:u.y},64)||(u.own===ME&&home?[home.x,home.y]:null);
   if(spot){u.x=spot[0];u.y=spot[1];u.path=[];u.tgt=null;u.cap=0;u.capId=null;u.mission='idle'}
