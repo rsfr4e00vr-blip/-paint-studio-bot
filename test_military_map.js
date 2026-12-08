@@ -94,6 +94,46 @@ assert.ok(M.visibleArmyUnits().some(u=>u.remote),'remote multiplayer units remai
 assert.equal(M.canJoinCluster(Array(7).fill({})),true,'seven legions can still join one compact cluster');
 assert.equal(M.canJoinCluster(Array(8).fill({})),false,'an eighth legion closes the cluster so the next remains visible');
 
+
+// 14) Player armies spawn only on player-owned land; naval units spawn only in water.
+reset();
+const homeEnv={
+ GEO:{c:{Home:{name:'Home',regs:[{cx:340,cy:40,s:100}]}}},
+ playerCountry:()=> 'Home',
+ homeAnchor:()=>({x:340,y:40,name:'Home'}),
+ S:()=>({money:9999,army:40000}),save(){},toast(){},
+ wars:()=>[],worldWars:()=>[],areHostile:()=>false,
+ regionAt:(x,y)=>x>=300&&x<360?{id:'H:1',name:'Home Region',x,y,country:'Home',owner:'Home',mine:true}:x>=0&&x<300?{id:'F:1',name:'Foreign Region',x,y,country:'Foreign',owner:'Foreign',mine:false}:null
+};
+setEnv(homeEnv);
+MM.bases=[{id:'home',name:'Home',x:340,y:40,px:null,py:null,own:'me'}];
+M.seedPlayer();
+const seededLand=MM.units.filter(u=>SPEC[u.sub].kind==='land');
+const seededSea=MM.units.filter(u=>SPEC[u.sub].kind==='sea');
+assert.ok(seededLand.length>=3,'player starting land formations are created');
+assert.ok(seededLand.every(u=>homeEnv.regionAt(u.x,u.y)?.owner==='Home'),'all starting land formations are inside player-owned territory');
+assert.equal(seededSea.length,2,'starting fleet is created only when a valid sea cell exists');
+assert.ok(seededSea.every(u=>M.isSeaPoint(u.x,u.y)),'all starting ships are placed in water');
+assert.ok(MM.bases[0].px!=null&&M.isSeaPoint(MM.bases[0].px,MM.bases[0].py),'home base stores a real sea port, not land coordinates');
+
+// Old saves are repaired: peaceful foreign land positions return home and ships return to water.
+reset();
+setEnv({...homeEnv,homeAnchor:()=>({x:340,y:40,name:'Home'})});
+MM.bases=[{id:'home',name:'Old wrong base',x:40,y:40,px:40,py:40,own:'me'}];
+const misplacedArmy=mk('me','inf',40,40);
+const misplacedShip=mk('me','destroyer',40,40);
+M.repairRestoredPlacements();
+assert.equal(homeEnv.regionAt(misplacedArmy.x,misplacedArmy.y)?.owner,'Home','old-save army is moved back to owned territory');
+assert.ok(M.isSeaPoint(misplacedShip.x,misplacedShip.y),'old-save fleet is moved from land to water');
+assert.ok(M.isSeaPoint(MM.bases[0].px,MM.bases[0].py),'restored home base gets a valid sea port');
+
+// No owned province means no arbitrary-country fallback and no false army deployment.
+reset();
+setEnv({...homeEnv,regionAt:(x,y)=>({id:'F:1',name:'Foreign',x,y,country:'Foreign',owner:'Foreign',mine:false})});
+MM.bases=[{id:'home',name:'Wrong',x:340,y:40,px:400,py:40,own:'me'}];
+M.seedPlayer();
+assert.equal(MM.units.length,0,'player units are not spawned on a foreign country when home territory is missing');
+
 // 13) 2D figurines are actual multi-member formations, not one abstract badge.
 reset();
 const infantryLegion=mk('me','inf',80,80);
