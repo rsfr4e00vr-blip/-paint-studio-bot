@@ -1,7 +1,7 @@
 import math
 import unittest
 
-from python_core.military import normalize_unit_snapshot, set_region_owner, transfer_country_regions
+from python_core import normalize_unit_snapshot, set_region_owner, transfer_country_regions
 
 
 class MilitarySnapshotTests(unittest.TestCase):
