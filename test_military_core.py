@@ -1,7 +1,7 @@
 import math
 import unittest
 
-from python_core.military import normalize_unit_snapshot
+from python_core.military import normalize_unit_snapshot, set_region_owner, transfer_country_regions
 
 
 class MilitarySnapshotTests(unittest.TestCase):
@@ -49,6 +49,35 @@ class MilitarySnapshotTests(unittest.TestCase):
 
     def test_empty_army_is_a_valid_snapshot(self):
         self.assertEqual(normalize_unit_snapshot([]), [])
+
+    def test_region_ownership_transfer_preserves_existing_map_state(self):
+        territories = {"Oldland|North": "Oldland", "Otherland|West": "Otherland"}
+
+        self.assertTrue(set_region_owner(territories, "Oldland", "North", "Newland"))
+        self.assertEqual(territories["Oldland|North"], "Newland")
+        self.assertEqual(territories["Otherland|West"], "Otherland")
+
+    def test_annex_transfers_valid_unique_regions_only(self):
+        territories = {"Keep|Existing": "Keep"}
+        count = transfer_country_regions(
+            territories,
+            "Oldland",
+            "Newland",
+            ["North", "South", "North", "", "Bad|Key", "x" * 81],
+        )
+
+        self.assertEqual(count, 2)
+        self.assertEqual(territories["Oldland|North"], "Newland")
+        self.assertEqual(territories["Oldland|South"], "Newland")
+        self.assertEqual(territories["Keep|Existing"], "Keep")
+
+    def test_rejects_invalid_territory_mutations(self):
+        territories = {"Oldland|North": "Oldland"}
+
+        self.assertFalse(set_region_owner(territories, "Oldland", "North", "Oldland"))
+        self.assertFalse(set_region_owner(territories, "Old|land", "North", "Newland"))
+        self.assertFalse(set_region_owner(None, "Oldland", "North", "Newland"))
+        self.assertEqual(territories, {"Oldland|North": "Oldland"})
 
 
 if __name__ == "__main__":
