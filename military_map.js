@@ -379,11 +379,17 @@ function combat(dt){
 }
 function capture(dt){
  if(!env||!env.regionAt)return;
- MM.units.forEach(u=>{
+ const units=MM.units,grid=combatGrid(units);
+ units.forEach(u=>{
   if(kindOf(u)!=='land')return;
   u.capT=(u.capT||0)+dt;if(u.capT<.5)return;const dd=u.capT;u.capT=0;
   const ra=regionAtSim(u.x,u.y);if(!ra){u.cap=0;u.capId=null;return}
-  const contested=MM.units.some(t=>t.hp>0&&isEnemy(u,t)&&kindOf(t)==='land'&&dist([u.x,u.y],[t.x,t.y])<10);
+  /* Capture checks use the same spatial index as combat. This avoids scanning
+     every enemy unit for every land unit when several fronts are active. */
+  const contested=combatNearby(grid,u.x,u.y,10).some(index=>{
+   const enemy=units[index];
+   return enemy.hp>0&&isEnemy(u,enemy)&&kindOf(enemy)==='land'&&dist([u.x,u.y],[enemy.x,enemy.y])<10;
+  });
   if(u.own===ME){
    if(!ra.enemyWar||ra.mine||contested||u.hp<20){if(!contested){u.cap=0;u.capId=null}return}
    if(u.capId!==ra.id){u.capId=ra.id;u.cap=0}
