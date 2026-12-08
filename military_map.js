@@ -781,7 +781,7 @@ function visibleArmyUnits(){
   if(w&&!w.won&&!w.dead&&!w.lost&&w.n)opponents.add(String(w.n));
  });
  (env&&env.worldWars?env.worldWars():[]).forEach(w=>{
-  if(!w||!w.ended)return;
+  if(!w||w.ended)return;
   const a=String(w.a||''),b=String(w.b||'');
   if(a===player&&b)opponents.add(b);
   else if(b===player&&a)opponents.add(a);
