@@ -163,6 +163,8 @@ function buildMask(){
 const cellOf=(x,y)=>{const cx=clampN(Math.floor(x/CELL),0,CW-1),cy=clampN(Math.floor(y/CELL),0,CH-1);return cy*CW+cx};
 const okCell=(kind,i)=>kind==='air'?true:kind==='land'?mask[i]===1:mask[i]===0;
 const cellPt=i=>[(i%CW)*CELL+CELL/2,Math.floor(i/CW)*CELL+CELL/2];
+function isSeaPoint(x,y){return Number.isFinite(x)&&Number.isFinite(y)&&okCell('sea',cellOf(x,y))}
+function nearestSeaPoint(x,y,maxR){const q=snap('sea',x,y,maxR||120,true);return q>=0?cellPt(q):null}
 function snap(kind,x,y,maxR,main){
  if(main&&kind==='sea'&&SEA){const r=snapMain(x,y,maxR);if(r>=0)return r}
  const c0=cellOf(x,y);if(okCell(kind,c0))return c0;
