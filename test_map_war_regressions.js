@@ -25,7 +25,7 @@ check(map.includes('function seedWorldGarrisons()'),'2D garrisons are seeded for
 check(map.includes("add('inf'"),'peacetime map uses compact infantry garrisons');
 check(!map.slice(map.indexOf('function seedWorldGarrisons()'),map.indexOf('function activateWarForces(name)')).includes("add('aabat'"),'peace map does not flood the world with anti-air icons');
 check(map.includes("if(!MM.open){fab.textContent='🪖 Войска · '+mine.length;p.hidden=true;return}"),'closed military panel skips expensive enemy-force aggregation');
-check(map.includes('garrison.forEach(u=>mk(name,u.sub,u.x,u.y'), 'peacetime garrisons become active AI units when war begins');
+check(map.includes('garrison.forEach(u=>{')&&map.includes('countryLandSpot(name,{x:u.x,y:u.y},32)')&&map.includes('mk(name,u.sub,spot[0],spot[1]'), 'peacetime garrisons are validated against their country before becoming active AI units');
 check(map.includes('function activateWarForces(name)'), 'enemy forces can be deployed immediately on war declaration');
 check(map.includes('activateWar:activateWarForces'), 'game can call the immediate enemy deployment API');
 check(game.includes('MilMap.core.activateWar(name)'), 'war declaration calls immediate 2D enemy deployment');
