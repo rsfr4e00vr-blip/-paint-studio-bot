@@ -17,6 +17,8 @@ from pathlib import Path
 
 from fastapi import WebSocket, WebSocketDisconnect
 
+from python_core.military import normalize_unit_snapshot, set_region_owner, transfer_country_regions
+
 NROOMS: dict = {}
 ROOMS_FILE = Path(os.getenv("NOVARIA_ROOMS_FILE", str(Path(__file__).with_name("data") / "nations_rooms.json")))
 
@@ -925,8 +927,7 @@ class Room:
         elif mode == "annex":
             pop = int(lose.rep["pop"] * 0.5)
             gdp = int(lose.rep["gdp"] * 0.4)
-            for region_name in region_catalog().get(lose.country, set()):
-                self.territories[f"{lose.country}|{region_name}"] = win.country
+            transfer_country_regions(self.territories, lose.country, win.country, region_catalog().get(lose.country, set()))
             await self.broadcast({"type": "territory_change", "from": lose.country, "to": win.country,
                                   "region": "*", "territories": dict(self.territories)})
             await self.send(win, {"type": "region_gain", "kind": "annex", "from": lose.country,
@@ -981,28 +982,16 @@ async def handle(room: Room, p: Player, msg: dict):
     kind = msg.get("type")
 
     if kind == "military_state" and room.state == "running":
-        # Ограничиваем размер и состав пакета: сервер пересылает только визуальное состояние,
-        # а не принимает от клиента изменение экономики/результата войны.
-        raw = msg.get("units", [])
-        if not isinstance(raw, list) or len(raw) > 120:
+        # Clients publish positions for rendering only. Python owns validation;
+        # country identity and war/economy outcomes remain server-controlled.
+        clean = normalize_unit_snapshot(msg.get("units", []))
+        if clean is None:
             return
-        clean = []
-        allowed = {"inf", "tank", "destroyer", "frigate", "carrier", "submarine", "fighter", "bomber"}
-        for u in raw:
-            if not isinstance(u, dict) or u.get("sub") not in allowed:
-                continue
-            try:
-                x, y = float(u.get("x")), float(u.get("y"))
-                hp, ang = float(u.get("hp", 100)), float(u.get("ang", 0))
-                fuel = float(u.get("fuel", 0) or 0)
-            except (TypeError, ValueError):
-                continue
-            if not all(math.isfinite(v) for v in (x, y, hp, ang, fuel)) or not (0 <= x <= 1000 and 0 <= y <= 575):
-                continue
-            clean.append({"id": str(u.get("id", ""))[:32], "sub": u["sub"], "x": x, "y": y,
-                          "hp": max(0, min(100, hp)), "ang": ang, "name": clean_name(u.get("name"), "Соединение", 32),
-                          "mission": str(u.get("mission", "idle"))[:12], "fuel": max(0, min(300, fuel))})
-        p.military_state = {"units": clean, "country": p.country, "name": p.name, "updated": time.time()}
+        updated = time.time()
+        previous = num((p.military_state or {}).get("updated"), 0, 1e15, 0)
+        if updated - previous < 0.25:
+            return
+        p.military_state = {"units": clean, "country": p.country, "name": p.name, "updated": updated}
         await room.broadcast({"type": "military_state", "player": p.id, "country": p.country,
                               "name": p.name, "units": clean}, exclude=p.id)
         return
@@ -1937,7 +1926,8 @@ async def on_cede(room: Room, p: Player, msg: dict):
     gdp = int(min(p.rep["gdp"] * 0.3, p.rep["gdp"] * pop / max(1.0, p.rep["pop"]) * 0.8))
     raw_region = clean_name(r.get("name"), "Область", 40)
     name = f"{raw_region} ({p.country})"[:60]
-    room.territories[f"{p.country}|{raw_region}"] = win.country
+    if not set_region_owner(room.territories, p.country, raw_region, win.country):
+        return
     await room.send(win, {"type": "region_gain", "kind": "region", "from": p.country,
                           "region": {"name": name, "from": p.country, "pop": pop, "gdp": gdp,
                                      "wealth": num(r.get("wealth"), 0, 100, 40), "industry": num(r.get("industry"), 0, 100, 36),

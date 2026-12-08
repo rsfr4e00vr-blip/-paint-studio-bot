@@ -40,6 +40,22 @@ const ID=window.InterDep;
 {const st={name:'Новария',gr:{workers:50,biz:50,pens:50,stud:50,mil:50,farm:50},approval:60,stability:60,inflation:5,employment:94,food:70,tax:20,gdp:1000,money:1000,pop:8e6,army:40000,morale:60,legitimacy:60};
  NationsAI.init(st);for(let i=0;i<240;i++)NationsAI.tick(st);
  const ns=st.aiWorld.nations;assert.ok(ns.every(n=>Number.isFinite(n.gdp)&&n.gdp>0&&n.idp&&ID.KEYS.every(k=>Number.isFinite(n.idp.h[k]))));
+ // Exercise the complete AI -> weapon choice -> sector choice -> economic damage path
+ // in a controlled battle. The 240-month world simulation above is intentionally stochastic.
+ const attacker=ns[0],defender=ns[1],warId='sector-regression-war';
+ attacker.war=warId;defender.war=warId;
+ attacker.ars={cannon:8};defender.ars={cannon:8};
+ st.aiWorld.wars.push({id:warId,a:attacker.name,b:defender.name,started:st.aiWorld.month,months:0,score:0,front:65,lossA:0,lossB:0,joinedA:[],joinedB:[]});
+ const originalPick=AIARS.pick,originalLearn=AIARS.learn;
+ try{
+  AIARS.pick=()=>({w:'cannon',t:'infra',ctx:'even|noaa|firm|n',key:'test-infra',x:null,idx:0});
+  AIARS.learn=()=>{};
+  NationsAI.tick(st);
+ }finally{
+  AIARS.pick=originalPick;AIARS.learn=originalLearn;
+ }
+ assert.ok(defender.idp.hits>0,'ИИ должен наносить выбранный инфраструктурный удар по отрасли');
+ assert.ok((st.aiBrain&&st.aiBrain.secSteps||0)>0,'сеть выбора отрасли должна обучаться после реального удара');
  const hit=ns.filter(n=>n.idp.hits>0).length;const b=st.aiBrain||{};
  console.log('  стран, получивших удары по отраслям:',hit,'· шагов обучения сети №2:',b.secSteps||0,'· выбор отраслей:',JSON.stringify(b.secN||{}));
  assert.ok(hit>0,'ИИ должен бить по отраслям');assert.ok((b.secSteps||0)>0,'сеть выбора отрасли должна учиться');
