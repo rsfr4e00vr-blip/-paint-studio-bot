@@ -989,7 +989,7 @@ async def handle(room: Room, p: Player, msg: dict):
         if clean is None:
             return
         updated = time.time()
-        previous = float((p.military_state or {}).get("updated", 0) or 0)
+        previous = num((p.military_state or {}).get("updated"), 0, 1e15, 0)
         if updated - previous < 0.25:
             return
         p.military_state = {"units": clean, "country": p.country, "name": p.name, "updated": updated}
