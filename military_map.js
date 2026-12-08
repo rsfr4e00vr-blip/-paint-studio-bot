@@ -1261,8 +1261,7 @@ function persist(){if(!env||!MM.dirty)return;MM.dirty=false;try{const st=env.S()
 
 function repairRestoredPlacements(){
  const player=String(env&&env.playerCountry?env.playerCountry():'');
- let home=MM.bases.find(b=>b&&b.id==='home')||null;
- let anchor=null;
+ let home=MM.bases.find(b=>b&&b.id==='home')||null,validHome=false,anchor=null;
  try{anchor=toSim(env&&env.homeAnchor&&env.homeAnchor())}catch(e){}
  if(player&&anchor){
   const land=countryLandSpot(player,{x:anchor.x,y:anchor.y},64);
@@ -1270,10 +1269,12 @@ function repairRestoredPlacements(){
    const port=nearestSeaPoint(land[0],land[1],120);
    if(!home){home={id:'home',name:'Столица',own:ME};MM.bases.unshift(home)}
    Object.assign(home,{x:land[0],y:land[1],px:port?port[0]:null,py:port?port[1]:null,own:ME});
+   validHome=true;
   }
  }
- if(!anchor||!home){MM.bases=MM.bases.filter(b=>b&&b.id!=='home');home=null}\n if(home){MM.bases=MM.bases.filter(b=>b!==home);MM.bases.unshift(home)}
- const invalidSea=[];
+ if(!validHome){MM.bases=MM.bases.filter(b=>b&&b.id!=='home');home=null}
+ if(home){MM.bases=MM.bases.filter(b=>b!==home);MM.bases.unshift(home)}
+ const invalidSea=[],invalidLand=[];
  MM.units.forEach(u=>{
   const kind=kindOf(u);
   if(kind==='sea'){
@@ -1291,11 +1292,13 @@ function repairRestoredPlacements(){
   if(valid)return;
   const spot=countryLandSpot(owner,{x:u.x,y:u.y},64)||(u.own===ME&&home?[home.x,home.y]:null);
   if(spot){u.x=spot[0];u.y=spot[1];u.path=[];u.tgt=null;u.cap=0;u.capId=null;u.mission='idle'}
+  else invalidLand.push(u);
  });
- if(invalidSea.length){
-  const ids=new Set(invalidSea);
-  MM.units=MM.units.filter(u=>!ids.has(u));
+ if(invalidSea.length||invalidLand.length){
+  const invalid=new Set([...invalidSea,...invalidLand]);
+  MM.units=MM.units.filter(u=>!invalid.has(u));
   if(invalidSea.some(u=>u.own===ME))say('⚠️ Часть флота не восстановлена: в доступной области не найдено море.',true);
+  if(invalidLand.some(u=>u.own===ME))say('⚠️ Часть армии не восстановлена: у страны не найдено принадлежащей ей территории.',true);
  }
  MM.units.filter(u=>kindOf(u)==='air'&&u.own===ME).forEach(u=>{if(home)u.base=home});
 }
