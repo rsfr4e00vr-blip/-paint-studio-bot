@@ -17,7 +17,7 @@ from pathlib import Path
 
 from fastapi import WebSocket, WebSocketDisconnect
 
-from python_core.military import normalize_unit_snapshot
+from python_core.military import normalize_unit_snapshot, set_region_owner, transfer_country_regions
 
 NROOMS: dict = {}
 ROOMS_FILE = Path(os.getenv("NOVARIA_ROOMS_FILE", str(Path(__file__).with_name("data") / "nations_rooms.json")))
@@ -927,8 +927,7 @@ class Room:
         elif mode == "annex":
             pop = int(lose.rep["pop"] * 0.5)
             gdp = int(lose.rep["gdp"] * 0.4)
-            for region_name in region_catalog().get(lose.country, set()):
-                self.territories[f"{lose.country}|{region_name}"] = win.country
+            transfer_country_regions(self.territories, lose.country, win.country, region_catalog().get(lose.country, set()))
             await self.broadcast({"type": "territory_change", "from": lose.country, "to": win.country,
                                   "region": "*", "territories": dict(self.territories)})
             await self.send(win, {"type": "region_gain", "kind": "annex", "from": lose.country,
@@ -1927,7 +1926,8 @@ async def on_cede(room: Room, p: Player, msg: dict):
     gdp = int(min(p.rep["gdp"] * 0.3, p.rep["gdp"] * pop / max(1.0, p.rep["pop"]) * 0.8))
     raw_region = clean_name(r.get("name"), "Область", 40)
     name = f"{raw_region} ({p.country})"[:60]
-    room.territories[f"{p.country}|{raw_region}"] = win.country
+    if not set_region_owner(room.territories, p.country, raw_region, win.country):
+        return
     await room.send(win, {"type": "region_gain", "kind": "region", "from": p.country,
                           "region": {"name": name, "from": p.country, "pop": pop, "gdp": gdp,
                                      "wealth": num(r.get("wealth"), 0, 100, 40), "industry": num(r.get("industry"), 0, 100, 36),
