@@ -233,7 +233,16 @@ function mk(own,sub,x,y,extra){
  if(extra)Object.assign(u,extra);normalizeLegion(u);MM.units.push(u);return u}
 const kindOf=u=>SPEC[u.sub].kind;
 const isEnemy=(a,b)=>a.own!==b.own&&(a.own===ME||b.own===ME||!!(env&&env.areHostile&&env.areHostile(a.own,b.own)));
-function nearestBase(u){let best=null,bd=1e9;MM.bases.forEach(b=>{if(b.own&&b.own!==u.own)return;const d=dist([u.x,u.y],[b.x,b.y]);if(d<bd){bd=d;best=b}});return best}
+function nearestBase(u){
+ let best=null,bd=1e9;const sea=kindOf(u)==='sea';
+ MM.bases.forEach(b=>{
+  if(b.own&&b.own!==u.own)return;
+  const x=sea?b.px:b.x,y=sea?b.py:b.y;
+  if(!Number.isFinite(x)||!Number.isFinite(y)||(sea&&!isSeaPoint(x,y)))return;
+  const d=dist([u.x,u.y],[x,y]);if(d<bd){bd=d;best=b}
+ });
+ return best;
+}
 
 /* ---------- приказы ---------- */
 function say(t,own){MM.log.unshift(t);MM.log=MM.log.slice(0,6);if(own&&env&&env.toast)env.toast(t);MM.dirty=true}
@@ -895,8 +904,8 @@ function countryLandSpot(name,preferred,radius){
   return env.GEO?(belongsToCountry(ra)?pt:null):(!ra||belongsToCountry(ra)?pt:null);
  };
  if(!env.GEO)return fallback();
- const countries=Object.values(env.GEO.c||{});
- const C=(env.GEO.c&&env.GEO.c[name])||countries.find(c=>c&&(c.name===name||c.iso===name));
+ const countries=Object.values(env.GEO.c||{}),iso=env.countryISO?String(env.countryISO(name)||''):String(name);
+ const C=(env.GEO.c&&(env.GEO.c[name]||env.GEO.c[iso]))||countries.find(c=>c&&(c.name===name||c.iso===iso));
  const regs=(C&&C.regs||[]).filter(r=>Number.isFinite(r.cx)&&Number.isFinite(r.cy));
  if(!regs.length)return fallback();
  const ranked=regs.slice().sort((a,b)=>{
