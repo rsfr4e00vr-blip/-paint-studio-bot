@@ -439,7 +439,11 @@ function capture(dt){
    }
   }
  })}
-function addBase(ra){if(MM.bases.some(b=>b.id===ra.id))return;const w=snap('sea',ra.x,ra.y,120,true),p=w>=0?cellPt(w):[ra.x,ra.y];MM.bases.push({id:ra.id,name:ra.name,x:ra.x,y:ra.y,px:p[0],py:p[1],own:ME})}
+function addBase(ra){
+ if(!ra||!ra.id||MM.bases.some(b=>b.id===ra.id))return;
+ const port=nearestSeaPoint(ra.x,ra.y,120);
+ MM.bases.push({id:ra.id,name:ra.name,x:ra.x,y:ra.y,px:port?port[0]:null,py:port?port[1]:null,own:ME});
+}
 
 /* ---------- автоплан: реальные отряды сами идут к целям войны ---------- */
 function autoCommand(){
@@ -770,15 +774,29 @@ function commander(w,mine){
 
 /* ---------- старт и состав игрока ---------- */
 function seedPlayer(){
- const home=MM.bases[0];if(!home)return;
- const pl=(sub,i,name)=>{const kind=SPEC[sub].kind;let x=home.x,y=home.y;
-  if(kind==='sea'){x=home.px;y=home.py;const q=snap('sea',x+i*4,y+i*3,120,true);if(q<0)return null;const c=cellPt(q);x=c[0];y=c[1]}
-  else if(kind==='land'){const q=snap('land',x+rnd(-9,9),y+rnd(-9,9),8);if(q>=0){const c=cellPt(q);x=c[0];y=c[1]}}
-  else{x=home.x+i*2.2;y=home.y+(i%2?1.6:-1.6)}
-  return mk(ME,sub,x,y,{name,base:kind==='air'?home:null})};
+ const home=MM.bases[0],player=String(env&&env.playerCountry?env.playerCountry():'');
+ if(!home||!player)return;
+ const landHome=countryLandSpot(player,{x:home.x,y:home.y},64);
+ if(!landHome){say('⚠️ Не найдена территория игрока на карте. Стартовые войска не размещены.',true);return}
+ home.x=landHome[0];home.y=landHome[1];
+ const port=nearestSeaPoint(home.x,home.y,120);
+ home.px=port?port[0]:null;home.py=port?port[1]:null;
+ const pl=(sub,i,name)=>{
+  const kind=SPEC[sub].kind;let x=home.x,y=home.y;
+  if(kind==='sea'){
+   if(!port)return null;
+   const q=snap('sea',port[0]+i*3,port[1]+i*2,12,true);if(q<0)return null;
+   const c=cellPt(q);x=c[0];y=c[1];
+  }else if(kind==='land'){
+   const spot=countryLandSpot(player,{x:home.x+rnd(-8,8),y:home.y+rnd(-8,8)},20)||landHome;
+   x=spot[0];y=spot[1];
+  }else{x=home.x+i*2.2;y=home.y+(i%2?1.6:-1.6)}
+  return mk(ME,sub,x,y,{name,base:kind==='air'?home:null});
+ };
  pl('inf',0,'1-я армия');pl('inf',1,'2-я армия');pl('tank',2,'1-я танковая армия');
  pl('destroyer',0,'Эсминец Флота');pl('frigate',1,'Фрегат Флота');
- pl('fighter',0,'Истребители 1');pl('fighter',1,'Истребители 2');pl('bomber',2,'Бомбардировщики 1')}
+ pl('fighter',0,'Истребители 1');pl('fighter',1,'Истребители 2');pl('bomber',2,'Бомбардировщики 1');
+}
 /* На глобальной карте показываем только армию игрока и страны, с которыми идёт активная война.
    Мирные гарнизоны остаются в памяти движка и автоматически разворачиваются при объявлении войны,
    но не засоряют карту маркерами всех государств. Сетевые игроки сохраняют отдельный режим отображения. */
@@ -981,8 +999,8 @@ function ensureFleet(){
  const st=env.S();if(!st.milmap)st.milmap={};
  if(st.milmap.fleetGiven)return;
  if(MM.units.some(u=>u.own===ME&&SPEC[u.sub].kind==='sea'))return;
- const home=MM.bases[0];if(!home)return;
- const fleet=[['destroyer','Эсминец Флота',0],['frigate','Фрегат Флота',1]].map(([sub,name,i])=>{const q=snap('sea',home.px+i*4,home.py+i*3,120,true);if(q<0)return null;const c=cellPt(q);return mk(ME,sub,c[0],c[1],{name})}).filter(Boolean);
+ const home=MM.bases[0];if(!home||!isSeaPoint(home.px,home.py))return say('⚓ Нет подтверждённой морской базы: флот не размещён на суше',true);
+ const fleet=[['destroyer','Эсминец Флота',0],['frigate','Фрегат Флота',1]].map(([sub,name,i])=>{const q=snap('sea',home.px+i*3,home.py+i*2,12,true);if(q<0)return null;const c=cellPt(q);return mk(ME,sub,c[0],c[1],{name})}).filter(Boolean);
  if(!fleet.length)return;st.milmap.fleetGiven=true;
  MM.dirty=true;say('⚓ Выдан стартовый флот: эсминец и фрегат',true)}
 function deploy(sub){
@@ -992,8 +1010,8 @@ function deploy(sub){
  const home=MM.bases[0];if(!home)return;
  const kind=S.kind,n=MM.units.filter(u=>u.own===ME&&u.sub===sub).length+1;
  let x=home.x,y=home.y;
- if(kind==='sea'){const q=snap('sea',home.px,home.py,120,true);if(q<0)return say('⚓ Нет доступной морской клетки для размещения флота',true);const c0=cellPt(q);x=c0[0];y=c0[1]}
- else if(kind==='land'){const q=snap('land',x+rnd(-4,4),y+rnd(-4,4),6);if(q<0)return say('Нет доступной суши для размещения',true);const p=cellPt(q);x=p[0];y=p[1]}
+ if(kind==='sea'){if(!isSeaPoint(home.px,home.py))return say('⚓ У страны нет подтверждённой морской базы',true);const q=snap('sea',home.px,home.py,12,true);if(q<0)return say('⚓ Нет доступной морской клетки для размещения флота',true);const c0=cellPt(q);x=c0[0];y=c0[1]}
+ else if(kind==='land'){const player=String(env.playerCountry?env.playerCountry():'');const p=countryLandSpot(player,{x:x+rnd(-4,4),y:y+rnd(-4,4)},20);if(!p)return say('Нет свободной провинции на вашей территории для размещения',true);x=p[0];y=p[1]}
  if(c.money)st.money-=c.money;if(c.army)st.army-=c.army;
  const u=mk(ME,sub,x,y,{name:S.name+' '+n,base:kind==='air'?home:null});
  MM.sel=u.id;MM.dirty=true;env.save();say('➕ Сформировано: '+u.name,true)}
@@ -1001,7 +1019,9 @@ function deployProduced(uid){
  const st=env.S(),pu=(st.militaryUnits||[]).find(x=>x.id===uid);if(!pu||pu.onMap)return;
  const sub=SPEC[pu.type]?pu.type:null;if(!sub)return;
  const home=MM.bases[0];if(!home)return;const S=SPEC[sub],kind=S.kind;
- let x=home.x,y=home.y;if(kind==='sea'){const q=snap('sea',home.px,home.py,120,true);if(q<0)return say('⚓ Нет доступной морской клетки для размещения флота',true);const c0=cellPt(q);x=c0[0];y=c0[1]}
+ let x=home.x,y=home.y;
+ if(kind==='sea'){if(!isSeaPoint(home.px,home.py))return say('⚓ У страны нет подтверждённой морской базы',true);const q=snap('sea',home.px,home.py,12,true);if(q<0)return say('⚓ Нет доступной морской клетки для размещения флота',true);const c0=cellPt(q);x=c0[0];y=c0[1]}
+ else if(kind==='land'){const player=String(env.playerCountry?env.playerCountry():'');const p=countryLandSpot(player,{x,y},20);if(!p)return say('Нет свободной провинции на вашей территории для размещения',true);x=p[0];y=p[1]}
  const u=mk(ME,sub,x,y,{name:pu.name,base:kind==='air'?home:null,pid:uid});pu.onMap=u.id;MM.sel=u.id;MM.dirty=true;env.save();say('🚀 На карте: '+pu.name,true)}
 
 /* ---------- тап по карте ---------- */
