@@ -17,6 +17,8 @@ class WorldBuilderPathTests(unittest.TestCase):
             ast.unparse(root_assignment.value),
             "os.path.dirname(os.path.abspath(__file__))",
         )
+        requirements = Path(__file__).with_name("requirements-build.txt").read_text(encoding="utf-8")
+        self.assertIn("Babel>=2.15,<3", requirements)
 
 
 if __name__ == "__main__":
