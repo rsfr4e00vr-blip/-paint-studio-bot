@@ -210,9 +210,27 @@ function findPath(kind,ax,ay,bx,by,maxSnap){
  return out}
 
 /* ---------- создание и состав ---------- */
+function legionLabel(sub,number,own){
+ const labels={inf:'Легион',tank:'Танковый легион',aabat:'Батарея',fort:'Укрепрайон',fighter:'Авиаэскадрилья',bomber:'Бомбардировочная группа',destroyer:'Эскадра',frigate:'Флотилия',carrier:'Авианосная группа',submarine:'Подводная эскадра'};
+ return (labels[sub]||'Подразделение')+' №'+number+' · '+String(own||'');
+}
+function formationCount(sub){
+ return sub==='inf'?8:sub==='tank'?3:(sub==='fighter'?3:sub==='bomber'?2:1);
+}
+function normalizeLegion(unit){
+ if(!unit||!SPEC[unit.sub])return unit;
+ const serial=Math.max(1,Number(unit.legionNo)||1);
+ unit.legionNo=serial;
+ unit.legionId=String(unit.legionId||('legion:'+unit.id));
+ unit.legionName=String(unit.legionName||legionLabel(unit.sub,serial,unit.own)).slice(0,80);
+ unit.formationCount=Math.max(1,Math.min(12,Math.round(Number(unit.formationCount)||formationCount(unit.sub))));
+ return unit;
+}
 function mk(own,sub,x,y,extra){
- const S=SPEC[sub],u={id:'mu'+(MM.seq++),own,sub,x,y,ang:0,hp:100,path:[],mission:'idle',base:null,fuel:S.range||0,cd:0,cap:0,name:''};
- if(extra)Object.assign(u,extra);MM.units.push(u);return u}
+ const S=SPEC[sub],id='mu'+(MM.seq++),serial=MM.units.filter(u=>u.own===own&&u.sub===sub).length+1;
+ const u={id,own,sub,x,y,ang:0,hp:100,path:[],mission:'idle',base:null,fuel:S.range||0,cd:0,cap:0,name:'',
+  legionId:'legion:'+id,legionNo:serial,legionName:legionLabel(sub,serial,own),formationCount:formationCount(sub)};
+ if(extra)Object.assign(u,extra);normalizeLegion(u);MM.units.push(u);return u}
 const kindOf=u=>SPEC[u.sub].kind;
 const isEnemy=(a,b)=>a.own!==b.own&&(a.own===ME||b.own===ME||!!(env&&env.areHostile&&env.areHostile(a.own,b.own)));
 function nearestBase(u){let best=null,bd=1e9;MM.bases.forEach(b=>{if(b.own&&b.own!==u.own)return;const d=dist([u.x,u.y],[b.x,b.y]);if(d<bd){bd=d;best=b}});return best}
@@ -837,7 +855,7 @@ function seedWorldGarrisons(){
   }
   if(!point)return;
   const add=(sub,x,y,label)=>{
-   const unit={id:'g:'+name+':'+sub,own:name,sub,x,y,ang:0,hp:100,path:[],mission:'idle',fuel:SPEC[sub].range||0,name:label,garrison:true};
+   const unit=normalizeLegion({id:'g:'+name+':'+sub,own:name,sub,x,y,ang:0,hp:100,path:[],mission:'idle',fuel:SPEC[sub].range||0,name:label,garrison:true,legionNo:1});
    syncWorldMilitaryStats(unit,name);
    MM.garrisons.push(unit);
   };
@@ -965,7 +983,7 @@ function deployProduced(uid){
 function toMap(e){const svg=MM.svg;if(!svg||!svg.getScreenCTM)return null;const m=svg.getScreenCTM();if(!m)return null;const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const q=pt.matrixTransform(m.inverse());return{x:q.x/scaleX,y:q.y/scaleY}}
 function unitsPerPx(){const svg=MM.svg,r=svg.getBoundingClientRect(),vb=svg.viewBox.baseVal;return vb&&r.width?vb.width/r.width/scaleX:1}
 function hit(p,own){const up=unitsPerPx();let best=null,bd=1e9;
- MM.units.concat(MM.garrisons||[]).forEach(u=>{if((own===ME)!==(u.own===ME)||u.hid)return;const d=dist([p.x,p.y],[u.x,u.y]),r=(SPEC[u.sub].px*.62)*(MM.zf||1)*up*1.25;if(d<r&&d<bd){bd=d;best=u}});return best}
+ MM.units.concat(MM.garrisons||[],MM.remoteUnits||[]).forEach(u=>{if((own===ME)!==(u.own===ME)||u.hid)return;const d=dist([p.x,p.y],[u.x,u.y]),r=(SPEC[u.sub].px*.9)*(MM.zf||1)*up*1.25;if(d<r&&d<bd){bd=d;best=u}});return best}
 function handleTap(e){
  if(!MM.ready||!MM.svg)return false;
  const p=toMap(e);if(!p)return false;
@@ -984,25 +1002,64 @@ function handleTap(e){
  else ok=orderMove(u,tx,ty,{own:true,bomb:MM.mode==='bomb'&&u.sub==='bomber'});
  if(ok){addFx(tx,ty,'ping',1);if(['bomb','support','blockade'].includes(MM.mode))MM.mode='move'}
  MM.dirty=true;paintHud(true);return true}
-const byId=id=>MM.units.find(u=>u.id===id)||(MM.garrisons||[]).find(u=>u.id===id);
+const byId=id=>MM.units.find(u=>u.id===id)||(MM.garrisons||[]).find(u=>u.id===id)||(MM.remoteUnits||[]).find(u=>u.id===id);
 
 /* ---------- 2D-модели ---------- */
 const COL={me:'#2f6fd0',en:'#d33a45'};
 function ownerColor(own){return own===ME?COL.me:COL.en}
 const sym=pts=>pts.concat(pts.slice(0,-1).reverse().map(p=>[p[0],-p[1]])).map((p,i)=>(i?'L':'M')+p[0]+' '+p[1]).join('')+'Z';
+function soldierFigure(x,y,c){
+ return `<g class="mm-soldier" transform="translate(${x} ${y})">
+  <ellipse cx="0" cy="3.8" rx="3.8" ry="2" fill="#071522" opacity=".42"/>
+  <path d="M-1.8 1.8L-2.8 5.2M1.8 1.8L2.8 5.2" stroke="#17202a" stroke-width="1.8" stroke-linecap="round"/>
+  <path d="M-2.7 -2.4Q-3.4 -0.4 -2 2.2L2 2.2Q3.4 -.4 2.7 -2.4Z" fill="${c}" stroke="#17202a" stroke-width=".8"/>
+  <path d="M-2.6 -1.1L-4.8 1.3M2.6 -1.1L4.8 1.3" stroke="${c}" stroke-width="1.2" stroke-linecap="round"/>
+  <path d="M-2.8 -1.8L-4.5 -4.6L-3.5 -5.1L-.9 -2.9" fill="#263746" stroke="#fff" stroke-width=".45"/>
+  <circle cx="0" cy="-4.1" r="2.05" fill="#d7c6a4" stroke="#17202a" stroke-width=".65"/>
+  <path d="M-2.1 -4.6Q0 -7.3 2.1 -4.6L1.6 -3.6H-1.6Z" fill="#33495a" stroke="#fff" stroke-width=".55"/>
+  <path d="M3.2 -2.5L6.5 -6.4" stroke="#17202a" stroke-width="1.25" stroke-linecap="round"/>
+  <path d="M3.2 -2.5L6.5 -6.4" stroke="#d6e0e8" stroke-width=".55" stroke-linecap="round"/>
+ </g>`;
+}
+function tankFigure(x,y,c){
+ return `<g class="mm-vehicle" transform="translate(${x} ${y})">
+  <ellipse cx="0" cy="2" rx="7.2" ry="4.2" fill="#071522" opacity=".38"/>
+  <rect x="-7" y="-5" width="14" height="10" rx="2.5" fill="#26333a" stroke="#fff" stroke-width=".8"/>
+  <rect x="-4.9" y="-4.2" width="9.8" height="8.4" rx="2" fill="${c}" stroke="#17202a" stroke-width=".75"/>
+  <path d="M-4 -3.2H4M-4 3.2H4" stroke="#d8e1e8" stroke-width=".7" opacity=".8"/>
+  <rect x="-2.7" y="-2.4" width="5.4" height="4.8" rx="1.5" fill="#42525c" stroke="#fff" stroke-width=".55"/>
+  <path d="M0 0L0 -7.8" stroke="#26333a" stroke-width="1.8" stroke-linecap="round"/>
+  <path d="M-5.8 -5V5M5.8 -5V5" stroke="#a8b5bd" stroke-width=".7"/>
+ </g>`;
+}
+function planeFigure(x,y,c){
+ return `<g class="mm-aircraft" transform="translate(${x} ${y})">
+  <path d="M0 -8L2 -1L7 2L7 4L2 3L1 8L-1 8L-2 3L-7 4L-7 2L-2 -1Z" fill="${c}" stroke="#fff" stroke-width=".75" stroke-linejoin="round"/>
+  <path d="M0 -5V5" stroke="#17202a" stroke-width=".65"/>
+ </g>`;
+}
 function sprite(sub,own){
  const c=ownerColor(own),st='stroke="#fff" stroke-width="1.1" stroke-linejoin="round"';
  switch(sub){
-  case'inf':return `<rect x="-12" y="-8.5" width="24" height="17" rx="2.5" fill="${c}" ${st}/><circle cx="-1" cy="-3.6" r="2" fill="#fff"/><path d="M-3.6 -1.4h5.2l1 6.4h-2.1l-.7-3.4-.7 3.4h-2.1z" fill="#fff"/><path d="M2 -1l6-4.6" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/><path d="M-9 6.2h4M5 6.2h4" stroke="#fff" stroke-width="1" opacity=".6"/>`;
-  case'tank':return `<rect x="-12" y="-8.5" width="24" height="17" rx="2.5" fill="${c}" ${st}/><rect x="-8" y="0" width="16" height="5" rx="2.5" fill="#fff"/><circle cx="-5" cy="2.5" r="1.1" fill="${c}"/><circle cx="0" cy="2.5" r="1.1" fill="${c}"/><circle cx="5" cy="2.5" r="1.1" fill="${c}"/><rect x="-4" y="-3.6" width="8.5" height="4.2" rx="1.6" fill="#fff"/><rect x="4" y="-2.6" width="8" height="1.5" fill="#fff"/>`;
+  case'inf':{
+   const positions=[[-9,-5],[0,-5],[9,-5],[-9,6],[0,6],[9,6]];
+   return `<g class="mm-legion-formation">${positions.map(([x,y])=>soldierFigure(x,y,c)).join('')}</g>`;
+  }
+  case'tank':return `<g class="mm-tank-formation">${[[-8,-4],[8,-4],[0,8]].map(([x,y])=>tankFigure(x,y,c)).join('')}</g>`;
   case'fort':return `<rect x="-11" y="-8" width="22" height="16" rx="3" fill="${c}" ${st}/><path d="M-7 4a7 7 0 0 1 14 0z" fill="#fff"/><rect x="3" y="-3.2" width="11" height="2.6" rx="1" fill="#fff"/><path d="M-9 -5.5h18" stroke="#fff" stroke-width="1" stroke-dasharray="2 2" opacity=".6"/>`;
   case'aabat':return `<circle r="10" fill="${c}" ${st}/><path d="M-4 4L-8 -8M0 4L0 -10M4 4L8 -8" stroke="#fff" stroke-width="2" stroke-linecap="round"/><circle r="2.4" cy="4" fill="#fff"/>`;
   case'destroyer':case'frigate':return `<path d="M-12 -3.2L6 -3.2L12.5 0L6 3.2L-12 3.2Z" fill="${c}" ${st}/><rect x="-3" y="-1.8" width="5" height="3.6" rx=".8" fill="#fff"/><circle cx="-8" cy="0" r="1.9" fill="#fff"/><circle cx="6" cy="0" r="1.6" fill="#fff"/><path d="M-12 0h-5" stroke="#fff" stroke-width="1" opacity=".5"/>`;
   case'carrier':return `<path d="M-13 -5L9 -5L13 -2.4V2.4L9 5L-13 5Z" fill="${c}" ${st}/><path d="M-11 0h20" stroke="#fff" stroke-width="1" stroke-dasharray="3 2.4"/><rect x="1" y="-5.4" width="5" height="3.2" fill="#fff"/><path d="M-9 -2.6l3 2.6-3 2.6" fill="none" stroke="#fff" stroke-width=".9"/>`;
   case'submarine':return `<ellipse cx="0" cy="0" rx="12" ry="3.1" fill="${c}" ${st}/><rect x="-2" y="-4.6" width="5" height="3.6" rx="1" fill="#fff"/><path d="M-12 0l-3 -2.4v4.8z" fill="${c}" ${st}/>`;
-  case'fighter':return `<path d="${sym([[11,0],[3,-2],[-1,-10],[-4,-10],[-3.5,-2],[-8,-1.6],[-10.5,-5],[-12.5,-5],[-11.5,0]])}" fill="${c}" ${st}/><ellipse cx="2" cy="0" rx="3.6" ry="1.5" fill="#fff"/>`;
-  case'bomber':return `<path d="${sym([[12,0],[5,-1.8],[3.6,-12.5],[0,-12.5],[-1,-2],[-8,-1.8],[-10,-6],[-12.5,-6],[-12.5,0]])}" fill="${c}" ${st}/><circle cx="2" cy="-6.5" r="1.5" fill="#fff"/><circle cx="2" cy="6.5" r="1.5" fill="#fff"/><ellipse cx="5.5" cy="0" rx="4" ry="1.5" fill="#fff"/>`;
+  case'fighter':return `<g class="mm-air-formation">${[[-7,0],[7,0],[0,7]].map(([x,y])=>planeFigure(x,y,c)).join('')}</g>`;
+  case'bomber':return `<g class="mm-air-formation">${[[-5,0],[5,0]].map(([x,y])=>planeFigure(x,y,c)).join('')}</g>`;
  }return''}
+function clusterSprite(group){
+ if(!group||group.length<=1)return sprite(group&&group[0]?group[0].sub:'inf',group&&group[0]?group[0].own:ME);
+ const slots=[[-15,-10],[15,-10],[-15,10],[15,10],[-30,0],[30,0],[-30,-18],[30,18]];
+ return group.slice(0,8).map((u,i)=>{const p=slots[i]||[0,0];return `<g class="mm-legion-unit" transform="translate(${p[0]} ${p[1]}) scale(.48)">${sprite(u.sub,u.own)}</g>`}).join('');
+}
+
 const NS='http://www.w3.org/2000/svg';
 let L={g:null,paths:null,els:{},fx:null,rng:null,bases:null,pvo:null,pvosig:''};
 function ensureLayer(svg){
@@ -1038,7 +1095,7 @@ function paint(){
  /* юниты */
  const seen={};
  /* масштаб значков зависит от зума: на общем виде мелкие, при приближении крупнее */
- const zf=clampN(.48+.18*Math.log2(zoom),.48,1.0);MM.zf=zf;
+ const zf=clampN(.72+.20*Math.log2(zoom),.72,1.35);MM.zf=zf;
  /* группировка: части, слипающиеся на экране, сворачиваются в один значок со счётчиком */
  const all=visibleArmyUnits(),lead={},cl={};
  const thr=26*zf;
@@ -1061,8 +1118,12 @@ function paint(){
   const V=MM.vis,margin=24*up,visible=u.x>=V.x-margin&&u.x<=V.x+V.w+margin&&u.y>=V.y-margin&&u.y<=V.y+V.h+margin;
   if(!visible){const old=L.els[u.id];if(old)old.g.setAttribute('display','none');u.hid=true;return}
   const S=SPEC[u.sub];let e=L.els[u.id];
-  if(!e){const g=document.createElementNS(NS,'g');g.innerHTML=`<circle class="mm-ring" r="0" fill="none" stroke="#ffd76a" stroke-width="2"/><g class="mm-spr">${sprite(u.sub,u.own)}</g><g class="mm-bar"><rect x="-11" y="0" width="22" height="3.2" rx="1.2" fill="#000a"/><rect class="mm-hp" x="-11" y="0" width="22" height="3.2" rx="1.2" fill="#4ad66d"/></g><circle class="mm-cap" r="0" fill="none" stroke="#fff" stroke-width="2.2" stroke-dasharray="0 100"/><g class="mm-cnt" display="none"><circle cx="11" cy="-10" r="6.5" fill="#f5d889" stroke="#12233a" stroke-width="1"/><text class="mm-cn" x="11" y="-7" text-anchor="middle" font-size="9" font-weight="700" fill="#12233a"></text></g>`;L.units.appendChild(g);e=L.els[u.id]={g,spr:g.querySelector('.mm-spr'),hp:g.querySelector('.mm-hp'),bar:g.querySelector('.mm-bar'),ring:g.querySelector('.mm-ring'),cap:g.querySelector('.mm-cap'),cnt:g.querySelector('.mm-cnt'),cn:g.querySelector('.mm-cn')}}
-  const showAtZoom=true; // Свои и вражеские подразделения всегда видны; масштаб влияет только на размер и группировку.
+  if(!e){const g=document.createElementNS(NS,'g');g.innerHTML=`<title class="mm-title"></title><circle class="mm-ring" r="0" fill="none" stroke="#ffd76a" stroke-width="2"/><g class="mm-spr">${sprite(u.sub,u.own)}</g><g class="mm-bar"><rect x="-11" y="0" width="22" height="3.2" rx="1.2" fill="#000a"/><rect class="mm-hp" x="-11" y="0" width="22" height="3.2" rx="1.2" fill="#4ad66d"/></g><circle class="mm-cap" r="0" fill="none" stroke="#fff" stroke-width="2.2" stroke-dasharray="0 100"/><g class="mm-cnt" display="none"><circle cx="11" cy="-10" r="6.5" fill="#f5d889" stroke="#12233a" stroke-width="1"/><text class="mm-cn" x="11" y="-7" text-anchor="middle" font-size="9" font-weight="700" fill="#12233a"></text></g>`;L.units.appendChild(g);e=L.els[u.id]={g,spr:g.querySelector('.mm-spr'),hp:g.querySelector('.mm-hp'),bar:g.querySelector('.mm-bar'),ring:g.querySelector('.mm-ring'),cap:g.querySelector('.mm-cap'),cnt:g.querySelector('.mm-cnt'),cn:g.querySelector('.mm-cn')}}
+  const groupSignature=grp.map(x=>x.id+':'+x.sub+':'+x.own).join('|');
+  if(e.spr.getAttribute('data-group')!==groupSignature){e.spr.innerHTML=clusterSprite(grp);e.spr.setAttribute('data-group',groupSignature)}
+  const title=e.g.querySelector('.mm-title');
+  if(title)title.textContent=grp.map(x=>x.legionName||x.name||SPEC[x.sub].name).join(' / ');
+  const showAtZoom=true; // Свои и вражеские формирования остаются видимыми на любом уровне масштаба.
   e.g.setAttribute('display',isLead&&showAtZoom?'':'none');u.hid=!(isLead&&showAtZoom);
   if(isLead&&grp.length>1){e.cnt.setAttribute('display','');e.cn.textContent=grp.length}else e.cnt.setAttribute('display','none');
   if(!isLead)return;
@@ -1170,7 +1231,7 @@ function paintHud(force){if(force)paintClock();
 function snapshot(){return{v:1,fleetGiven:true,seq:MM.seq,speed:MM.speed,bases:MM.bases,worldWarSpawned:MM.worldWarSpawned||{},worldWarRecruitAt:MM.worldWarRecruitAt||{},units:MM.units.map(u=>({...u,base:u.base?(u.base.id?u.base.id:{...u.base}):null}))}}
 function restore(o){
  MM.seq=o.seq||1;MM.speed=o.speed==null?1:o.speed;MM.bases=o.bases||[];MM.worldWarSpawned=o.worldWarSpawned&&typeof o.worldWarSpawned==='object'?o.worldWarSpawned:{};MM.worldWarRecruitAt=o.worldWarRecruitAt&&typeof o.worldWarRecruitAt==='object'?o.worldWarRecruitAt:{}
- MM.units=(o.units||[]).filter(u=>SPEC[u.sub]).map(u=>{let b=null;if(SPEC[u.sub].kind==='air'){b=typeof u.base==='string'?(MM.bases.find(x=>x.id===u.base)||MM.bases[0]||null):(u.base&&typeof u.base==='object'?u.base:(MM.bases[0]||null))}const legacyAuto=!!u.autoTgt;return{...u,base:b,path:u.path||[],autoRoute:!!(u.autoRoute||legacyAuto),autoTgt:u.autoTgt||null}})}
+ MM.units=(o.units||[]).filter(u=>SPEC[u.sub]).map(u=>{let b=null;if(SPEC[u.sub].kind==='air'){b=typeof u.base==='string'?(MM.bases.find(x=>x.id===u.base)||MM.bases[0]||null):(u.base&&typeof u.base==='object'?u.base:(MM.bases[0]||null))}const legacyAuto=!!u.autoTgt;return normalizeLegion({...u,base:b,path:u.path||[],autoRoute:!!(u.autoRoute||legacyAuto),autoTgt:u.autoTgt||null})})}
 function persist(){if(!env||!MM.dirty)return;MM.dirty=false;try{const st=env.S();st.milmap=snapshot();env.save()}catch(e){}}
 
 /* ---------- запуск ---------- */
@@ -1237,7 +1298,7 @@ const API={
  speed(s){MM.speed=s;MM.dirty=true;paintHud(true)},
  deploy(sub){if(sub==='aabat'){MM.mode='placeAA';say('🛡️ Выберите точку на суше для размещения батареи ПВО · 500 млн',true);paintHud(true);return}deploy(sub)},deployProd:deployProduced
 };
-const core={MM,SPEC,DM,ECOST,ePay,buyOrder,landInfChance,countryLandSpot,seedWorldGarrisons,refreshWorldMilitary,visibleArmyUnits,seaPassages:SEA_PASSAGES,seaPassageCellPaths,carveSeaPassages,isWaterCell(i){buildMask();return Number.isInteger(i)&&i>=0&&i<CW*CH&&mask[i]===0},autoCommand,paint,fixSea,setMask,findPath,step,combat,mk,orderMove,orderStop,orderRtb,aiThink,activateWar:activateWarForces,aiPathAllowed,canAdvance:e=>!(e&&typeof e.isRunning==='function')||!!e.isRunning(),setEnv:e=>{env=e},cellOf,snap,addBase,nearestBase,capture,setNetworkState(player,units,country){if(!player)return;const owner='mp:'+String(player);const keep=(MM.remoteUnits||[]).filter(u=>u.own!==owner);(Array.isArray(units)?units:[]).forEach((u,i)=>{if(!SPEC[u.sub]||!Number.isFinite(+u.x)||!Number.isFinite(+u.y))return;keep.push({id:owner+':'+String(u.id||i),own:owner,sub:u.sub,x:clampN(+u.x,0,GW),y:clampN(+u.y,0,GH),ang:Number(u.ang)||0,hp:clampN(Number(u.hp)||0,0,100),path:[],mission:String(u.mission||'idle'),fuel:Number(u.fuel)||0,name:String(u.name||country||'Игрок').slice(0,32),remote:true})});MM.remoteUnits=keep;},clearNetworkState(){MM.remoteUnits=[];MM.sel=null;paint();paintHud(true)}};
+const core={MM,SPEC,DM,ECOST,ePay,buyOrder,landInfChance,legionLabel,formationCount,normalizeLegion,renderLegionSprite:sprite,renderClusterSprite:clusterSprite,countryLandSpot,seedWorldGarrisons,refreshWorldMilitary,visibleArmyUnits,seaPassages:SEA_PASSAGES,seaPassageCellPaths,carveSeaPassages,isWaterCell(i){buildMask();return Number.isInteger(i)&&i>=0&&i<CW*CH&&mask[i]===0},autoCommand,paint,fixSea,setMask,findPath,step,combat,mk,orderMove,orderStop,orderRtb,aiThink,activateWar:activateWarForces,aiPathAllowed,canAdvance:e=>!(e&&typeof e.isRunning==='function')||!!e.isRunning(),setEnv:e=>{env=e},cellOf,snap,addBase,nearestBase,capture,setNetworkState(player,units,country){if(!player)return;const owner='mp:'+String(player);const keep=(MM.remoteUnits||[]).filter(u=>u.own!==owner);(Array.isArray(units)?units:[]).forEach((u,i)=>{if(!SPEC[u.sub]||!Number.isFinite(+u.x)||!Number.isFinite(+u.y))return;keep.push(normalizeLegion({id:owner+':'+String(u.id||i),own:owner,sub:u.sub,x:clampN(+u.x,0,GW),y:clampN(+u.y,0,GH),ang:Number(u.ang)||0,hp:clampN(Number(u.hp)||0,0,100),path:[],mission:String(u.mission||'idle'),fuel:Number(u.fuel)||0,name:String(u.name||country||'Игрок').slice(0,32),remote:true,legionNo:i+1}))});MM.remoteUnits=keep;},clearNetworkState(){MM.remoteUnits=[];MM.sel=null;paint();paintHud(true)}};
 if(typeof module!=='undefined'&&module.exports){module.exports=core}
 if(typeof window!=='undefined'&&root===window){
  window.MilMap={depToggle(o){MM.depOpen=!!o},handleTap,attach,core,setNetworkState:core.setNetworkState,clearNetworkState:core.clearNetworkState};
