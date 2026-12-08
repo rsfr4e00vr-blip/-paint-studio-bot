@@ -4977,10 +4977,22 @@ window.NG.__mm={get WMAP(){return WMAP},get GEO(){return GEO},
    });
    return targets.slice(0,16)
   },
-  homeAnchor(){let C=null;try{C=GEO.c[wi(myName()).iso]}catch(e){}let r=C&&(C.regs||[]).find(q=>Number.isFinite(q.cx));
-   if(!r){for(const c of Object.values(GEO.c)){const q=(c.regs||[]).find(z=>Number.isFinite(z.cx)&&isMe(regionOwner(c,z)));if(q){C=c;r=q;break}}}
-   if(!r){C=Object.values(GEO.c).find(c=>(c.regs||[]).some(z=>Number.isFinite(z.cx)));r=C&&C.regs.find(z=>Number.isFinite(z.cx))}
-   return r?{x:r.cx,y:r.cy,name:String(r.n||C.name).replace(/ \(.*\)$/,'')}:null},
+  homeAnchor(){
+   const player=myName();let preferred=null;
+   try{preferred=GEO.c[wi(player).iso]||null}catch(e){}
+   if(!preferred)preferred=Object.values(GEO.c||{}).find(c=>c&&c.name===player)||null;
+   const ownedIn=c=>(c&&Array.isArray(c.regs)?c.regs:[]).filter(r=>Number.isFinite(r.cx)&&Number.isFinite(r.cy)&&isMe(regionOwner(c,r)));
+   let candidates=ownedIn(preferred);
+   if(!candidates.length){
+    const all=[];
+    Object.values(GEO.c||{}).forEach(c=>ownedIn(c).forEach(r=>all.push({country:c,region:r})));
+    all.sort((a,b)=>(Number(b.region.s)||0)-(Number(a.region.s)||0));
+    if(!all.length)return null;
+    const pick=all[0];return{x:pick.region.cx,y:pick.region.cy,name:String(pick.region.n||pick.country.name).replace(/ \(.*\)$/,'')};
+   }
+   candidates.sort((a,b)=>(Number(b.s)||0)-(Number(a.s)||0));
+   const r=candidates[0];return{x:r.cx,y:r.cy,name:String(r.n||preferred.name).replace(/ \(.*\)$/,'')};
+  },
   battleDamage(ra,damage,attacker){
    if(!ra||!ra.id||!window.BattleDamage)return;
    const applied=BattleDamage.apply(S,String(ra.id),damage);
