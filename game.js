@@ -4906,7 +4906,7 @@ function mmRegionAt(x,y){const g=mmGeom(x,y);if(!g)return null;const {C,r}=g;
  const terrain=terrainTypeFor(C,r);
  return{id:r.id,name,x:Number.isFinite(r.cx)?r.cx:x,y:Number.isFinite(r.cy)?r.cy:y,country:C.name,owner:String(owner||C.name),mine,occupied,enemyWar:!!war&&!mine&&(war.n===C.name||war.n===owner),terrain}}
 window.NG.__mm={get WMAP(){return WMAP},get GEO(){return GEO},
- env(){return{GEO,WMAP,S:()=>S,playerCountry:()=>myName(),save,toast,play,pause,isRunning:()=>running,difficulty:()=>S.difficulty||'normal',regionAt:mmRegionAt,
+ env(){return{GEO,WMAP,S:()=>S,playerCountry:()=>myName(),countryISO:name=>(wi(name)||{}).iso||'',save,toast,play,pause,isRunning:()=>running,difficulty:()=>S.difficulty||'normal',regionAt:mmRegionAt,
   wars:()=>(S.wars||[]).filter(w=>!w.won),
   worldWars:()=>(S.aiWorld&&Array.isArray(S.aiWorld.wars)?S.aiWorld.wars:[]).filter(w=>w&&w.a&&w.b),
   areHostile(a,b){
