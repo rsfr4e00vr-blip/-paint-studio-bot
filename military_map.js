@@ -1120,7 +1120,7 @@ function paint(){
   const S=SPEC[u.sub];let e=L.els[u.id];
   if(!e){const g=document.createElementNS(NS,'g');g.innerHTML=`<title class="mm-title"></title><circle class="mm-ring" r="0" fill="none" stroke="#ffd76a" stroke-width="2"/><g class="mm-spr">${sprite(u.sub,u.own)}</g><g class="mm-bar"><rect x="-11" y="0" width="22" height="3.2" rx="1.2" fill="#000a"/><rect class="mm-hp" x="-11" y="0" width="22" height="3.2" rx="1.2" fill="#4ad66d"/></g><circle class="mm-cap" r="0" fill="none" stroke="#fff" stroke-width="2.2" stroke-dasharray="0 100"/><g class="mm-cnt" display="none"><circle cx="11" cy="-10" r="6.5" fill="#f5d889" stroke="#12233a" stroke-width="1"/><text class="mm-cn" x="11" y="-7" text-anchor="middle" font-size="9" font-weight="700" fill="#12233a"></text></g>`;L.units.appendChild(g);e=L.els[u.id]={g,spr:g.querySelector('.mm-spr'),hp:g.querySelector('.mm-hp'),bar:g.querySelector('.mm-bar'),ring:g.querySelector('.mm-ring'),cap:g.querySelector('.mm-cap'),cnt:g.querySelector('.mm-cnt'),cn:g.querySelector('.mm-cn')}}
   const groupSignature=grp.map(x=>x.id+':'+x.sub+':'+x.own).join('|');
-  if(e.spr.getAttribute('data-group')!==groupSignature){e.spr.innerHTML=clusterSprite(grp);e.spr.setAttribute('data-group',groupSignature)}
+  if(e.spr._groupSignature!==groupSignature){e.spr.innerHTML=clusterSprite(grp);e.spr._groupSignature=groupSignature}
   const title=e.g.querySelector('.mm-title');
   if(title)title.textContent=grp.map(x=>x.legionName||x.name||SPEC[x.sub].name).join(' / ');
   const showAtZoom=true; // Свои и вражеские формирования остаются видимыми на любом уровне масштаба.
