@@ -40,7 +40,7 @@ const occEnd=game.indexOf('const TERRAIN_META',occStart);
 const occupationOverlay=game.slice(occStart,occEnd);
 check(occupationOverlay.includes('enemyocchatch')&&occupationOverlay.includes('enemyOccupationGeoIds()'),'enemy-occupied home provinces receive a distinct red hatch overlay using resolved geo IDs');
 check(game.includes("'|enemyOcc:'+JSON.stringify((S.regions||[]).filter(r=>r&&(r.enemyOccupied||((S.enemyOccupied||{})[r.name])))"),'world-map refresh signature changes when enemy occupation starts or ends');
-check(map.includes(".concat((MM.garrisons||[]).filter(u=>u&&u.garrison&&SPEC[u.sub]))"),'visible 2D enemy garrisons are rendered outside active wars');
+check(!map.includes(".concat((MM.garrisons||[]).filter(u=>u&&u.garrison&&SPEC[u.sub]))")&&map.includes('opponents.has(String(u.own))'),'peaceful 2D garrisons stay hidden while active war opponents are rendered');
 
 check(game.includes('function enemyOccupationGeoIds()'),'enemy occupation resolves map province IDs through a dedicated helper');
 check(game.includes('if(r.geo!=null){out.add(String(r.geo));return}'),'enemy occupation prefers stable saved geographic IDs');
