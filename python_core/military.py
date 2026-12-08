@@ -54,7 +54,7 @@ def normalize_unit_snapshot(raw_units: Any) -> list[dict[str, Any]] | None:
             continue
 
         unit_type = unit.get("sub")
-        if unit_type not in ALLOWED_UNIT_TYPES:
+        if not isinstance(unit_type, str) or unit_type not in ALLOWED_UNIT_TYPES:
             continue
 
         x = _finite_number(unit.get("x"), math.nan)
