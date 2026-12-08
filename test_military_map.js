@@ -58,6 +58,8 @@ assert.ok(MM.remoteUnits.length===0,'network enemy cleanup leaves no stale remot
 M.setNetworkState('player-2',[{id:'u8',sub:'inf',x:222,y:111,hp:80,name:'Пехота соперника'}],'Бета');
 const remoteLegion=MM.remoteUnits[0];
 assert.ok(remoteLegion.legionId&&remoteLegion.legionName.includes('Легион'),'remote enemy army is normalized into a named legion');
+assert.equal(remoteLegion.country,'Бета','remote army keeps its real country name');
+assert.ok(remoteLegion.legionName.includes('Бета'),'remote legion label uses the country name, not the network player id');
 assert.equal(M.getUnitById(remoteLegion.id),remoteLegion,'remote enemy unit can be resolved for inspection');
 assert.ok(M.visibleArmyUnits().includes(remoteLegion),'remote enemy unit is part of the visible map layer');
 M.setNetworkState('player-2',[],'Бета');
