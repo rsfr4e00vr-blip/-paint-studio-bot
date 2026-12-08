@@ -16,4 +16,7 @@ assert.match(s,/MM\.remoteUnits\|\|\[\]/,'multiplayer enemy units are included i
 assert.match(s,/requestAnimationFrame/,'animation loop remains present');
 assert.ok(html.includes('/military_map.js?v=38'),'browser loads the updated legion renderer instead of a cached old script');
 console.log('OK: all army sprites remain visible at every zoom; original 2D sprites and animation loop preserved');
-\nassert.match(game,/homeAnchor\\(\\)[\\s\\S]*?isMe\\(regionOwner\\(c,r\\)\\)/,'home anchor is selected only from player-owned provinces');\nassert.ok(!/if\\(!r\\)\\{C=Object\\.values\\(GEO\\.c\\)\\.find/.test(game),'no fallback to an arbitrary first country');\nassert.match(game,/countryISO:name=>/,'military engine receives the selected country ISO mapping');\n
+
+assert.match(game,/homeAnchor\(\)[\s\S]*?isMe\(regionOwner\(c,r\)\)/,'home anchor is selected only from player-owned provinces');
+assert.ok(!/if\(!r\)\{C=Object\.values\(GEO\.c\)\.find/.test(game),'no fallback to an arbitrary first country');
+assert.match(game,/countryISO:name=>/,'military engine receives the selected country ISO mapping');
