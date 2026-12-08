@@ -772,11 +772,22 @@ function seedPlayer(){
    Мирные гарнизоны остаются в памяти движка и автоматически разворачиваются при объявлении войны,
    но не засоряют карту маркерами всех государств. Сетевые игроки сохраняют отдельный режим отображения. */
 function visibleArmyUnits(){
- /* На стратегической карте видны активные части и компактные мирные гарнизоны.
-    Гарнизоны остаются вне боевой симуляции до объявления войны, но их 2D-модели отображаются. */
- return MM.units.filter(u=>!!u)
-  .concat((MM.garrisons||[]).filter(u=>u&&u.garrison&&SPEC[u.sub]))
-  .concat((MM.remoteUnits||[]).filter(u=>u&&u.remote));
+ /* Показываем войска игрока и только тех стран, которые воюют с ним.
+    Мирные гарнизоны и отдельные войны ИИ продолжают существовать в симуляции,
+    но не засоряют стратегическую карту игрока. */
+ const player=String(env&&env.playerCountry?env.playerCountry():ME);
+ const opponents=new Set();
+ (env&&env.wars?env.wars():[]).forEach(w=>{
+  if(w&&!w.won&&!w.dead&&!w.lost&&w.n)opponents.add(String(w.n));
+ });
+ (env&&env.worldWars?env.worldWars():[]).forEach(w=>{
+  if(!w||!w.ended)return;
+  const a=String(w.a||''),b=String(w.b||'');
+  if(a===player&&b)opponents.add(b);
+  else if(b===player&&a)opponents.add(a);
+ });
+ return (MM.units||[]).filter(u=>u&&SPEC[u.sub]&&(u.own===ME||u.own===player||opponents.has(String(u.own))))
+  .concat((MM.remoteUnits||[]).filter(u=>u&&u.remote&&SPEC[u.sub]));
 }
 function worldCountryEntries(){
  const entries=[];
@@ -983,7 +994,7 @@ function deployProduced(uid){
 function toMap(e){const svg=MM.svg;if(!svg||!svg.getScreenCTM)return null;const m=svg.getScreenCTM();if(!m)return null;const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const q=pt.matrixTransform(m.inverse());return{x:q.x/scaleX,y:q.y/scaleY}}
 function unitsPerPx(){const svg=MM.svg,r=svg.getBoundingClientRect(),vb=svg.viewBox.baseVal;return vb&&r.width?vb.width/r.width/scaleX:1}
 function hit(p,own){const up=unitsPerPx();let best=null,bd=1e9;
- MM.units.concat(MM.garrisons||[],MM.remoteUnits||[]).forEach(u=>{if((own===ME)!==(u.own===ME)||u.hid)return;const d=dist([p.x,p.y],[u.x,u.y]),r=(SPEC[u.sub].px*.9)*(MM.zf||1)*up*1.25;if(d<r&&d<bd){bd=d;best=u}});return best}
+ visibleArmyUnits().forEach(u=>{if((own===ME)!==(u.own===ME)||u.hid)return;const d=dist([p.x,p.y],[u.x,u.y]),r=(SPEC[u.sub].px*.9)*(MM.zf||1)*up*1.25;if(d<r&&d<bd){bd=d;best=u}});return best}
 function handleTap(e){
  if(!MM.ready||!MM.svg)return false;
  const p=toMap(e);if(!p)return false;
