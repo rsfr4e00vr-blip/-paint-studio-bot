@@ -1,7 +1,8 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const s=fs.readFileSync('./military_map.js','utf8');
-const html=fs.readFileSync('./game.html','utf8');\nconst game=fs.readFileSync('./game.js','utf8');
+const html=fs.readFileSync('./game.html','utf8');
+const game=fs.readFileSync('./game.js','utf8');
 assert.match(s,/const showAtZoom=true;/,'own and enemy units are not hidden by zoom threshold');
 assert.match(s,/const zf=clampN\(\.72\+\.20\*Math\.log2\(zoom\),\.72,1\.35\)/,'legion models keep a readable minimum size at strategic zoom');
 assert.match(s,/function sprite\(sub,own\)/,'original 2D unit sprites remain');
