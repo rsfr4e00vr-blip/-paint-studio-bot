@@ -1277,10 +1277,10 @@ function repairRestoredPlacements(){
    return;
   }
   if(kind!=='land')return;
-  const ra=regionAtSim(u.x,u.y);
-  const valid=!!(ra&&(ra.owner===u.own||(env&&env.areHostile&&env.areHostile(u.own,ra.owner))));
+  const ra=regionAtSim(u.x,u.y),owner=u.own===ME?player:u.own;
+  const valid=!!(ra&&(ra.owner===owner||(env&&env.areHostile&&env.areHostile(u.own,ra.owner))));
   if(valid)return;
-  const spot=countryLandSpot(u.own,{x:u.x,y:u.y},64)||(u.own===ME&&home?[home.x,home.y]:null);
+  const spot=countryLandSpot(owner,{x:u.x,y:u.y},64)||(u.own===ME&&home?[home.x,home.y]:null);
   if(spot){u.x=spot[0];u.y=spot[1];u.path=[];u.tgt=null;u.cap=0;u.capId=null;u.mission='idle'}
  });
  if(invalidSea.length){
