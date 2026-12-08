@@ -65,6 +65,10 @@ assert.ok(M.visibleArmyUnits().includes(remoteLegion),'remote enemy unit is part
 M.setNetworkState('player-2',[],'Бета');
 
 
+// 12b) Dense map clusters never hide a ninth or later legion.
+assert.equal(M.canJoinCluster(Array(7).fill({})),true,'seven legions can still join one compact cluster');
+assert.equal(M.canJoinCluster(Array(8).fill({})),false,'an eighth legion closes the cluster so the next remains visible');
+
 // 13) 2D figurines are actual multi-member formations, not one abstract badge.
 reset();
 const infantryLegion=mk('me','inf',80,80);
