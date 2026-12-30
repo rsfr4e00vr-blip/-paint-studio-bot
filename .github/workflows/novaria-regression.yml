@@ -109,6 +109,8 @@ jobs:
         run: node test_novaria_interdep_sync.js
       - name: National and regional population synchronization
         run: node test_population_region_sync.js
+      - name: Regional infrastructure and production feedback
+        run: node test_regional_asset_economy_sync.js
       - name: Region catalogue integrity
         run: node test_regions.js
       - name: Province grid generation
