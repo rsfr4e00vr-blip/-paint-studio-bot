@@ -41,6 +41,8 @@ jobs:
         run: node test_ai_compact_claims.js
       - name: City infrastructure markers regression
         run: node test_city_structures.js
+      - name: City infrastructure construction management
+        run: node test_city_construction_panel.js
       - name: Regional terrain and seasonal snow regression
         run: node test_terrain_display.js
       - name: Army-first AI doctrine regression
