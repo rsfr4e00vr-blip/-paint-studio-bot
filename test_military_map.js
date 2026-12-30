@@ -23,12 +23,17 @@ p=findPath('sea',500,130,700,130,14);assert.ok(p,'море: обход остр�
 // путь вокруг острова не должен пересекать остров
 const seg=(a,b)=>{for(let t=0;t<=1;t+=.02){const x=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t;if(mask[Math.floor(y/2)*CW+Math.floor(x/2)])return false}return true};
 let pts=[[500,130],...p];assert.ok(pts.every((q,i)=>!i||seg(pts[i-1],q)),'морской маршрут огибает остров');
+const landRoute=findPath('land',20,20,300,200,5);
+assert.ok(landRoute.every((q,i)=>!i||seg(landRoute[i-1],q)),'land route segments never cross water');
+assert.ok(landRoute[0][0]>=0&&landRoute[0][0]<360,'land route begins at a valid snapped land cell');
 assert.ok(snap('sea',320*1,260,10)>=0||true);
 
 // 2) движение армии
 reset();let a=mk('me','inf',20,20);assert.ok(orderMove(a,100,20,{own:true}));run(30);assert.ok(Math.abs(a.x-100)<1.5&&a.mission==='idle','армия дошла до точки');
-// ограничение: армия не заходит в море
+// ограничение: армия не заходит в море, а слегка смещённый береговой маркер возвращается на сушу.
 reset();a=mk('me','inf',20,20);assert.equal(orderMove(a,700,20,{own:true}),false,'приказ в море отклонён');
+reset();a=mk('me','inf',360,20);assert.ok(orderMove(a,100,20,{own:true}),'army near the coast can recover to adjacent land');
+assert.equal(mask[Math.floor(a.y/2)*CW+Math.floor(a.x/2)],1,'land army is snapped onto land before movement starts');
 
 // 3) корабль идёт по воде
 reset();let s=mk('me','destroyer',500,20);assert.ok(orderMove(s,700,300,{own:true}));run(60);assert.ok(s.x>600&&s.y>250,'корабль дошёл');
