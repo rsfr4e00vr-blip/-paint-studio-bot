@@ -74,6 +74,8 @@ function makeState(overrides = {}) {
   assert.ok(factory, 'new factory starts under construction');
   assert.equal(factory.condition, 0);
   assert.equal(factory.status, 'Строительство');
+  assert.equal(Systems.totals(state).health, 100, 'unfinished construction must not reduce live infrastructure health');
+  assert.ok(Systems.cityPanel(state, 0).includes('В строительстве: 1'), 'city panel counts unfinished projects separately');
 
   for (let month = 1; month <= 5; month += 1) {
     state.month = month;
