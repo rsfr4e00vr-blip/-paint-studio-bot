@@ -368,7 +368,7 @@ function drawCityMarkers(svg){
  const NS='http://www.w3.org/2000/svg';let layer=svg.querySelector('#city-markers');if(!layer){layer=document.createElementNS(NS,'g');layer.id='city-markers';layer.setAttribute('pointer-events','none');svg.appendChild(layer)}
  const liteMap=!!(window.matchMedia&&window.matchMedia('(max-width: 760px)').matches||/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent||''));
  const zoomScale=GEO.W/Math.max(1,WZ.w);
- if(liteMap&&zoomScale<1.8){layer.replaceChildren();CitySat.setItems([]);WMAP.cityDetail=false;return}
+ if(liteMap&&zoomScale<1.8){if(WMAP.cityDetail!==false){layer.replaceChildren();CitySat.setItems([]);WMAP.cityDetail=false}return}
  WMAP.cityDetail=true;
  /* Города остаются видимыми и во время автоплана: автоуправление не должно скрывать слой населённых пунктов. */
  layer.style.display='';
