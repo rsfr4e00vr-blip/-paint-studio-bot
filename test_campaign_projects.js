@@ -91,6 +91,10 @@ function makeState(overrides = {}) {
 
 {
   currentState = makeState();
+  global.__NG_MP = true;
+  assert.equal(Projects.start('healthcare').ok, false, 'multiplayer cannot use client-only projects');
+  assert.ok(Projects.renderPanel(currentState).includes('только в одиночной кампании'));
+  global.__NG_MP = false;
   const started = Projects.start('healthcare');
   assert.equal(started.ok, true, 'UI action uses the current game state');
 }
