@@ -90,6 +90,22 @@ function makeState(overrides = {}) {
 }
 
 {
+  const state = makeState({ novaria: { projects: {
+    active: [
+      { id: '<svg>', key: 'industry', months: 10, progress: 999, level: 99 },
+      { id: 2, key: 'energy', months: 12, progress: -5, level: 1 },
+      { id: 3, key: 'transport', months: 12, progress: 1, level: 1 }
+    ], levels: {}, history: [], lastTick: 999999, nextId: 0
+  } } });
+  const saved = Projects.ensure(state);
+  assert.equal(saved.active.length, 2, 'malformed saves cannot create more than two active projects');
+  assert.equal(saved.active[0].progress, 10, 'progress is clamped to the project duration');
+  assert.equal(saved.active[0].level, 3, 'saved levels are clamped');
+  assert.equal(saved.active[0].id, 1, 'invalid IDs are normalized');
+  assert.equal(saved.lastTick, 12, 'future timestamps cannot freeze project progress');
+}
+
+{
   currentState = makeState();
   global.__NG_MP = true;
   assert.equal(Projects.start('healthcare').ok, false, 'multiplayer cannot use client-only projects');
