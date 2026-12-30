@@ -124,4 +124,5 @@ function makeState(overrides = {}) {
 const panel = global.NovaSystems.panel(makeState());
 assert.ok(panel.includes('base panel'));
 assert.ok(panel.includes('Национальные проекты'));
+assert.ok(panel.indexOf('Национальные проекты') < panel.indexOf('base panel'), 'project catalog is placed before the long infrastructure details');
 console.log('OK: national projects, limits, progression, persistence, rewards and UI integration');
