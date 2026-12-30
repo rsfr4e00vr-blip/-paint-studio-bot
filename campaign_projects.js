@@ -167,6 +167,7 @@
   }
 
   function startProject(S, key) {
+    if (root.__NG_MP) return { ok: false, reason: 'Национальные проекты пока доступны только в одиночной кампании' };
     const offer = quote(S, key);
     if (!offer.ok) return offer;
     const state = ensure(S);
@@ -200,6 +201,7 @@
   }
 
   function tick(S) {
+    if (root.__NG_MP) return;
     const state = ensure(S);
     if (!state) return;
     const current = monthIndex(S);
