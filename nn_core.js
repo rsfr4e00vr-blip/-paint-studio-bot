@@ -20,7 +20,7 @@ function ok(n,nin,nh,nout){
   if(!n||n.nin!==nin||n.nh!==nh||n.nout!==nout)return false;
   if(!Array.isArray(n.W1)||!Array.isArray(n.W2)||!Array.isArray(n.b1)||!Array.isArray(n.b2))return false;
   if(n.W1.length!==nin*nh||n.W2.length!==nout*nh||n.b1.length!==nh||n.b2.length!==nout)return false;
-  return [n.W1,n.W2,n.b1,n.b2].every(a=>a.every(Number.isFinite));
+  return [n.W1,n.W2,n.b1,n.b2].every(a=>Array.from(a).every(Number.isFinite));
 }
 /* get reuses compatible saved weights and replaces only malformed or incompatible networks. */
 function get(holder,key,nin,nh,nout,outBias){
@@ -67,7 +67,7 @@ function replay(n,buf,count,lr){
   let trained=0;
   for(let i=0;i<Math.min(1000,Math.floor(count));i++){
     const m=buf[Math.floor(Math.random()*buf.length)];
-    if(m&&train(n,m.x,m.k,m.t,lr)!==0)trained++;
+    if(m){const before=n.steps;train(n,m.x,m.k,m.t,lr);if(n.steps>before)trained++;}
   }
   return trained;
 }
