@@ -43,3 +43,15 @@
 .nova-city-pop .nova-meter i{display:block;height:100%;background:#78c997}
 .nova-city-pop button{cursor:pointer}
 @media(max-width:520px){.nova-city-pop{padding:6px}.nova-city-pop-box{padding:10px;max-height:92vh}.nova-city-pop .nova-asset{align-items:flex-start}.nova-city-pop .nova-asset>button{font-size:11px;padding:7px}}
+
+
+/* City construction catalogue — responsive cards and clear unavailable states. */
+.nova-build-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:8px;margin:10px 0 16px}
+.nova-build-card{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0;padding:10px;background:#1c3040;border:1px solid #354e60;border-radius:9px}
+.nova-build-info{min-width:0;flex:1}
+.nova-build-info b{display:block;font-size:13px}
+.nova-build-info small{display:block;margin-top:4px;color:#c1d0dc;font-size:11px;line-height:1.35}
+.nova-build-info .nova-build-reason{color:#e4b779}
+.nova-build-card button{min-width:82px;min-height:38px;flex:none}
+.nova-build-card button:disabled{opacity:.48;cursor:not-allowed}
+@media(max-width:520px){.nova-build-grid{grid-template-columns:1fr}.nova-build-card{align-items:flex-start}.nova-build-card button{min-width:90px}}
