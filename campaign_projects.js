@@ -297,7 +297,7 @@
       return result;
     };
     systems.panel = function (S) {
-      return originalPanel.apply(this, arguments) + renderPanel(S);
+      return renderPanel(S) + originalPanel.apply(this, arguments);
     };
     systems.__campaignProjectsWrapped = true;
   }
