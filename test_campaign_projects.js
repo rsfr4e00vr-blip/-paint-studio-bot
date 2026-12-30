@@ -6,10 +6,11 @@ global.NovaSystems = {
   panel() { return '<section>base panel</section>'; }
 };
 let currentState = null;
+let renderCount = 0;
 global.NG = {
   get S() { return currentState; },
   toast() {},
-  render() {}
+  render() { renderCount += 1; }
 };
 
 const Projects = require('./campaign_projects.js');
@@ -113,6 +114,7 @@ function makeState(overrides = {}) {
   global.__NG_MP = false;
   const started = Projects.start('healthcare');
   assert.equal(started.ok, true, 'UI action uses the current game state');
+  assert.equal(renderCount, 1, 'UI action refreshes the screen even while the pointer is down');
 }
 
 const panel = global.NovaSystems.panel(makeState());
