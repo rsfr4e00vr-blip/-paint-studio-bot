@@ -366,6 +366,10 @@ function drawCityStructures(svg){
 function drawCityMarkers(svg){
  if(!window.CitySat)return;
  const NS='http://www.w3.org/2000/svg';let layer=svg.querySelector('#city-markers');if(!layer){layer=document.createElementNS(NS,'g');layer.id='city-markers';layer.setAttribute('pointer-events','none');svg.appendChild(layer)}
+ const liteMap=!!(window.matchMedia&&window.matchMedia('(max-width: 760px)').matches||/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent||''));
+ const zoomScale=GEO.W/Math.max(1,WZ.w);
+ if(liteMap&&zoomScale<1.8){layer.replaceChildren();CitySat.setItems([]);WMAP.cityDetail=false;return}
+ WMAP.cityDetail=true;
  /* Города остаются видимыми и во время автоплана: автоуправление не должно скрывать слой населённых пунктов. */
  layer.style.display='';
  const items=[],mine={};
@@ -660,7 +664,7 @@ H.wmTap=(iso,rid)=>{
 let WZ={x:0,y:0,w:MAP_WIDTH,h:MAP_HEIGHT};
 const asp=()=>{const r=WMAP.node&&WMAP.node.getBoundingClientRect();return r&&r.width>0?r.height/r.width:GEO.H/GEO.W};
 function wzFit(v){v.w=Math.max(12,Math.min(GEO.W,v.w));v.h=v.w*asp();v.x=v.w>=GEO.W?(GEO.W-v.w)/2:Math.max(0,Math.min(GEO.W-v.w,v.x));v.y=v.h>=GEO.H?(GEO.H-v.h)/2:Math.max(0,Math.min(GEO.H-v.h,v.y));return v}
-function wzApply(){WZ=wzFit(WZ);WMAP.node.classList.toggle('far',WZ.w>GEO.W*.4);WMAP.node.setAttribute('viewBox',`${WZ.x} ${WZ.y} ${WZ.w} ${WZ.h}`);try{if(window.CitySat)CitySat.refresh(WMAP.node,WZ,GEO.W)}catch(e){}WMAP.node.style.touchAction=(WMAP.full||WZ.w<GEO.W-1)?'none':'pan-y'}
+function wzApply(){WZ=wzFit(WZ);WMAP.node.classList.toggle('far',WZ.w>GEO.W*.4);WMAP.node.setAttribute('viewBox',`${WZ.x} ${WZ.y} ${WZ.w} ${WZ.h}`);try{if(window.CitySat)CitySat.refresh(WMAP.node,WZ,GEO.W)}catch(e){}const liteMap=!!(window.matchMedia&&window.matchMedia('(max-width: 760px)').matches||/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent||''));const cityDetail=!liteMap||GEO.W/Math.max(1,WZ.w)>=1.8;if(WMAP.cityDetail!==cityDetail)drawCityMarkers(WMAP.node);WMAP.node.style.touchAction=(WMAP.full||WZ.w<GEO.W-1)?'none':'pan-y'}
 const hwz=m=>{if(!WMAP.node)return;if(m==='full'){
   const sl=document.getElementById('wm-slot');if(!sl)return;
   WMAP.full=!WMAP.full;
