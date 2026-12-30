@@ -53,9 +53,14 @@
   regions.forEach(r=>{
    const rp=Math.max(1,N(r.pop,1)), share=rp/pop, infra=C(N(r.infra,50)/100,.2,1.2), ind=C(N(r.industry,40)/100,.1,1.2);
    const unrest=C(N(r.unrest,10)/100,0,1), loyalty=C(N(r.loyalty,50)/100,0,1);
-   const localOutput=output*share*C(.55+infra*.24+ind*.28-unrest*.18,.25,1.25);
+   const operatingAssets=(Array.isArray(r.assets)?r.assets:[]).filter(a=>a&&N(a.constructionProgress,100)>=100);
+   const criticalAssets=operatingAssets.filter(a=>['power','water','industry','transport','bridge','port','airport','warehouse'].includes(a.type));
+   const assetReadiness=criticalAssets.length?avg(criticalAssets.map(a=>C(N(a.condition,100),0,100)),100)/100:1;
+   const assetFactor=C(.7+.3*assetReadiness,.7,1);
+   r.assetReadiness=+assetReadiness.toFixed(3);
+   const localOutput=output*share*C(.55+infra*.24+ind*.28-unrest*.18,.25,1.25)*assetFactor;
    r.regionalGDP=Math.round(localOutput);
-   r.productivity=C(N(r.productivity,.75)+(infra-.5)*.0015+(ind-.5)*.0018-unrest*.0012,.3,1.4);
+   r.productivity=C(N(r.productivity,.75)+(infra-.5)*.0015+(ind-.5)*.0018-unrest*.0012+(assetFactor-1)*.0015,.3,1.4);
    const localJobs=employment+(ind-.5)*12-unrest*8;
    r.employment=C(localJobs,20,99);
    weighted+=r.productivity*rp;weight+=rp;
