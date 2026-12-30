@@ -121,6 +121,11 @@
   n.food=C(food-pop*.012+(food<30?.15:0),0,100);n.fuel=C(fuel-(industry*.20+(war?.8:.35)),0,100);
   n.energy=C(energy-(industry*.15),0,100);n.steel=C(steel-(industry*(war?.22:.10)),0,100);
   n.stability=C(N(n.stability,55)-(shortage*.45)-(war?.25:0)+(growth>0?.08:0),0,100);
+  // Stable peace should rebuild institutions, but shortages and war must still block recovery.
+  const peaceRecovery=!war&&resourceFactor>=.78
+   ?C((70-n.stability)*.004+(growth>0?.06:0)+(N(n.morale,50)>65?.04:0)-shortage*.08,0,.28)
+   :0;
+  n.stability=C(n.stability+peaceRecovery,0,100);
   n.exhaustion=C(N(n.exhaustion,0)+(war?1.1:-.35),0,100);
   n._systemic={output:Math.round(output),taxes:Math.round(taxes),consumption:Math.round(consumption),growth:+(growth*100).toFixed(3),resourceFactor:+resourceFactor.toFixed(2),shortage};
  }

@@ -187,6 +187,25 @@ function fxIndex(S,code){
  if(!ns.length)return null;
  const w=ns.reduce((s,n)=>s+n.gdp,0);return ns.reduce((s,n)=>s+n.fx*n.gdp,0)/w;
 }
+/* Peaceful reconciliation: old rivalries fade only when both countries are out of war,
+   their post-war cooldowns have expired, and neither side keeps an active claim. */
+function easeRivalries(W,A){
+ const byName=new Map(A.map(n=>[n.name,n]));
+ let changed=0;
+ for(const a of A){
+  for(const [name,raw] of Object.entries(a.rivals||{})){
+   const b=byName.get(name),value=Number(raw)||0;
+   if(!b||value<=0||a.war||b.war||(a.cooldown||0)>(W.month||0)||(b.cooldown||0)>(W.month||0))continue;
+   const ownClaim=a.claims&&a.claims[name],otherClaim=b.claims&&b.claims[a.name];
+   const active=claim=>!!claim&&(!Number.isFinite(Number(claim.expires))||Number(claim.expires)>(W.month||0));
+   if(active(ownClaim)||active(otherClaim))continue;
+   const cooperative=(a.allies||[]).includes(name)||(a.tradePartners||[]).includes(name);
+   const next=Math.max(0,value-(cooperative?.6:.18));
+   if(next!==value){a.rivals[name]=+next.toFixed(3);changed++}
+  }
+ }
+ return changed;
+}
 function diplomacy(W,A){
  for(const a of A){a.cooldown=Math.max(0,a.cooldown-1);a.allies=a.allies.filter(x=>A.some(n=>n.name===x));
   const danger=A.filter(b=>b!==a&&!b.annexed).sort((x,y)=>(y.power/Math.max(1,a.power))-(x.power/Math.max(1,a.power)))[0];
@@ -197,6 +216,7 @@ function diplomacy(W,A){
   if(Math.random()<.008){const candidate=allianceCandidates(a,A,W)[0];if(candidate){const b=candidate.nation;a.allies.push(b.name);b.allies.push(a.name);a.allyCooldown=W.month+6;b.allyCooldown=Math.max(Number(b.allyCooldown)||0,W.month+3);W.alliances.push({a:a.name,b:b.name,formed:W.month,reason:candidate.sharedRivals?'common-threat':'strategic-balance'});ev(W,`🤝 ${a.name} и ${b.name} заключили стратегический оборонительный союз`);}}
   if(Math.random()<.006){const candidate=tradeCandidates(a,A,W)[0];if(candidate){const b=candidate.nation;a.tradePartners.push(b.name);b.tradePartners.push(a.name);a.tradeCooldown=W.month+3;b.tradeCooldown=Math.max(Number(b.tradeCooldown)||0,W.month+2);ev(W,`🚢 ${a.name} и ${b.name} открыли торговый коридор по взаимной выгоде`);}}
  }
+ easeRivalries(W,A);
  if(window.GrandDiplomacy)GrandDiplomacy.monthly(W,A,W.month,ev);
 }
 function compactClaimRegions(regions,count){
@@ -540,5 +560,5 @@ function econSetSort(k){
  const tb=document.getElementById('econTb');if(tb)tb.innerHTML=econBody(econRows(S));
  const p=document.getElementById('econPanel');if(p)p.querySelectorAll('.seg button').forEach(b=>b.classList.toggle('on',b.getAttribute('onclick')==="NationsAI.econSort('"+k+"')"));
 }
-window.NationsAI={fxIndex,init,tick,panel,export:exportData,brainStats,ACTS,econRows,econPanel,econSort:econSetSort,debtLimit,warDebtCeiling,debtDefaultCeiling,emergencyDebtRepaymentCeiling,armyDoctrine,allianceCandidates,tradeCandidates,compactClaimRegions};
+window.NationsAI={fxIndex,init,tick,panel,export:exportData,brainStats,ACTS,econRows,econPanel,econSort:econSetSort,debtLimit,warDebtCeiling,debtDefaultCeiling,emergencyDebtRepaymentCeiling,armyDoctrine,allianceCandidates,tradeCandidates,easeRivalries,compactClaimRegions};
 })();

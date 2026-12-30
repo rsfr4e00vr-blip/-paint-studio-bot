@@ -99,6 +99,10 @@ jobs:
         run: node test_military_industry_game.js
       - name: Long-run nation AI simulation
         run: node test_ai_nations.js
+      - name: Peaceful world stability recovery regression
+        run: node test_world_stability_recovery.js
+      - name: Post-war diplomatic reconciliation regression
+        run: node test_ai_postwar_reconciliation.js
       - name: GDP and wartime economy simulation
         run: node test_gdp_war_economy.js
       - name: Save persistence integration
