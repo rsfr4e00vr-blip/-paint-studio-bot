@@ -9,6 +9,23 @@
  function player(S){
   const pop=Math.max(1,N(S.pop,1)), war=!!S.war || (Array.isArray(S.wars)&&S.wars.some(w=>w&&!w.ended));
   const regions=Array.isArray(S.regions)?S.regions:[];
+
+  // Keep regional population totals aligned with the national population after growth or migration.
+  const totalRegionalPopulation=regions.reduce((sum,r)=>sum+Math.max(0,N(r&&r.pop,0)),0);
+  if(regions.length){
+   if(totalRegionalPopulation>0){
+    let assigned=0;
+    regions.forEach((r,index)=>{
+     if(index===regions.length-1){r.pop=Math.max(0,pop-assigned);return}
+     const share=Math.max(0,N(r.pop,0))/totalRegionalPopulation;
+     r.pop=Math.max(0,Math.round(pop*share));
+     assigned+=r.pop;
+    });
+   }else{
+    const base=Math.floor(pop/regions.length);
+    regions.forEach((r,index)=>{r.pop=index===regions.length-1?Math.max(0,pop-base*(regions.length-1)):base});
+   }
+  }
   const laborForce=pop*.47, mobilized=Math.max(0,N(S.army))*1.0;
   const workforce=Math.max(0,laborForce-Math.min(laborForce*.22,mobilized*(war?.22:.08)));
   const employment=C(N(S.employment,90)-(war?1.0:0)+(N(S.industry,50)-50)*.012,35,99);
