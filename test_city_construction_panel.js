@@ -8,6 +8,12 @@ let currentState = null;
 let saves = 0;
 let renders = 0;
 let toasts = 0;
+let modalVisible = false;
+let modalHtml = '';
+const modalElement = { set outerHTML(value) { modalHtml = value; } };
+const document = {
+  getElementById(id) { return id === 'nova-city-pop' && modalVisible ? modalElement : null; }
+};
 
 const window = {
   NG: {
@@ -17,7 +23,7 @@ const window = {
     toast() { toasts += 1; }
   }
 };
-const context = { window, console, Date, Math };
+const context = { window, console, Date, Math, document };
 vm.createContext(context);
 vm.runInContext(fs.readFileSync('novaria_worldsystems.js', 'utf8'), context);
 
@@ -118,11 +124,15 @@ function makeState(overrides = {}) {
 
 {
   currentState = makeState();
+  modalVisible = true;
   const result = Systems.build(0, 'hospital');
   assert.equal(result.ok, true, 'UI wrapper starts construction');
   assert.equal(saves, 1, 'successful construction is saved immediately');
   assert.equal(renders, 1, 'city screen refreshes after construction');
   assert.equal(toasts, 1, 'player receives construction feedback');
+  assert.ok(modalHtml.includes('Строительство'), 'open city window refreshes and shows the new building');
+  assert.ok(modalHtml.includes('ход строительства 0%'), 'new construction progress is visible immediately');
+  modalVisible = false;
 }
 
 {
