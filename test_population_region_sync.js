@@ -23,4 +23,12 @@ assert.equal(S.regions[0].pop+S.regions[1].pop,1100000,'rounding remainder must 
 NovaSystems.tick(S);
 assert.equal(S.regions[0].city.population,Math.round(S.regions[0].pop*.5),'city population must follow regional population and urbanization');
 assert.equal(S.regions[1].city.population,Math.round(S.regions[1].pop*.3),'city population must follow regional population and urbanization');
+const constructionState=makeState();
+const powerAsset=constructionState.regions[0].assets.find(a=>a.type==='power');
+powerAsset.constructionProgress=40;
+powerAsset.condition=40;
+const moneyBefore=constructionState.money;
+const repairResult=NovaSystems.repairAsset(constructionState,0,constructionState.regions[0].assets.indexOf(powerAsset));
+assert.equal(repairResult.ok,false,'unfinished construction must reject repair actions');
+assert.equal(constructionState.money,moneyBefore,'rejected repair must not spend money');
 console.log('OK: national population, regional population and urban city population stay synchronized');
