@@ -133,7 +133,20 @@
     if (!Array.isArray(state.history)) state.history = [];
     if (!Number.isFinite(Number(state.lastTick))) state.lastTick = current;
     if (!Number.isFinite(Number(state.nextId)) || state.nextId < 1) state.nextId = 1;
-    state.active = state.active.filter(item => item && PROJECTS[item.key] && Number.isFinite(Number(item.months)));
+    state.active = state.active
+      .filter(item => item && PROJECTS[item.key] && Number.isFinite(Number(item.months)))
+      .map(item => {
+        const months = Math.max(1, Math.min(24, Math.floor(finite(item.months, PROJECTS[item.key].months))));
+        return {
+          id: Math.max(1, Math.floor(finite(item.id, 1))),
+          key: item.key,
+          level: Math.max(1, Math.min(3, Math.floor(finite(item.level, 1)))),
+          cost: Math.max(0, finite(item.cost, 0)),
+          months,
+          progress: Math.max(0, Math.min(months, Math.floor(finite(item.progress, 0)))),
+          startedAt: Math.max(0, Math.floor(finite(item.startedAt, current)))
+        };
+      });
     state.history = state.history.slice(0, 30);
     return state;
   }
@@ -212,6 +225,7 @@
   }
 
   function renderPanel(S) {
+    if (root.__NG_MP) return '<section class="panel wide campaign-projects"><h2>🏗 Национальные проекты</h2><p class="muted">Национальные проекты пока доступны только в одиночной кампании. В мультиплеере прогресс должен подтверждаться сервером.</p></section>';
     const state = ensure(S);
     if (!state) return '';
     const activeKeys = new Set(state.active.map(item => item.key));
@@ -257,6 +271,11 @@
     const game = root.NG;
     const S = game && game.S;
     if (!S) return { ok: false, reason: 'Игра ещё не готова' };
+    if (root.__NG_MP) {
+      const result = { ok: false, reason: 'Национальные проекты пока доступны только в одиночной кампании' };
+      if (game.toast) game.toast(result.reason);
+      return result;
+    }
     const result = startProject(S, key);
     if (game.toast) game.toast(result.ok ? 'Национальный проект запущен' : result.reason);
     if (game.render) game.render(true);
