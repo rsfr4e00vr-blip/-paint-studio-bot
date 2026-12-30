@@ -10,4 +10,6 @@ assert.match(s,/const loadFrame=IS_MOBILE\?\(forceLoad>=240\?220:forceLoad>=150\
 assert.match(s,/if\(typeof document!=='undefined'\)setInterval/,'node tests do not start browser-only timers');
 assert.match(game,/if\(liteMap\)return regionPath/,'mobile map skips expensive per-province terrain overlays');
 assert.match(game,/if\(liteMap\)return regionPath;const type=terrainTypeFor/,'mobile map avoids terrain classification work for every province');
+assert.match(game,/if\(liteMap&&zoomScale<1\.8\)/,'mobile city markers are deferred at strategic zoom');
+assert.match(game,/if\(WMAP\.cityDetail!==cityDetail\)drawCityMarkers/,'mobile city markers are rebuilt only when crossing the detail threshold');
 console.log('OK: spatial culling, adaptive fixed-step simulation, throttled SVG rendering, browser-safe timers');
