@@ -121,6 +121,12 @@ function makeState(overrides = {}) {
   assert.equal(saveCount, 1, 'starting a project persists the campaign immediately');
 }
 
+const tickState = makeState();
+Projects.startProject(tickState, 'industry');
+tickState.month = 1;
+assert.equal(global.NovaSystems.tick(tickState), 'base-tick', 'existing monthly tick return value is preserved');
+assert.equal(tickState.novaria.projects.active[0].progress, 1, 'project progression is attached to the existing monthly tick');
+
 const panel = global.NovaSystems.panel(makeState());
 assert.ok(panel.includes('base panel'));
 assert.ok(panel.includes('Национальные проекты'));
