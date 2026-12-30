@@ -279,7 +279,7 @@
     }
     const result = startProject(S, key);
     if (game.toast) game.toast(result.ok ? 'Национальный проект запущен' : result.reason);
-    if (game.render) game.render(true);
+    if (game.render) game.render();
     return result;
   }
 
