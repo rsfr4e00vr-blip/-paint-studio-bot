@@ -366,6 +366,10 @@ function drawCityStructures(svg){
 function drawCityMarkers(svg){
  if(!window.CitySat)return;
  const NS='http://www.w3.org/2000/svg';let layer=svg.querySelector('#city-markers');if(!layer){layer=document.createElementNS(NS,'g');layer.id='city-markers';layer.setAttribute('pointer-events','none');svg.appendChild(layer)}
+ const liteMap=!!(window.matchMedia&&window.matchMedia('(max-width: 760px)').matches||/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent||''));
+ const zoomScale=GEO.W/Math.max(1,WZ.w);
+ if(liteMap&&zoomScale<1.8){if(WMAP.cityDetail!==false){layer.replaceChildren();CitySat.setItems([]);WMAP.cityDetail=false}return}
+ WMAP.cityDetail=true;
  /* Города остаются видимыми и во время автоплана: автоуправление не должно скрывать слой населённых пунктов. */
  layer.style.display='';
  const items=[],mine={};
@@ -539,7 +543,7 @@ function terrainTypeFor(C,r){
  return'hill';
 }
 function buildWorldNode(){try{ensureEthnic()}catch(e){}const liteMap=!!(window.matchMedia&&window.matchMedia('(max-width: 760px)').matches||/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent||''));const cl=[],body=[];Object.values(GEO.c).forEach(C=>{cl.push(`<clipPath id="c-${C.iso}"><path d="${C.d}"/></clipPath>`);
- const inner=C.regs.some(r=>r.d)?C.regs.map((r,i)=>{if(!r.d)return'';const type=terrainTypeFor(C,r),pat={mountain:'terrainMountain',forest:'terrainForest',hill:'terrainHill',winter:'terrainWinter',plantation:'terrainPlantation'}[type];const regionPath=`<path data-r="${r.id}" data-c="${C.iso}" d="${r.d}" fill="${regFill(C,r,i)}" stroke="rgba(0,0,0,.38)" stroke-width=".35"/>`;const showTerrain=!liteMap||(Number(r.s)||0)>=.8;return regionPath+(showTerrain?`<path class="terrain-overlay" data-terrain="${type}" d="${r.d}" fill="url(#${pat})" opacity="${liteMap?'.28':'.48'}" pointer-events="none"/>`:'')}).join(''):`<path data-r="${C.iso}:0" data-c="${C.iso}" d="${C.d}" fill="#26323f"/>`;
+ const inner=C.regs.some(r=>r.d)?C.regs.map((r,i)=>{if(!r.d)return'';const regionPath=`<path data-r="${r.id}" data-c="${C.iso}" d="${r.d}" fill="${regFill(C,r,i)}" stroke="rgba(0,0,0,.38)" stroke-width=".35"/>`;if(liteMap)return regionPath;const type=terrainTypeFor(C,r),pat={mountain:'terrainMountain',forest:'terrainForest',hill:'terrainHill',winter:'terrainWinter',plantation:'terrainPlantation'}[type];return regionPath+`<path class="terrain-overlay" data-terrain="${type}" d="${r.d}" fill="url(#${pat})" opacity=".48" pointer-events="none"/>`}).join(''):`<path data-r="${C.iso}:0" data-c="${C.iso}" d="${C.d}" fill="#26323f"/>`;
  body.push(`<g ${C.regs.some(r=>r.d)?`clip-path="url(#c-${C.iso})"`:''}>${inner}</g>${liteMap?'':`<path class="terrain-grain" d="${C.d}" fill="url(#terrainTexture)" opacity=".24" pointer-events="none"/>`}<path data-o="${C.iso}" d="${C.d}" fill="none" stroke="#0b1218" stroke-width=".7" stroke-linejoin="round" style="pointer-events:none"/>`)});
  if(!WMAP.rs){WMAP.rs=1;window.addEventListener('resize',()=>{if(WMAP.node)wzApply()})}const n=document.createElement('div');n.className='wmnode';n.innerHTML=`<svg viewBox="0 0 ${GEO.W} ${GEO.H}" preserveAspectRatio="xMidYMid meet" shape-rendering="${liteMap?'optimizeSpeed':'auto'}" style="touch-action:pan-y;will-change:transform"><defs>
  <linearGradient id="oceanGradient" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#071521"/><stop offset=".48" stop-color="#102b3b"/><stop offset="1" stop-color="#07131f"/></linearGradient>
@@ -660,7 +664,7 @@ H.wmTap=(iso,rid)=>{
 let WZ={x:0,y:0,w:MAP_WIDTH,h:MAP_HEIGHT};
 const asp=()=>{const r=WMAP.node&&WMAP.node.getBoundingClientRect();return r&&r.width>0?r.height/r.width:GEO.H/GEO.W};
 function wzFit(v){v.w=Math.max(12,Math.min(GEO.W,v.w));v.h=v.w*asp();v.x=v.w>=GEO.W?(GEO.W-v.w)/2:Math.max(0,Math.min(GEO.W-v.w,v.x));v.y=v.h>=GEO.H?(GEO.H-v.h)/2:Math.max(0,Math.min(GEO.H-v.h,v.y));return v}
-function wzApply(){WZ=wzFit(WZ);WMAP.node.classList.toggle('far',WZ.w>GEO.W*.4);WMAP.node.setAttribute('viewBox',`${WZ.x} ${WZ.y} ${WZ.w} ${WZ.h}`);try{if(window.CitySat)CitySat.refresh(WMAP.node,WZ,GEO.W)}catch(e){}WMAP.node.style.touchAction=(WMAP.full||WZ.w<GEO.W-1)?'none':'pan-y'}
+function wzApply(){WZ=wzFit(WZ);WMAP.node.classList.toggle('far',WZ.w>GEO.W*.4);WMAP.node.setAttribute('viewBox',`${WZ.x} ${WZ.y} ${WZ.w} ${WZ.h}`);try{if(window.CitySat)CitySat.refresh(WMAP.node,WZ,GEO.W)}catch(e){}const liteMap=!!(window.matchMedia&&window.matchMedia('(max-width: 760px)').matches||/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent||''));const cityDetail=!liteMap||GEO.W/Math.max(1,WZ.w)>=1.8;if(WMAP.cityDetail!==cityDetail)drawCityMarkers(WMAP.node);WMAP.node.style.touchAction=(WMAP.full||WZ.w<GEO.W-1)?'none':'pan-y'}
 const hwz=m=>{if(!WMAP.node)return;if(m==='full'){
   const sl=document.getElementById('wm-slot');if(!sl)return;
   WMAP.full=!WMAP.full;

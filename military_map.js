@@ -180,7 +180,7 @@ function snapMain(x,y,maxR){
   for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){if(Math.max(Math.abs(dx),Math.abs(dy))!==r)continue;const nx=cx+dx,ny=cy+dy;if(nx<0||ny<0||nx>=CW||ny>=CH)continue;const i=ny*CW+nx;if(ok(i)){const d=dx*dx+dy*dy;if(d<bd){bd=d;best=i}}}
   if(best>=0)return best}
  return -1}
-function los(kind,a,b){const n=Math.ceil(dist(a,b)/(CELL*.6));for(let k=1;k<n;k++){const t=k/n;if(!okCell(kind,cellOf(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t)))return false}return true}
+function los(kind,a,b){if(!okCell(kind,cellOf(a[0],a[1]))||!okCell(kind,cellOf(b[0],b[1])))return false;const n=Math.ceil(dist(a,b)/(CELL*.6));for(let k=1;k<n;k++){const t=k/n;if(!okCell(kind,cellOf(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t)))return false}return true}
 
 /* ---------- поиск пути A* по сетке ---------- */
 function findPath(kind,ax,ay,bx,by,maxSnap){
@@ -203,7 +203,9 @@ function findPath(kind,ax,ay,bx,by,maxSnap){
  if(!found)return null;
  const cells=[];for(let i=g;i>=0;i=from[i]){cells.push(cellPt(i));if(i===s)break}
  cells.reverse();
- const pts=[[ax,ay],...cells];
+ /* Route geometry starts on the validated raster cell, never from a stale off-land coordinate. */
+ const pts=[...cells];
+ if(pts.length===1)return[[bx,by]];
  /* спрямление по линии видимости */
  const out=[];let i=0;
  while(i<pts.length-1){let j=pts.length-1;while(j>i+1&&!los(kind,pts[i],pts[j]))j--;out.push(pts[j]);i=j}
@@ -256,6 +258,10 @@ function aiPathAllowed(u,path){
 }
 function orderMove(u,x,y,opt){
  const k=kindOf(u);opt=opt||{};if(!opt.auto){u.autoTgt=null;u.autoRoute=false}else u.autoRoute=true;
+ if(k==='land'){
+  buildMask();
+  if(!okCell('land',cellOf(u.x,u.y))){const safe=snap('land',u.x,u.y,6);if(safe<0){if(opt.own)say('🪖 Армия находится вне доступной суши и не может начать движение',true);return false}const p=cellPt(safe);u.x=p[0];u.y=p[1]}
+ }
  if(k==='air'){
   const base=u.base||nearestBase(u);if(!base)return false;
   const need=dist([u.x,u.y],[x,y])+dist([x,y],[base.x,base.y])+6;

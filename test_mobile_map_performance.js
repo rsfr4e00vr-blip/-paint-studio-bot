@@ -1,10 +1,15 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const s=fs.readFileSync('./military_map.js','utf8');
+const game=fs.readFileSync('./game.js','utf8');
 assert.match(s,/const buckets=new Map\(\)/,'unit grouping uses spatial buckets');
 assert.match(s,/const V=MM\.vis,onScr=/,'viewport bounds are cached once per paint');
 assert.match(s,/if\(!visible\)\{const old=L\.els\[u\.id\];if\(old\)old\.g\.setAttribute\('display','none'\);u\.hid=true;return\}/,'off-screen unit nodes are hidden');
 assert.match(s,/const tick=IS_MOBILE\?\(forceLoad>=240\?1\/12:forceLoad>=150\?1\/15:forceLoad>=90\?1\/20:1\/30\):1\/45/,'mobile simulation adapts to active unit load');
 assert.match(s,/const loadFrame=IS_MOBILE\?\(forceLoad>=240\?220:forceLoad>=150\?180:forceLoad>=90\?140:baseFrame\):\(forceLoad>=240\?145:forceLoad>=150\?125:forceLoad>=90\?105:baseFrame\)/,'SVG painting adapts to active unit load');
 assert.match(s,/if\(typeof document!=='undefined'\)setInterval/,'node tests do not start browser-only timers');
+assert.match(game,/if\(liteMap\)return regionPath/,'mobile map skips expensive per-province terrain overlays');
+assert.match(game,/if\(liteMap\)return regionPath;const type=terrainTypeFor/,'mobile map avoids terrain classification work for every province');
+assert.match(game,/if\(liteMap&&zoomScale<1\.8\)/,'mobile city markers are deferred at strategic zoom');
+assert.match(game,/if\(WMAP\.cityDetail!==cityDetail\)drawCityMarkers/,'mobile city markers are rebuilt only when crossing the detail threshold');
 console.log('OK: spatial culling, adaptive fixed-step simulation, throttled SVG rendering, browser-safe timers');
