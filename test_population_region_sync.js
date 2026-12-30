@@ -31,4 +31,6 @@ const moneyBefore=constructionState.money;
 const repairResult=NovaSystems.repairAsset(constructionState,0,constructionState.regions[0].assets.indexOf(powerAsset));
 assert.equal(repairResult.ok,false,'unfinished construction must reject repair actions');
 assert.equal(constructionState.money,moneyBefore,'rejected repair must not spend money');
+assert(NovaSystems.panel(constructionState).includes('disabled>Строится</button>'),
+ 'regional infrastructure panel must disable repair while construction is active');
 console.log('OK: national population, regional population and urban city population stay synchronized');
