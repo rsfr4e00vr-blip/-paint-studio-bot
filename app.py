@@ -910,6 +910,16 @@ def novaria_worldsystems_css():
     return FileResponse(BASE / "novaria_worldsystems.css", media_type="text/css", headers={"Cache-Control": "no-cache"})
 
 
+@app.get("/campaign_projects.js")
+def campaign_projects_js():
+    return FileResponse(BASE / "campaign_projects.js", media_type="application/javascript", headers={"Cache-Control": "no-cache"})
+
+
+@app.get("/campaign_projects.css")
+def campaign_projects_css():
+    return FileResponse(BASE / "campaign_projects.css", media_type="text/css", headers={"Cache-Control": "no-cache"})
+
+
 @app.get("/economy_core.js")
 def economy_core_js():
     return FileResponse(BASE / "economy_core.js", media_type="application/javascript")
