@@ -19,6 +19,8 @@ jobs:
           for f in *.js; do
             node --check "$f"
           done
+      - name: National development projects regression
+        run: node test_campaign_projects.js
       - name: Enemy military AI regression
         run: node test_ai_commander.js
       - name: Army sprite visibility regression
