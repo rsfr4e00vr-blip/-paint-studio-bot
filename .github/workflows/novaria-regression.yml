@@ -105,6 +105,8 @@ jobs:
         run: node test_save_persistence.js
       - name: Novaria infrastructure integration
         run: node test_novaria_integration.js
+      - name: Infrastructure and industry dependency synchronization
+        run: node test_novaria_interdep_sync.js
       - name: Region catalogue integrity
         run: node test_regions.js
       - name: Province grid generation
