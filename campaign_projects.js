@@ -122,7 +122,7 @@
     if (!S || typeof S !== 'object') return null;
     if (!S.novaria || typeof S.novaria !== 'object') S.novaria = {};
     const current = monthIndex(S);
-    if (!S.novaria.projects || typeof S.novaria.projects !== 'object') {
+    if (!S.novaria.projects || typeof S.novaria.projects !== 'object' || Array.isArray(S.novaria.projects)) {
       S.novaria.projects = {
         version: 1, active: [], levels: {}, history: [], lastTick: current, nextId: 1
       };
@@ -131,8 +131,8 @@
     if (!Array.isArray(state.active)) state.active = [];
     if (!state.levels || typeof state.levels !== 'object' || Array.isArray(state.levels)) state.levels = {};
     if (!Array.isArray(state.history)) state.history = [];
-    if (!Number.isFinite(Number(state.lastTick))) state.lastTick = current;
-    if (!Number.isFinite(Number(state.nextId)) || state.nextId < 1) state.nextId = 1;
+    state.lastTick = Math.min(current, Math.floor(finite(state.lastTick, current)));
+    state.nextId = Math.max(1, Math.floor(finite(state.nextId, 1)));
     state.active = state.active
       .filter(item => item && PROJECTS[item.key] && Number.isFinite(Number(item.months)))
       .map(item => {
@@ -146,7 +146,8 @@
           progress: Math.max(0, Math.min(months, Math.floor(finite(item.progress, 0)))),
           startedAt: Math.max(0, Math.floor(finite(item.startedAt, current)))
         };
-      });
+      })
+      .slice(0, 2);
     state.history = state.history.slice(0, 30);
     return state;
   }
