@@ -205,6 +205,7 @@ function findPath(kind,ax,ay,bx,by,maxSnap){
  cells.reverse();
  /* Route geometry starts on the validated raster cell, never from a stale off-land coordinate. */
  const pts=[...cells];
+ if(pts.length===1)return[[bx,by]];
  /* спрямление по линии видимости */
  const out=[];let i=0;
  while(i<pts.length-1){let j=pts.length-1;while(j>i+1&&!los(kind,pts[i],pts[j]))j--;out.push(pts[j]);i=j}
