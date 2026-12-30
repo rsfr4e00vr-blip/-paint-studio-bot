@@ -110,6 +110,7 @@ function makeState(overrides = {}) {
   currentState = makeState();
   global.__NG_MP = true;
   assert.equal(Projects.start('healthcare').ok, false, 'multiplayer cannot use client-only projects');
+  assert.equal(Projects.startProject(currentState, 'industry').ok, false, 'the underlying API also rejects multiplayer use');
   assert.ok(Projects.renderPanel(currentState).includes('только в одиночной кампании'));
   global.__NG_MP = false;
   const started = Projects.start('healthcare');
