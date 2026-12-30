@@ -97,6 +97,8 @@ jobs:
         run: node test_stage18_mobile_war_stability.js
       - name: Single-player military industry production
         run: node test_military_industry_game.js
+      - name: Shared neural network safety regression
+        run: node test_nn_core.js
       - name: Long-run nation AI simulation
         run: node test_ai_nations.js
       - name: Peaceful world stability recovery regression
