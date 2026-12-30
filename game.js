@@ -4880,7 +4880,7 @@ window.NG={
  tick(){monthTick()},
  gainRegion(r){S.captured=S.captured||[];S.captured.push({name:r.name,from:r.from,pop:r.pop,full:!!r.full});S.regions.push({name:r.name,pop:r.pop,wealth:r.wealth||40,loyalty:30,unrest:40,industry:r.industry||36,infra:r.infra||34,resource:r.resource||'Захвачено',captured:true,from:r.from});S.pop+=r.pop;S.gdp+=r.gdp||0;ch({stability:-3,threat:5},false)},
  loseRegion(name,share){if(S.regions.length<=1)return;const i=S.regions.findIndex(x=>x.name===name);if(i<0)return;const r=S.regions[i];S.regions.splice(i,1);S.pop=Math.max(100000,S.pop-r.pop);S.gdp=Math.max(100,S.gdp*(1-(share||0)));S.captured=(S.captured||[]).filter(z=>z.name!==name);if(!r.captured){S.lost=S.lost||[];S.lost.push(name)}ch({approval:-6,stability:-4,legitimacy:-3},false)},
- render,stats,toast,log,say,clamp,fmt,ch,snap,pause,
+ render,stats,toast,log,say,save,clamp,fmt,ch,snap,pause,
  income,expenses,myPower,warPower,months,
  resIndex(){return Math.round(clamp((S.food+S.fuel+S.energy+S.steel)/4))},
  setTab(t){tab=t;render()},
