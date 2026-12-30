@@ -1,0 +1,101 @@
+const assert = require('node:assert/strict');
+
+global.window = global;
+global.NovaSystems = {
+  tick() { return 'base-tick'; },
+  panel() { return '<section>base panel</section>'; }
+};
+let currentState = null;
+global.NG = {
+  get S() { return currentState; },
+  toast() {},
+  render() {}
+};
+
+const Projects = require('./campaign_projects.js');
+
+function makeState(overrides = {}) {
+  return {
+    year: 1, month: 0, money: 12000, gdp: 42000,
+    industry: 40, employment: 90, tech: 30, education: 10,
+    energy: 50, fuel: 45, food: 55, health: 10,
+    approval: 50, stability: 50, inflation: 5,
+    equipment: 40, ammo: 40, morale: 50,
+    regions: [{ name: 'Capital', infra: 50, productivity: 0.75 }],
+    log: [], ...overrides
+  };
+}
+
+{
+  const state = makeState();
+  const before = state.money;
+  const result = Projects.startProject(state, 'industry');
+  assert.equal(result.ok, true);
+  assert.equal(state.money, before - 1200);
+  assert.equal(state.novaria.projects.active.length, 1);
+  assert.equal(Projects.quote(state, 'industry').ok, false, 'duplicate project is rejected');
+}
+
+{
+  const state = makeState();
+  assert.equal(Projects.startProject(state, 'unknown').ok, false);
+  state.money = 10;
+  assert.equal(Projects.startProject(state, 'energy').ok, false, 'insufficient funds are rejected');
+}
+
+{
+  const state = makeState();
+  assert.equal(Projects.startProject(state, 'industry').ok, true);
+  assert.equal(Projects.startProject(state, 'university').ok, true);
+  assert.equal(Projects.startProject(state, 'energy').ok, false, 'only two projects can run at once');
+}
+
+{
+  const state = makeState();
+  Projects.startProject(state, 'industry');
+  const startIndustry = state.industry;
+  for (let month = 1; month <= 10; month += 1) {
+    state.month = month;
+    Projects.tick(state);
+    const progress = state.novaria.projects.active[0]?.progress;
+    Projects.tick(state);
+    assert.equal(state.novaria.projects.active[0]?.progress, progress, 'duplicate monthly tick is ignored');
+  }
+  assert.equal(state.novaria.projects.active.length, 0);
+  assert.equal(state.novaria.projects.levels.industry, 1);
+  assert.ok(state.industry > startIndustry, 'completed project applies its reward');
+  assert.equal(state.novaria.projects.history.length, 1);
+}
+
+{
+  const state = makeState();
+  Projects.startProject(state, 'transport');
+  for (let month = 1; month <= 10; month += 1) {
+    state.month = month;
+    Projects.tick(state);
+  }
+  assert.equal(state.regions[0].infra, 55);
+  assert.equal(state.novaria.projects.levels.transport, 1);
+  assert.equal(Projects.startProject(state, 'transport').ok, true, 'completed projects can be upgraded');
+}
+
+{
+  const state = makeState({ novaria: { projects: {
+    version: 1, active: [{ id: 1, key: 'industry', months: 10, progress: 3 }],
+    levels: {}, history: [], lastTick: 12, nextId: 2
+  } } });
+  Projects.ensure(state);
+  assert.equal(state.novaria.projects.active.length, 1, 'valid saved projects survive loading');
+  assert.equal(Projects.renderPanel(state).includes('Национальные проекты'), true);
+}
+
+{
+  currentState = makeState();
+  const started = Projects.start('healthcare');
+  assert.equal(started.ok, true, 'UI action uses the current game state');
+}
+
+const panel = global.NovaSystems.panel(makeState());
+assert.ok(panel.includes('base panel'));
+assert.ok(panel.includes('Национальные проекты'));
+console.log('OK: national projects, limits, progression, persistence, rewards and UI integration');
