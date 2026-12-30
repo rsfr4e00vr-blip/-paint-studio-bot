@@ -34,6 +34,7 @@ assert(sync.targets.industry===40,'industry target must use factories');
 assert(sync.targets.food===60,'food target must combine water and warehouse capacity');
 assert(I.h.energy<100&&I.h.industry<100&&I.h.transport<100&&I.h.food<100,
  'infrastructure condition must propagate into the shared dependency network');
+assert(InterDep.effects(S).energy<1,'infrastructure damage must reduce effective energy supply');
 
 const damagedEnergy=I.h.energy;
 asset('power').condition=100;
@@ -45,6 +46,8 @@ I.h.energy=100;
 S.month=1;
 NS.tick(S);
 assert(I.h.energy<100,'monthly infrastructure tick must synchronize before the InterDep stage');
+InterDep.tickPlayer(S,false);
+assert(InterDep.effects(S).energy<1,'the shared player economy must consume the synchronized infrastructure state');
 assert.equal(S.novaria.lastTick,13,'infrastructure and dependency systems must share one monthly tick key');
 
 const snapshot=JSON.stringify(S);
