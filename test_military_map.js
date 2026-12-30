@@ -23,6 +23,7 @@ p=findPath('sea',500,130,700,130,14);assert.ok(p,'море: обход остр�
 // путь вокруг острова не должен пересекать остров
 const seg=(a,b)=>{for(let t=0;t<=1;t+=.02){const x=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t;if(mask[Math.floor(y/2)*CW+Math.floor(x/2)])return false}return true};
 let pts=[[500,130],...p];assert.ok(pts.every((q,i)=>!i||seg(pts[i-1],q)),'морской маршрут огибает остров');
+assert.deepEqual(findPath('land',20,20,21,21,5),[[21,21]],'movement inside one raster cell remains a valid short route');
 const landRoute=findPath('land',20,20,300,200,5);
 assert.ok(landRoute.every((q,i)=>!i||seg(landRoute[i-1],q)),'land route segments never cross water');
 assert.ok(landRoute[0][0]>=0&&landRoute[0][0]<360,'land route begins at a valid snapped land cell');
